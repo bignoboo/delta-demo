@@ -1,0 +1,2686 @@
+'use strict';
+
+/* 三角洲模拟器 · 界面层
+ * 页面：主页 / 特勤处 / 选择地图 / 对局 / 结算 / 收藏室 / 交易行 / 成就 / 记录
+ * 复杂交互用 overlay 状态机，简单对话用 dialog。
+ */
+
+// 短名：避免与 engine.js 的全局 DATA / RULES 重复声明。
+const R = Engine.RULES;
+const D = Engine.DATA;
+const RED_LIST = D.RED_ITEMS;
+const ITEM_DEFS = D.ITEM_BY_NAME;
+
+const appEl = document.getElementById('app');
+const overlayEl = document.getElementById('overlay-root');
+const toastEl = document.getElementById('toast-root');
+
+const app = {
+  screen: 'home',
+  history: [],
+  profile: null,
+  run: null,
+  overlay: null,
+  selectedLoadout: 'standard',
+  lastResult: null,
+  saveExists: false,
+  drag: null,
+  suppressClick: false,
+};
+
+const numberFormat = new Intl.NumberFormat('zh-CN');
+
+/* ------------------------------------------------------------------ */
+/* 小工具                                                              */
+/* ------------------------------------------------------------------ */
+
+function esc(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function money(value) {
+  return `¥${numberFormat.format(Math.round(Number(value) || 0))}`;
+}
+
+function pct(value, digits = 0) {
+  return `${(Number(value) || 0).toFixed(digits)}%`;
+}
+
+function dateText(timestamp) {
+  if (!timestamp) return '';
+  try {
+    return new Date(timestamp).toLocaleDateString('zh-CN');
+  } catch (error) {
+    return '';
+  }
+}
+
+function plural(count, unit) {
+  return `${count} ${unit}`;
+}
+
+const ICONS = {
+  map: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m3 6 6-2 6 2 6-2v14l-6 2-6-2-6 2V6Z"/><path d="M9 4v14M15 6v14"/></svg>',
+  market: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 8h16l-1.4 12H5.4L4 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M8 12h8"/></svg>',
+  vault: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><circle cx="12" cy="12" r="3.2"/><path d="M12 8.8V6.5M12 15.2v2.3M8.8 12H6.5M15.2 12h2.3"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M8 4h8v4.5a4 4 0 0 1-8 0V4Z"/><path d="M8 6H5v2a3 3 0 0 0 3 3M16 6h3v2a3 3 0 0 1-3 3M12 12.5V17M8 20h8"/></svg>',
+  chart: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 20V4M4 20h16"/><path d="M8 16v-4M12 16V8M16 16v-6"/></svg>',
+  bag: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M6 8h12l1 12H5L6 8Z"/><path d="M9 8V6a3 3 0 0 1 6 0v2M9 13h6"/></svg>',
+  crosshair: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="7.2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M2.5 12S6 6 12 6s9.5 6 9.5 6S18 18 12 18 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.6"/></svg>',
+  foot: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M9 20c-2.5 0-4-1.6-4-4 0-2 .7-3.3 1.5-5 .7-1.6.5-3.4 1.5-5C9.3 4 11 3 12.7 3c2.6 0 4.3 2.4 4.3 5.5 0 2.4-1 3.6-1.5 5-.5 1.5-.3 3.2-1.5 4.6-1 1.3-2.6 1.9-5 1.9Z"/></svg>',
+  exit: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M14 4H5v16h9M10 12h11M17 8l4 4-4 4"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="m12 3 8 3v5.5c0 4.5-3.4 7.3-8 9.5-4.6-2.2-8-5-8-9.5V6l8-3Z"/><path d="M12 7v8M9 10h6"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 20s-7-4.2-7-9.3C5 7.6 7 6 9.2 6c1.4 0 2.4.6 2.8 1.4C12.4 6.6 13.4 6 14.8 6 17 6 19 7.6 19 10.7 19 15.8 12 20 12 20Z"/></svg>',
+};
+
+function icon(name) {
+  return `<span class="icon" aria-hidden="true">${ICONS[name] || ''}</span>`;
+}
+
+function brandMark() {
+  return `<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 42 42" fill="none">
+    <path d="M21 2 39 12v18L21 40 3 30V12L21 2Z" stroke="currentColor" stroke-width="1.4"/>
+    <path d="m21 10 11 6.3v12.4L21 35l-11-6.3V16.3L21 10Z" stroke="currentColor" stroke-width="1" opacity=".45"/>
+    <path d="M21 14v14M14 18l14 6M28 18l-14 6" stroke="currentColor" stroke-width="1.2"/>
+  </svg></span>`;
+}
+
+function itemRow(name) {
+  const item = ITEM_DEFS[name];
+  if (!item) return '';
+  return `<div class="stash-row">
+    <i class="q-dot q-${item.quality}"></i>
+    <span class="stash-row__name">${esc(item.name)}</span>
+    <small>${item.w}×${item.h}</small>
+    <strong>${money(item.value)}</strong>
+  </div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 主页                                                                */
+/* ------------------------------------------------------------------ */
+
+function homeArt() {
+  return `<svg viewBox="0 0 640 430" preserveAspectRatio="xMidYMid slice">
+    <g class="home-art__contours">
+      <path d="M-20 315c52-39 92-18 120-54 20-26 12-63 49-76 45-16 65 24 98 13 32-11 28-58 70-64 47-6 53 49 92 76 39 27 84 6 118 35 33 29 41 72 98 79"/>
+      <path d="M-10 338c48-36 85-20 110-56 19-28 8-59 44-72 43-15 68 29 104 19 35-9 31-52 68-58 45-7 52 45 93 70 35 21 76 8 108 33 36 28 44 61 95 68"/>
+      <path d="M42 84c28-34 60-29 92-11 25 14 20 41 55 45 37 4 41-39 76-35 34 4 38 39 72 46 30 6 47-21 77-18 31 3 41 29 82 24 38-4 48-30 91-19 33 8 52 34 78 60"/>
+      <path d="M186 177c-11-29 14-55 49-58 26-2 44 12 71 4 30-9 37-37 70-36 38 2 59 36 60 68 1 37-31 53-67 50-34-3-53-21-84-11-29 9-30 35-62 35-31 0-33-26-37-52Z"/>
+      <path d="M434 288c-3-31 20-48 51-44 22 3 41 20 66 15 20-4 26-24 48-20 23 4 31 25 26 47-5 24-27 38-52 35-23-3-35-19-58-13-22 5-27 21-51 17-17-3-28-15-30-37Z"/>
+    </g>
+    <g class="home-art__grid"><path d="M80 0v430M230 0v430M390 0v430M550 0v430M0 85h640M0 218h640M0 348h640"/></g>
+    <path class="home-art__river" d="M-30 294c82-2 118-38 177-29 55 9 56 54 115 55 61 0 74-47 128-46 57 1 63 42 116 43 57 1 83-24 159-5"/>
+    <g class="home-art__roads"><path d="M29 383 161 301 249 216 354 150 503 102 621 42"/><path d="M143 42 220 128 245 213 323 294 453 348 622 386"/><path d="M84 167 229 194 378 175 550 207"/></g>
+    <circle class="home-art__pulse" cx="354" cy="150" r="5"/>
+    <circle class="home-art__pulse home-art__pulse--late" cx="503" cy="102" r="4"/>
+    <text class="home-art__label" x="286" y="68">NORTH RIDGE</text>
+    <text class="home-art__label" x="96" y="248">RIVER DELTA</text>
+    <text class="home-art__label" x="457" y="164">RELAY STATION</text>
+  </svg>`;
+}
+
+function menuButton(index, title, en, note, action, tone, disabled) {
+  return `<button class="menu-item ${tone === 'primary' ? 'is-primary' : ''}" data-action="${action}" ${disabled ? 'disabled' : ''}>
+    <span class="menu-item__index">${index}</span>
+    <span class="menu-item__copy">
+      <strong>${esc(title)}</strong>
+      <small>${esc(en)}</small>
+      <em>${esc(note)}</em>
+    </span>
+    <span class="menu-item__arrow" aria-hidden="true">→</span>
+  </button>`;
+}
+
+function homeScreen() {
+  const profile = app.profile;
+  const record = Engine.recordStats(profile);
+  const unlocked = Object.keys(profile.achievements).length;
+  const owned = profile.collection.length;
+  return `<section class="screen screen--home">
+    <div class="home-art" aria-hidden="true">${homeArt()}</div>
+    <header class="home-head">
+      <div class="brand">
+        ${brandMark()}
+        <div class="brand__text">
+          <strong>DELTA<span>//</span>SIM</strong>
+          <small>三角洲模拟器 · 战术行动终端</small>
+        </div>
+      </div>
+      <div class="home-head__meta"><span>ZONE-01 · 零号大坝</span><span>BUILD 2026.11</span></div>
+    </header>
+
+    <main class="home-main">
+      <div class="home-intro">
+        <span class="eyebrow">TACTICAL EXTRACTION SIMULATOR</span>
+        <h1>三角洲<br /><em>模拟器</em></h1>
+        <p class="home-kicker">零号大坝 · 烽火地带</p>
+        <p class="home-desc">选一套起装落进大坝。搜刮、伏击、拉闸、撤离——带出来的才算你的。</p>
+        <div class="home-readouts">
+          <div><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+          <div><span>撤离率</span><strong>${record.rate.toFixed(0)}<small>%</small></strong></div>
+          <div><span>收藏 / 成就</span><strong>${owned}<small>/${RED_LIST.length}</small> · ${unlocked}<small>/${R.achievements.length}</small></strong></div>
+        </div>
+      </div>
+
+      <nav class="home-menu" aria-label="主菜单">
+        ${menuButton('01', '新游戏', 'NEW GAME', '清空收藏室、成就与记录，从头开始', 'new-game', 'primary')}
+        ${menuButton('02', app.saveExists ? (app.run ? '继续对局' : '继续游戏') : '继续游戏', 'CONTINUE', app.saveExists ? (app.run ? '回到上一局未完成的行动' : '进入特勤处') : '暂无存档', 'continue-game', '', !app.saveExists)}
+        ${menuButton('03', '成就', 'ACHIEVEMENTS', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements')}
+        ${menuButton('04', '记录', 'RECORDS', `最高总金额 ${money(record.maxAssets)}`, 'to-records')}
+      </nav>
+    </main>
+
+    <footer class="home-foot">
+      <span>点位 / 物资 / 概率均为本地模拟，非官方数据</span>
+      <span>ZERO DAM · OPERATION CONSOLE</span>
+    </footer>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 特勤处                                                              */
+/* ------------------------------------------------------------------ */
+
+function hubCard(title, en, desc, meta, action, iconName) {
+  return `<button class="hub-card" data-action="${action}">
+    <span class="hub-card__icon">${icon(iconName)}</span>
+    <span class="hub-card__body">
+      <small>${en}</small>
+      <strong>${esc(title)}</strong>
+      <p>${esc(desc)}</p>
+    </span>
+    <span class="hub-card__meta">${esc(meta)}<i aria-hidden="true">→</i></span>
+  </button>`;
+}
+
+function hubScreen() {
+  const profile = app.profile;
+  const record = Engine.recordStats(profile);
+  const unlocked = Object.keys(profile.achievements).length;
+  const stash = Engine.stashValue(profile);
+  const stashCount = Engine.stashCount(profile);
+  return `<section class="screen screen--hub">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="to-home">← 主页</button>
+      <div class="topbar__brand">
+        ${brandMark()}
+        <div><strong>特勤处</strong><small>OPERATIONS HUB</small></div>
+      </div>
+      <div class="wallet">
+        <span>资产总金额</span>
+        <strong>${money(profile.cash)}</strong>
+        <small>待售物资 ${money(stash)}</small>
+      </div>
+    </header>
+
+    <main class="hub-main">
+      <div class="hub-hero">
+        <div class="hub-hero__copy">
+          <span class="eyebrow">OPERATIONS HUB</span>
+          <h1>特勤处</h1>
+          <p>检查资产、补齐消耗，然后决定下一趟怎么进大坝。仓库里的东西只有卖掉才会变成哈夫币。</p>
+        </div>
+        <button class="primary-btn primary-btn--map" data-action="to-select">
+          <span class="primary-btn__icon">${icon('map')}</span>
+          <span class="primary-btn__copy"><strong>选择地图</strong><small>零号大坝 · 烽火地带</small></span>
+          <span class="primary-btn__arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+
+      <div class="hub-grid">
+        ${hubCard('交易行', 'MARKET', '卖出带出的物资，或领取破产补偿', `${stashCount} 件待售 · ${money(stash)}`, 'to-market', 'market')}
+        ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length} 件`, 'to-collection', 'vault')}
+        ${hubCard('成就', 'ACHIEVEMENTS', '每一局都在往全成就靠近', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements', 'trophy')}
+        ${hubCard('记录', 'RECORDS', '最高资产、带出大红数与撤离率', `撤离率 ${record.rate.toFixed(0)}%`, 'to-records', 'chart')}
+      </div>
+
+      <div class="hub-readouts">
+        <div><span>对局 / 撤离</span><strong>${record.matches} / ${record.extractions}</strong></div>
+        <div><span>带出大红</span><strong>${record.redsBroughtOut}</strong></div>
+        <div><span>最高总金额</span><strong>${money(record.maxAssets)}</strong></div>
+        <div><span>撤离点覆盖</span><strong>${profile.stats.extractionPoints.length} / 6</strong></div>
+      </div>
+    </main>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 选择地图 / 入局装备                                                  */
+/* ------------------------------------------------------------------ */
+
+function loadoutCard(id) {
+  const loadout = R.loadouts[id];
+  const selected = app.selectedLoadout === id;
+  const affordable = app.profile.cash >= loadout.cost;
+  return `<button class="loadout-card ${selected ? 'is-selected' : ''} ${affordable ? '' : 'is-unaffordable'}" data-action="pick-loadout" data-loadout="${id}">
+    <span class="loadout-card__top">
+      <small>${loadout.en}</small>
+      <strong>${money(loadout.cost)}</strong>
+    </span>
+    <span class="loadout-card__name">${loadout.name}</span>
+    <span class="loadout-card__desc">${esc(loadout.desc)}</span>
+    <span class="loadout-card__stats">
+      <span><small>血量</small><strong>${loadout.health}</strong></span>
+      <span><small>护甲</small><strong>${loadout.armor}</strong></span>
+      <span><small>血包</small><strong>${loadout.meds}</strong></span>
+      <span><small>甲修</small><strong>${loadout.repairs || '—'}</strong></span>
+      <span><small>背包</small><strong>${loadout.bag[0]}×${loadout.bag[1]}</strong></span>
+    </span>
+    <span class="loadout-card__check" aria-hidden="true">${selected ? '✓' : ''}</span>
+  </button>`;
+}
+
+function selectScreen() {
+  const profile = app.profile;
+  const loadout = R.loadouts[app.selectedLoadout];
+  const remaining = profile.cash - loadout.cost;
+  return `<section class="screen screen--select">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">
+        ${brandMark()}
+        <div><strong>选择地图</strong><small>SELECT MAP / LOADOUT</small></div>
+      </div>
+      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+    </header>
+
+    <main class="select-main">
+      <div class="section-head">
+        <span class="eyebrow">ZONE SELECTION</span>
+        <h1>选择地图</h1>
+        <p>目前开放零号大坝。落地分区与队伍分布每局随机。</p>
+      </div>
+
+      <div class="map-choice">
+        <div class="map-tile is-active">
+          <div class="map-tile__visual" aria-hidden="true">${homeArt()}</div>
+          <div class="map-tile__meta">
+            <span>ZONE-01 · 烽火地带</span>
+            <strong>零号大坝</strong>
+            <small>${D.LOCATIONS.length} 个点位 · 6 个撤离点 · 6 支队伍</small>
+          </div>
+          <span class="map-tile__tag">当前可选</span>
+        </div>
+        <div class="map-tile is-locked">
+          <div class="map-tile__locked">
+            <span>LOCKED</span>
+            <strong>更多地图</strong>
+            <small>长弓溪谷 / 巴克什 / 航天基地 / 潮汐监狱</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">INSERTION LOADOUT</span>
+        <h2>入局装备</h2>
+        <p>装备费用从资产中扣除。跑刀装没有甲修。</p>
+      </div>
+
+      <div class="loadout-grid">
+        ${loadoutCard('knife')}
+        ${loadoutCard('standard')}
+        ${loadoutCard('assault')}
+      </div>
+
+      <div class="start-bar">
+        <div class="start-bar__readout">
+          <div><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+          <div><span>起装花费</span><strong>${money(loadout.cost)}</strong></div>
+          <div><span>入局后剩余</span><strong class="${remaining < 0 ? 'is-danger' : ''}">${money(remaining)}</strong></div>
+        </div>
+        <button class="primary-btn primary-btn--start" data-action="start-run">
+          <span class="primary-btn__copy"><strong>进入对局</strong><small>${loadout.name} · ${money(loadout.cost)}</small></span>
+          <span class="primary-btn__arrow" aria-hidden="true">→</span>
+        </button>
+      </div>
+    </main>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 对局                                                                */
+/* ------------------------------------------------------------------ */
+
+function taskText(run) {
+  const task = run.task;
+  if (!task.accepted) return `未接取 · ${task.name}`;
+  if (task.done) return `${task.name} · 已完成`;
+  if (task.type === 'wall') {
+    return task.step === 0 ? '破壁 · 前往金库保险点开门闸' : '破壁 · 搜刮小保险箱 ×15';
+  }
+  if (task.step === 0) return '硬通货 · 前往中部工地开井盖';
+  if (task.step === 1) return '硬通货 · 前往金库保险点开门闸';
+  return '硬通货 · 搜刮金币堆 ×15';
+}
+
+function situationClass(id) {
+  return `situation situation--${id}`;
+}
+
+function matchScreen() {
+  const run = app.run;
+  if (!run) return homeScreen();
+  const loc = D.LOCATION_BY_ID[run.position];
+  if (!loc) return homeScreen();
+
+  const locState = Engine.ensureLocation(run, run.position);
+  locState.visited = true;
+  if (!run.visited.includes(run.position)) run.visited.push(run.position);
+
+  const situation = Engine.situationOf(run);
+  const loadout = R.loadouts[run.loadoutId];
+  const taskAction = Engine.taskActionFor(run, run.position);
+  const gateAction = Engine.gateActionFor(run, run.position);
+  const bossAction = Engine.bossActionFor(run, run.position);
+  const canLoot = Engine.hasLoot(locState);
+  const unopened = locState.containers.filter((container) => !container.opened);
+  const safeType = run.safeSpawns[run.position];
+  const squadHere = run.squads.some((squad) => squad.alive && squad.locationId === run.position);
+  const extraction = R.extraction.find((point) => point.location === loc.id);
+  const extractionState = extraction ? Engine.extractionStatus(run, extraction) : null;
+
+  const tags = [];
+  if (unopened.length) tags.push(`容器 ×${unopened.length}`);
+  if (safeType === 'big') tags.push('免费大保险箱');
+  if (safeType === 'pc') tags.push('免费电脑');
+  if (safeType === 'small') tags.push('免费小保险箱');
+  if (locState.outdoor) tags.push('露天物资');
+  if (locState.ai) tags.push('人机活动');
+  if (locState.boss) tags.push('BOSS 赛伊德');
+  if (squadHere) tags.push('敌方小队');
+  if (extraction) tags.push(extractionState.allowed ? '撤离点 · 可用' : '撤离点 · 条件未满足');
+
+  const healthPercent = Math.max(0, Math.min(100, (run.health / run.healthMax) * 100));
+  const armorPercent = run.armorMax ? Math.max(0, Math.min(100, (run.armor / run.armorMax) * 100)) : 0;
+  const timePercent = Math.max(0, Math.min(100, (run.minutes / R.time.minutes) * 100));
+  const bagCells = Engine.gridCells(run.bag);
+
+  return `<section class="screen screen--match">
+    <header class="match-head">
+      <div class="match-brand">
+        ${brandMark()}
+        <div><strong>零号大坝</strong><small>ZERO DAM · 烽火地带</small></div>
+      </div>
+      <div class="match-meta">
+        <span class="live-badge"><i></i> IN MATCH</span>
+        <span class="${situationClass(run.situation)}">${situation.name}</span>
+        <span class="match-meta__landing">${esc(run.landingSite)} · ${run.landingZone === 'west' ? '西区' : '东区'}</span>
+      </div>
+      <button class="ghost-btn ghost-btn--danger" data-action="abandon">中断行动</button>
+    </header>
+
+    <div class="match-grid">
+      <aside class="match-rail">
+        <button class="rail-btn" data-action="open-bag">
+          <span class="rail-btn__icon">${icon('bag')}</span>
+          <span class="rail-btn__copy"><strong>背包</strong><small>${run.bag.items.length}/${bagCells} 格</small></span>
+          <span class="rail-btn__key">B</span>
+        </button>
+        <button class="rail-btn" data-action="open-map">
+          <span class="rail-btn__icon">${icon('map')}</span>
+          <span class="rail-btn__copy"><strong>地图</strong><small>已探索 ${run.visited.length}/${D.LOCATIONS.length}</small></span>
+          <span class="rail-btn__key">M</span>
+        </button>
+
+        <div class="mini-panel">
+          <span class="mini-panel__label">标杆任务</span>
+          <strong>${esc(taskText(run))}</strong>
+          ${taskAction ? '' : `<small>${run.task.accepted ? '' : '在标杆任务点接取'}</small>`}
+        </div>
+
+        <div class="mini-panel">
+          <span class="mini-panel__label">落地点</span>
+          <strong>${esc(run.landingSite)}</strong>
+          <small>${run.landingZone === 'west' ? '西区' : '东区'} · ${situation.name}</small>
+        </div>
+
+        <div class="mini-panel">
+          <span class="mini-panel__label">闸门</span>
+          <div class="gate-row"><span>行政西楼闸</span><strong class="${run.gates.west ? 'is-on' : ''}">${run.gates.west ? '已拉' : '未拉'}</strong></div>
+          <div class="gate-row"><span>大变电站闸</span><strong class="${run.gates.east ? 'is-on' : ''}">${run.gates.east ? '已拉' : '未拉'}</strong></div>
+        </div>
+
+        <div class="mini-panel">
+          <span class="mini-panel__label">本局带出</span>
+          <div class="gate-row"><span>背包</span><strong>${money(Engine.bagValue(run))}</strong></div>
+          <div class="gate-row"><span>保险箱</span><strong>${money(Engine.safeValue(run))}</strong></div>
+        </div>
+      </aside>
+
+      <main class="match-center">
+        <div class="mobile-vitals">
+          <div><span>生命</span><strong>${run.health}<small>/${run.healthMax}</small></strong><i style="width:${healthPercent}%"></i></div>
+          <div><span>护甲</span><strong>${run.armor}<small>/${run.armorMax}</small></strong><i style="width:${armorPercent}%"></i></div>
+          <div><span>时间</span><strong>${run.minutes}<small>MIN</small></strong><i style="width:${timePercent}%"></i></div>
+        </div>
+
+        <div class="location-card">
+          <div class="location-card__head">
+            <span class="region-chip">${loc.region}</span>
+            <h1>${loc.name}</h1>
+            <span class="search-chip search-chip--${locState.mode}">${Engine.locationSearchLabel(locState)}</span>
+          </div>
+          <p class="location-card__note">${esc(loc.note)}</p>
+          <div class="tag-row">${tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>
+          <p class="mobile-brief">任务：${esc(taskText(run))} · 闸门：西 ${run.gates.west ? '已拉' : '未拉'} / 东 ${run.gates.east ? '已拉' : '未拉'}${locState.boss ? ' · BOSS 赛伊德在附近' : ''}</p>
+          ${extraction ? `<p class="extract-note ${extractionState.allowed ? 'is-ok' : ''}">撤离条件：${esc(extraction.condition)}${extractionState.allowed ? ' · 当前可用' : ` · ${esc(extractionState.reason)}`}</p>` : ''}
+        </div>
+
+        <div class="action-grid">
+          <button class="action-btn" data-action="ambush">
+            <span class="action-btn__icon">${icon('eye')}</span>
+            <span class="action-btn__copy"><strong>伏击</strong><small>蹲最近落地点 · 等一队人</small></span>
+          </button>
+          <button class="action-btn" data-action="search" ${canLoot ? '' : 'disabled'}>
+            <span class="action-btn__icon">${icon('bag')}</span>
+            <span class="action-btn__copy"><strong>搜刮</strong><small>${canLoot ? '开容器 · 10% 老六' : '这里已经空了'}</small></span>
+          </button>
+          <button class="action-btn" data-action="advance" ${loc.adj.length ? '' : 'disabled'}>
+            <span class="action-btn__icon">${icon('foot')}</span>
+            <span class="action-btn__copy"><strong>前进</strong><small>前往相邻点位</small></span>
+          </button>
+          <button class="action-btn" data-action="extract">
+            <span class="action-btn__icon">${icon('exit')}</span>
+            <span class="action-btn__copy"><strong>撤离</strong><small>检查 6 个撤离点</small></span>
+          </button>
+        </div>
+
+        <div class="context-actions">
+          ${taskAction ? `<button class="context-btn" data-action="task">${esc(taskAction.label)}</button>` : ''}
+          ${gateAction ? `<button class="context-btn" data-action="gate">${esc(gateAction.label)}</button>` : ''}
+          ${bossAction ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
+          ${!taskAction && !gateAction && !bossAction ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : ''}
+        </div>
+
+        <div class="adj-block">
+          <div class="adj-block__head"><span>前进 / 相邻点位</span><small>点击移动，消耗行动时间</small></div>
+          <div class="adj-list">
+            ${loc.adj.map((id) => {
+              const target = D.LOCATION_BY_ID[id];
+              return `<button class="adj-chip" data-action="move" data-id="${id}">
+                <strong>${target.name}</strong><small>${target.region}</small>
+              </button>`;
+            }).join('')}
+          </div>
+        </div>
+
+        <div class="match-tips">
+          <span class="eyebrow">FIELD NOTES / 行动提示</span>
+          <div class="match-tips__grid">
+            <div><strong>搜刮</strong><span>搜刮前、完成搜刮后各 10% 老六；人机会在点位里打冷枪。</span></div>
+            <div><strong>撤离</strong><span>撤离不受相邻限制，但每个撤离点的条件必须满足。</span></div>
+            <div><strong>损失</strong><span>撤离失败只带出保险箱，背包物资全部丢失。</span></div>
+            <div><strong>时间</strong><span>伏击/搜刮/前进每 2 次选择消耗 1 分钟；撤离固定消耗 3 分钟。</span></div>
+          </div>
+        </div>
+      </main>
+
+      <aside class="match-side">
+        <div class="vitals">
+          <div class="vital">
+            <div class="vital__head"><span>${icon('heart')} 生命</span><strong>${run.health}<small>/${run.healthMax}</small></strong></div>
+            <div class="vital__bar"><i style="width:${healthPercent}%"></i></div>
+          </div>
+          <div class="vital vital--armor">
+            <div class="vital__head"><span>${icon('shield')} 护甲</span><strong>${run.armor}<small>/${run.armorMax}</small></strong></div>
+            <div class="vital__bar"><i style="width:${armorPercent}%"></i></div>
+          </div>
+          <div class="vital vital--time">
+            <div class="vital__head"><span>${icon('clock')} 剩余时间</span><strong>${run.minutes}<small>MIN</small></strong></div>
+            <div class="vital__bar"><i style="width:${timePercent}%"></i></div>
+          </div>
+          <div class="vital__meta"><span>${loadout.name}</span><span>血包 ${run.meds}</span><span>甲修 ${run.repairs}</span></div>
+        </div>
+
+        <div class="log-panel">
+          <header class="log-panel__head"><span>行动日志</span><small>LIVE FEED</small></header>
+          <div class="log-list">
+            ${run.log.length ? run.log.map((entry) => `<div class="log-entry log-entry--${entry.tone}"><i></i><span>${esc(entry.text)}</span></div>`).join('') : '<p class="empty-line">还没有动静。</p>'}
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 结算                                                                */
+/* ------------------------------------------------------------------ */
+
+function broughtGroups(names) {
+  const map = new Map();
+  for (const name of names) map.set(name, (map.get(name) || 0) + 1);
+  return [...map.entries()].map(([name, count]) => ({ name, count, def: ITEM_DEFS[name] })).filter((entry) => entry.def);
+}
+
+function resultScreen() {
+  const result = app.lastResult;
+  if (!result) return homeScreen();
+  const groups = broughtGroups(result.brought);
+  return `<section class="screen screen--result ${result.success ? 'is-success' : 'is-failure'}">
+    <div class="result-halo" aria-hidden="true"></div>
+    <div class="result-card">
+      <span class="eyebrow">EXTRACTION REPORT / 对局结算</span>
+      <h1>${result.success ? '撤离成功' : '撤离失败'}</h1>
+      <p class="result-sub">${result.success ? `从 ${result.extractionName} 撤离` : result.reason}</p>
+
+      <div class="result-stats">
+        <div><span>带出物资总价值</span><strong>${money(result.totalValue)}</strong></div>
+        <div><span>背包 / 保险箱</span><strong>${result.bagCount} / ${result.safeCount} 件</strong></div>
+        <div><span>战胜小队</span><strong>${result.squadKills}</strong></div>
+        <div><span>剩余时间</span><strong>${result.minutes} 分钟</strong></div>
+      </div>
+
+      <div class="result-items">
+        <div class="result-items__head"><span>带出物资</span><small>${result.success ? '背包 + 保险箱已带回特勤处' : '仅保险箱物资带出，背包遗失'}</small></div>
+        ${groups.length ? groups.map((group) => `<div class="result-item q-${group.def.quality}">
+          <i class="q-dot q-${group.def.quality}"></i>
+          <span>${group.name}</span>
+          <small>${group.def.w}×${group.def.h}</small>
+          <strong>${group.count > 1 ? `×${group.count}` : ''} ${money(group.def.value * group.count)}</strong>
+        </div>`).join('') : '<p class="empty-line">什么都没有带出来。</p>'}
+      </div>
+
+      ${result.unlocked.length ? `<div class="result-unlocks">
+        <span class="eyebrow">ACHIEVEMENT UNLOCKED</span>
+        ${result.unlocked.map((achievement) => `<div class="unlock-row"><i>✦</i><strong>${achievement.name}</strong><span>${achievement.desc}</span></div>`).join('')}
+      </div>` : ''}
+
+      <button class="primary-btn primary-btn--wide" data-action="result-hub">
+        <span class="primary-btn__copy"><strong>返回特勤处</strong><small>整理物资，准备下一局</small></span>
+        <span class="primary-btn__arrow" aria-hidden="true">→</span>
+      </button>
+    </div>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 收藏室 / 交易行                                                     */
+/* ------------------------------------------------------------------ */
+
+function stashRows(names) {
+  if (!names.length) return '<p class="empty-line">空空如也。</p>';
+  return names.map((name) => itemRow(name)).join('');
+}
+
+function collectionScreen() {
+  const profile = app.profile;
+  const bagValue = profile.stash.bag.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
+  const safeValue = profile.stash.safe.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
+  const candidates = Engine.collectibleRedItems(profile);
+  return `<section class="screen screen--collection">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>收藏室</strong><small>COLLECTION</small></div></div>
+      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+    </header>
+
+    <main class="collection-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">COLLECTION VAULT</span>
+        <h1>收藏室</h1>
+        <p>只有红色品质物资能放进来。放入后无法取出。一键放入会跳过已拥有的藏品。</p>
+      </div>
+
+      <div class="collection-grid">
+        <section class="panel stash-panel">
+          <header class="panel-head"><div><strong>背包物资</strong><small>${profile.stash.bag.length} 件 · ${money(bagValue)}</small></div></header>
+          <div class="stash-list">${stashRows(profile.stash.bag)}</div>
+          <header class="panel-head panel-head--sub"><div><strong>个人保险箱</strong><small>${profile.stash.safe.length} 件 · ${money(safeValue)}</small></div></header>
+          <div class="stash-list">${stashRows(profile.stash.safe)}</div>
+        </section>
+
+        <section class="panel collection-panel">
+          <header class="panel-head"><div><strong>红色藏品</strong><small>${profile.collection.length} / ${RED_LIST.length} 件</small></div></header>
+          <div class="collection-list">
+            ${RED_LIST.map((item) => {
+              const owned = profile.collection.includes(item.name);
+              return `<div class="collection-item ${owned ? 'is-owned' : ''}">
+                <i class="q-dot q-red"></i>
+                <div><strong>${item.name}</strong><small>${item.w}×${item.h} · ${money(item.value)}</small></div>
+                <span>${owned ? '已收藏' : '未获得'}</span>
+              </div>`;
+            }).join('')}
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-actions">
+        <button class="primary-btn" data-action="collect-all" ${candidates.length ? '' : 'disabled'}>
+          <span class="primary-btn__copy"><strong>一键放入</strong><small>${candidates.length ? `${candidates.length} 件可放入` : '没有可放入的红色物资'}</small></span>
+        </button>
+        <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
+      </div>
+    </main>
+  </section>`;
+}
+
+function marketScreen() {
+  const profile = app.profile;
+  const all = [...profile.stash.bag, ...profile.stash.safe];
+  const total = Engine.stashValue(profile);
+  return `<section class="screen screen--market">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>交易行</strong><small>MARKET</small></div></div>
+      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+    </header>
+
+    <main class="market-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">MARKET TERMINAL</span>
+        <h1>交易行</h1>
+        <p>一键卖出背包与保险箱里的全部物资。红色物资可以先放进收藏室，再卖剩下的。</p>
+      </div>
+
+      <div class="market-summary">
+        <div><span>待售件数</span><strong>${all.length}</strong></div>
+        <div><span>待售总价值</span><strong>${money(total)}</strong></div>
+        <div><span>当前资产</span><strong>${money(profile.cash)}</strong></div>
+      </div>
+
+      <section class="panel market-list-panel">
+        <header class="panel-head"><div><strong>待售物资</strong><small>背包 ${profile.stash.bag.length} 件 / 保险箱 ${profile.stash.safe.length} 件</small></div></header>
+        <div class="stash-list stash-list--market">${stashRows(all)}</div>
+      </section>
+
+      <div class="footer-actions">
+        <button class="primary-btn" data-action="sell-all" ${all.length ? '' : 'disabled'}>
+          <span class="primary-btn__copy"><strong>一键卖出</strong><small>${all.length ? `预计 ${money(total)}` : '没有可卖的物资'}</small></span>
+        </button>
+        <button class="ghost-btn ghost-btn--wide" data-action="bankruptcy">破产专用</button>
+        <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
+      </div>
+    </main>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 成就 / 记录                                                         */
+/* ------------------------------------------------------------------ */
+
+function achievementsScreen() {
+  const profile = app.profile;
+  const list = Engine.achievementList(profile);
+  const unlocked = list.filter((item) => item.unlocked).length;
+  return `<section class="screen screen--achievements">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>成就</strong><small>ACHIEVEMENTS</small></div></div>
+      <div class="wallet"><span>已解锁</span><strong>${unlocked} / ${list.length}</strong></div>
+    </header>
+
+    <main class="list-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">FIELD RECORD</span>
+        <h1>成就</h1>
+        <p>已解锁的排在前面，未解锁的按原始顺序排在后面。</p>
+      </div>
+      <div class="achievement-list">
+        ${list.map((achievement, index) => `<div class="achievement ${achievement.unlocked ? 'is-unlocked' : ''}">
+          <span class="achievement__index">${String(index + 1).padStart(2, '0')}</span>
+          <div class="achievement__body">
+            <strong>${achievement.name}</strong>
+            <small>${achievement.desc}</small>
+          </div>
+          <span class="achievement__state">${achievement.unlocked ? `已解锁 · ${dateText(achievement.unlockedAt)}` : '未解锁'}</span>
+        </div>`).join('')}
+      </div>
+    </main>
+  </section>`;
+}
+
+function recordsScreen() {
+  const profile = app.profile;
+  const record = Engine.recordStats(profile);
+  return `<section class="screen screen--records">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>记录</strong><small>RECORDS</small></div></div>
+      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+    </header>
+
+    <main class="list-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">CAREER RECORD</span>
+        <h1>记录</h1>
+        <p>最高总金额、带出大红数与撤离率。</p>
+      </div>
+
+      <div class="record-grid">
+        <div class="record-card"><span>最高总金额</span><strong>${money(record.maxAssets)}</strong><small>资产到达过的最高点</small></div>
+        <div class="record-card"><span>带出大红数</span><strong>${record.redsBroughtOut}<small> 件</small></strong><small>3×3 / 3×4 红色物资</small></div>
+        <div class="record-card"><span>撤离率</span><strong>${record.rate.toFixed(1)}<small>%</small></strong><small>${record.extractions} 次撤离 / ${record.matches} 局</small></div>
+      </div>
+
+      <div class="record-extra">
+        <div><span>对局总数</span><strong>${record.matches}</strong></div>
+        <div><span>成功撤离</span><strong>${record.extractions}</strong></div>
+        <div><span>撤离点覆盖</span><strong>${profile.stats.extractionPoints.length} / 6</strong></div>
+        <div><span>最高单局带出</span><strong>${money(profile.stats.bestExtractionValue)}</strong></div>
+      </div>
+    </main>
+  </section>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 弹层：通用对话框                                                     */
+/* ------------------------------------------------------------------ */
+
+function panelHtml(options) {
+  const {
+    kicker = '',
+    title = '',
+    body = '',
+    actions = [],
+    footer = '',
+    wide = false,
+    closable = true,
+    extraClass = '',
+  } = options;
+  return `<div class="overlay">
+    <div class="overlay__panel ${wide ? 'is-wide' : ''} ${extraClass}" role="dialog" aria-modal="true">
+      <header class="overlay__head">
+        <div><span class="eyebrow">${kicker}</span><h2>${title}</h2></div>
+        ${closable ? '<button class="overlay__close" data-action="close-overlay" aria-label="关闭">×</button>' : ''}
+      </header>
+      <div class="overlay__body">${body}</div>
+      ${footer || (actions.length ? `<footer class="overlay__actions">${actions.map((action, index) => `<button class="btn ${action.tone || ''}" data-action="dialog" data-index="${index}" ${action.disabled ? 'disabled' : ''}>${action.label}</button>`).join('')}</footer>` : '')}
+    </div>
+  </div>`;
+}
+
+function renderOverlay() {
+  document.body.classList.toggle('has-overlay', Boolean(app.overlay));
+  if (!app.overlay) {
+    overlayEl.innerHTML = '';
+    return;
+  }
+  const overlay = app.overlay;
+  let html = '';
+  if (overlay.type === 'dialog') {
+    html = panelHtml(overlay);
+  } else if (overlay.type === 'loot') {
+    html = lootOverlayHtml();
+  } else if (overlay.type === 'search') {
+    html = searchOverlayHtml();
+  } else if (overlay.type === 'bag') {
+    html = bagOverlayHtml();
+  } else if (overlay.type === 'staging') {
+    html = stagingOverlayHtml();
+  } else if (overlay.type === 'map') {
+    html = mapOverlayHtml();
+  } else if (overlay.type === 'extract') {
+    html = extractOverlayHtml();
+  } else if (overlay.type === 'fight') {
+    html = fightOverlayHtml();
+  } else if (overlay.type === 'ambush') {
+    html = ambushOverlayHtml();
+  } else if (overlay.type === 'tail') {
+    html = tailOverlayHtml();
+  }
+  overlayEl.innerHTML = html;
+}
+
+function dialog(options) {
+  app.overlay = {
+    type: 'dialog',
+    kicker: options.kicker || 'SYSTEM',
+    title: options.title || '',
+    body: options.body || '',
+    actions: options.actions || [{ label: '知道了' }],
+    wide: options.wide || false,
+    closable: options.closable !== false,
+  };
+  renderOverlay();
+}
+
+function alertDialog(title, body, label = '知道了') {
+  dialog({ title, body, actions: [{ label }] });
+}
+
+function confirmDialog(options) {
+  dialog({
+    kicker: options.kicker || 'CONFIRM',
+    title: options.title,
+    body: options.body,
+    wide: options.wide,
+    closable: options.closable !== false,
+    actions: [
+      { label: options.cancelLabel || '取消', tone: 'btn--ghost' },
+      {
+        label: options.confirmLabel || '确认',
+        tone: options.danger ? 'btn--danger' : 'btn--primary',
+        onClick: options.onConfirm,
+      },
+    ],
+  });
+}
+
+function handleDialogAction(index) {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'dialog') return;
+  const action = overlay.actions[index];
+  if (!action) return;
+  app.overlay = null;
+  if (action.onClick) action.onClick();
+  if (!app.overlay) render();
+}
+
+/* ------------------------------------------------------------------ */
+/* 弹层：搜刮                                                          */
+/* ------------------------------------------------------------------ */
+
+function openLoot(locId) {
+  app.overlay = { type: 'loot', locId: locId || app.run.position };
+  renderOverlay();
+}
+
+function packSearchItems(items) {
+  const sorted = items
+    .map((item) => ({ ...item }))
+    .sort((a, b) => b.w * b.h - a.w * a.h);
+  for (const cols of [5, 6]) {
+    for (let rows = 5; rows <= 12; rows += 1) {
+      const grid = Engine.createGrid(cols, rows);
+      const placed = [];
+      let ok = true;
+      for (const item of sorted) {
+        const copy = { ...item };
+        if (!Engine.placeItemAuto(grid, copy)) {
+          ok = false;
+          break;
+        }
+        placed.push(copy);
+      }
+      if (ok) return { cols, rows, items: placed };
+    }
+  }
+  return null;
+}
+
+function openSearch(container, locId, packed) {
+  const overlay = {
+    type: 'search',
+    locId,
+    containerName: container.name,
+    boxKey: container.key,
+    packed,
+    revealed: [],
+    phase: 'scanning',
+  };
+  app.overlay = overlay;
+  renderOverlay();
+  window.setTimeout(() => {
+    if (app.overlay !== overlay) return;
+    overlay.phase = 'ready';
+    renderOverlay();
+  }, 720);
+}
+
+function searchOverlayHtml() {
+  const overlay = app.overlay;
+  if (!overlay || !overlay.packed) return '';
+  const items = overlay.packed.items;
+  const scanning = overlay.phase === 'scanning';
+  const revealedCount = overlay.revealed.filter(Boolean).length;
+  const complete = items.length > 0 && revealedCount === items.length;
+  const itemHtml = items.map((item, index) => {
+    const revealed = Boolean(overlay.revealed[index]);
+    return `<button class="search-item q-${item.quality} ${revealed ? 'is-revealed' : ''}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" data-action="search-reveal" data-index="${index}">
+      ${revealed
+        ? `<span class="search-item__name">${esc(item.name)}</span><small>${item.w}×${item.h}</small>`
+        : `<span class="search-item__unknown">?</span><small>${item.w}×${item.h}</small>`}
+    </button>`;
+  }).join('');
+
+  return `<div class="overlay">
+    <div class="overlay__panel overlay__panel--search" role="dialog" aria-modal="true">
+      <header class="search-head ${scanning ? 'is-scanning' : ''} ${complete ? 'is-complete' : ''}">
+        <span class="search-head__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 4.5 4.5"/></svg>
+        </span>
+        <h2>${scanning ? '正在搜索物资' : esc(overlay.containerName)}</h2>
+        <span class="search-head__meta">${scanning ? 'SCANNING' : complete ? '搜索完成' : `已查看 ${revealedCount}/${items.length}`}</span>
+      </header>
+      <div class="overlay__body search-body">
+        <div class="search-grid ${scanning ? 'is-scanning' : ''} ${complete ? 'is-complete' : ''}" style="--cols:${overlay.packed.cols};--rows:${overlay.packed.rows}">
+          ${scanning ? '<span class="search-sweep" aria-hidden="true"></span><span class="search-grid__hint">正在搜索……</span>' : itemHtml}
+          ${complete ? '<span class="search-complete-badge">搜索完成</span>' : ''}
+        </div>
+        <div class="search-foot">
+          <span>${scanning ? '搜索中' : `点击物资查看名称 · ${revealedCount}/${items.length}`}</span>
+          <span>${complete ? '即将收起' : '全部查看后自动收起'}</span>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function handleSearchReveal(index) {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'search' || overlay.phase !== 'ready') return;
+  if (overlay.revealed[index]) return;
+  overlay.revealed[index] = true;
+  const complete = overlay.packed.items.every((item, itemIndex) => overlay.revealed[itemIndex]);
+  if (!complete) {
+    renderOverlay();
+    return;
+  }
+  overlay.phase = 'done';
+  renderOverlay();
+  const target = overlay;
+  const count = overlay.packed.items.length;
+  window.setTimeout(() => {
+    if (app.overlay !== target) return;
+    openLoot(target.locId);
+    toast(`已找到 ${count} 件物资。`, 'good');
+  }, 520);
+}
+
+function lootOverlayHtml() {
+  const run = app.run;
+  if (!run) return '';
+  const overlay = app.overlay;
+  const locState = Engine.ensureLocation(run, overlay.locId);
+  const items = [];
+  for (const container of locState.containers) {
+    if (!container.opened) continue;
+    for (const item of container.items) {
+      items.push({ item, key: container.key, source: container.name });
+    }
+  }
+  if (locState.outdoor) {
+    items.push({ item: locState.outdoor, key: 'outdoor', source: '露天' });
+  }
+
+  const safeBlocked = (item) => item.w > R.safe.w || item.h > R.safe.h;
+  const boxHtml = locState.containers.map((container) => `<div class="loot-box ${container.opened ? 'is-open' : ''}">
+    <div class="loot-box__copy">
+      <strong>${esc(container.name)}</strong>
+      <small>${container.opened ? `剩余 ${container.items.length} 件` : '未开启'}</small>
+    </div>
+    ${container.opened ? '' : `<button class="btn btn--small btn--primary" data-action="loot-open" data-key="${container.key}">开启</button>`}
+  </div>`).join('');
+
+  const itemHtml = items.map(({ item, key, source }) => `<div class="loot-item q-${item.quality}">
+    <div class="loot-item__copy">
+      <i class="q-dot q-${item.quality}"></i>
+      <div><strong>${esc(item.name)}</strong><small>${item.w}×${item.h} · ${money(item.value)} · ${esc(source)}</small></div>
+    </div>
+    <div class="loot-item__actions">
+      <button class="btn btn--small" data-action="loot-take" data-target="bag" data-key="${key}" data-uid="${item.uid}">背包</button>
+      <button class="btn btn--small" data-action="loot-take" data-target="safe" data-key="${key}" data-uid="${item.uid}" ${safeBlocked(item) ? 'disabled title="3×3 保险箱放不下"' : ''}>保险箱</button>
+      <button class="btn btn--small" data-action="loot-stage" data-key="${key}" data-uid="${item.uid}">待整理区</button>
+      <button class="btn btn--small btn--ghost" data-action="loot-drop" data-key="${key}" data-uid="${item.uid}">放弃</button>
+    </div>
+  </div>`).join('');
+
+  const body = `<div class="loot-summary">
+      <span>背包 ${run.bag.items.length}/${Engine.gridCells(run.bag)} 格 · ${money(Engine.bagValue(run))}</span>
+      <span>保险箱 ${run.safe.items.length}/${Engine.gridCells(run.safe)} 格 · ${money(Engine.safeValue(run))}</span>
+      <span>待整理 ${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</span>
+    </div>
+    <div class="loot-layout loot-layout--staging">
+      <button class="loot-staging-box" data-action="open-staging">
+        <span class="eyebrow">STAGING</span>
+        <strong>待整理区</strong>
+        <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
+        <i>点击打开，可拖动物资整理</i>
+      </button>
+      <div class="loot-boxes">
+        <span class="overlay-note">容器</span>
+        ${boxHtml || '<p class="empty-line">没有容器。</p>'}
+        ${locState.outdoor ? `<div class="loot-box is-open"><div class="loot-box__copy"><strong>露天物资</strong><small>${esc(locState.outdoor.name)}</small></div></div>` : ''}
+      </div>
+      <div class="loot-items">
+        <div class="loot-items__head"><span>待拾取</span><small>${items.length} 件</small></div>
+        ${itemHtml || '<p class="empty-line">还没有开出东西。点击左侧容器开启。</p>'}
+      </div>
+    </div>`;
+
+  return panelHtml({
+    kicker: 'LOOT / 搜刮',
+    title: `${D.LOCATION_BY_ID[overlay.locId].name} · 物资`,
+    body,
+    wide: true,
+    closable: true,
+    actions: [],
+    extraClass: 'overlay__panel--loot',
+    footer: `<footer class="overlay__actions overlay__actions--loot">
+      <button class="btn" data-action="loot-bag">背包</button>
+      <button class="btn" data-action="loot-take-all">能装的全装进背包</button>
+      <button class="btn btn--primary" data-action="loot-done">完成搜刮</button>
+    </footer>`,
+  });
+}
+
+function takeLootItem(target, key, itemUid) {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'loot') return;
+  const locState = Engine.ensureLocation(run, overlay.locId);
+  let item = null;
+  let remove = null;
+  if (key === 'outdoor') {
+    item = locState.outdoor;
+    remove = () => { locState.outdoor = null; };
+  } else {
+    const container = locState.containers.find((entry) => entry.key === key);
+    if (!container) return;
+    item = container.items.find((entry) => entry.uid === itemUid);
+    remove = () => {
+      const index = container.items.indexOf(item);
+      if (index >= 0) container.items.splice(index, 1);
+    };
+  }
+  if (!item) return;
+  const grid = target === 'safe' ? run.safe : run.bag;
+  const placed = Engine.placeItemAuto(grid, item);
+  if (!placed) {
+    toast(target === 'safe' ? '保险箱放不下这件物资。' : '背包空间不足。', 'bad');
+    return;
+  }
+  remove();
+  persist();
+  renderOverlay();
+}
+
+function dropLootItem(key, itemUid) {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'loot') return;
+  const locState = Engine.ensureLocation(run, overlay.locId);
+  if (key === 'outdoor') {
+    locState.outdoor = null;
+  } else {
+    const container = locState.containers.find((entry) => entry.key === key);
+    if (!container) return;
+    const index = container.items.findIndex((entry) => entry.uid === itemUid);
+    if (index >= 0) container.items.splice(index, 1);
+  }
+  persist();
+  renderOverlay();
+}
+
+function takeAllLoot() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'loot') return;
+  const locState = Engine.ensureLocation(run, overlay.locId);
+  let moved = 0;
+  for (const container of locState.containers) {
+    if (!container.opened) continue;
+    for (const item of container.items.slice()) {
+      if (Engine.placeItemAuto(run.bag, item)) {
+        container.items.splice(container.items.indexOf(item), 1);
+        moved += 1;
+      }
+    }
+  }
+  if (locState.outdoor) {
+    if (Engine.placeItemAuto(run.bag, locState.outdoor)) {
+      locState.outdoor = null;
+      moved += 1;
+    }
+  }
+  persist();
+  renderOverlay();
+  toast(moved ? `装进背包 ${moved} 件。` : '背包已经装不下了。', moved ? 'good' : 'bad');
+}
+
+function stageLootItem(key, itemUid) {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'loot') return;
+  const locState = Engine.ensureLocation(run, overlay.locId);
+  if (key === 'outdoor') {
+    if (!locState.outdoor || locState.outdoor.uid !== itemUid) return;
+    run.staging.push(locState.outdoor);
+    locState.outdoor = null;
+  } else {
+    const container = locState.containers.find((entry) => entry.key === key);
+    if (!container) return;
+    const index = container.items.findIndex((entry) => entry.uid === itemUid);
+    if (index < 0) return;
+    run.staging.push(container.items.splice(index, 1)[0]);
+  }
+  persist();
+  renderOverlay();
+}
+
+function openStaging() {
+  const locId = (app.overlay && app.overlay.locId) || (app.run && app.run.position);
+  app.overlay = { type: 'staging', locId };
+  renderOverlay();
+}
+
+function stagingOverlayHtml() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return '';
+  const items = run.staging.map((item) => `<div class="staging-item q-${item.quality}" draggable="true" data-drag-source="staging" data-uid="${item.uid}">
+    <div class="staging-item__copy">
+      <i class="q-dot q-${item.quality}"></i>
+      <div><strong>${esc(item.name)}</strong><small>${item.w}×${item.h} · ${money(item.value)}</small></div>
+    </div>
+    <div class="staging-item__actions">
+      <button class="btn btn--small" data-action="staging-rotate" data-uid="${item.uid}">翻转</button>
+      <button class="btn btn--small" data-action="staging-move" data-target="bag" data-uid="${item.uid}">背包</button>
+      <button class="btn btn--small" data-action="staging-move" data-target="safe" data-uid="${item.uid}">保险箱</button>
+    </div>
+  </div>`).join('');
+
+  const body = `<div class="staging-layout">
+    <section class="staging-column" data-staging-drop="true">
+      <div class="bag-block__head"><span>待整理区</span><small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small></div>
+      <div class="staging-list">${items || '<p class="empty-line">把背包或保险箱里的物资拖到这里，或点击物资选择移入。</p>'}</div>
+    </section>
+    <section class="staging-bag">
+      <div class="bag-block">
+        <div class="bag-block__head"><span>背包</span><small>${run.bag.items.length} 件 · ${money(Engine.bagValue(run))}</small></div>
+        ${gridHtml(run.bag, 'bag')}
+      </div>
+      <div class="bag-block">
+        <div class="bag-block__head"><span>个人保险箱</span><small>${run.safe.items.length} 件 · ${money(Engine.safeValue(run))}</small></div>
+        ${gridHtml(run.safe, 'safe')}
+      </div>
+    </section>
+  </div>
+  <p class="overlay-note">拖动物资到背包/保险箱即可整理；形状或容量不足会拒绝。点击物资可以翻转、移动或丢弃。完成搜刮后待整理区会清空。</p>`;
+
+  return panelHtml({
+    kicker: 'STAGING / 待整理区',
+    title: '整理物资',
+    body,
+    wide: true,
+    closable: true,
+    extraClass: 'overlay__panel--staging',
+    footer: `<footer class="overlay__actions"><button class="btn btn--primary" data-action="close-overlay">返回搜刮</button></footer>`,
+  });
+}
+
+function finishSearch() {
+  const run = app.run;
+  if (!run) {
+    app.overlay = null;
+    render();
+    return;
+  }
+  const locId = (app.overlay && app.overlay.locId) || run.position;
+  const left = run.staging.length;
+  const complete = () => {
+    if (left) toast(`待整理区 ${left} 件物资已清空。`, 'warn');
+    Engine.clearStaging(run);
+    app.overlay = null;
+    const rat = Engine.checkRat(run, R.rat.postChance);
+    if (run.over) {
+      endRun();
+      return;
+    }
+    if (rat?.type === 'kill') toast(`搜刮后反杀老六：肉伤 ${rat.flesh}`, 'warn');
+    if (rat?.type === 'rescue') toast('搜刮后被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+    persist();
+    render();
+  };
+  if (left) {
+    dialog({
+      kicker: 'LOOT / 完成搜刮',
+      title: '待整理区还有物资',
+      body: `<p>待整理区还有 ${left} 件物资。完成搜刮后它们会被清空，确定继续？</p>`,
+      closable: false,
+      actions: [
+        { label: '继续整理', tone: 'btn--ghost', onClick: () => openLoot(locId) },
+        { label: '完成并清空', tone: 'btn--primary', onClick: complete },
+      ],
+    });
+    return;
+  }
+  complete();
+}
+
+function openBagOverlay(returnTo, locId) {
+  app.overlay = {
+    type: 'bag',
+    returnTo: returnTo || null,
+    locId: locId || (app.run && app.run.position),
+  };
+  renderOverlay();
+}
+
+function closeOverlayAction() {
+  const overlay = app.overlay;
+  if (!overlay) {
+    render();
+    return;
+  }
+  if (overlay.type === 'loot') {
+    finishSearch();
+    return;
+  }
+  if (overlay.type === 'search') {
+    return;
+  }
+  if (overlay.type === 'staging') {
+    openLoot(overlay.locId);
+    return;
+  }
+  if (overlay.type === 'bag' && overlay.returnTo === 'loot') {
+    openLoot(overlay.locId);
+    return;
+  }
+  app.overlay = null;
+  render();
+}
+
+function handleInventoryItemClick(element) {
+  if (app.suppressClick) return;
+  const overlay = app.overlay;
+  if (!overlay || (overlay.type !== 'bag' && overlay.type !== 'staging')) return;
+  const source = element.dataset.dragSource;
+  if (source !== 'bag' && source !== 'safe') return;
+  discardItemDialog(source, element.dataset.uid);
+}
+
+function clearDropTargets() {
+  overlayEl.querySelectorAll('.inv-grid.is-drop-target, [data-staging-drop].is-drop-target').forEach((target) => {
+    target.classList.remove('is-drop-target');
+  });
+  overlayEl.querySelectorAll('.inv-item.is-dragging').forEach((item) => {
+    item.classList.remove('is-dragging');
+  });
+}
+
+document.addEventListener('dragstart', (event) => {
+  const item = event.target.closest('[data-drag-source]');
+  if (!item || !app.overlay || (app.overlay.type !== 'bag' && app.overlay.type !== 'staging')) return;
+  app.drag = { source: item.dataset.dragSource, uid: item.dataset.uid };
+  item.classList.add('is-dragging');
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = 'move';
+    event.dataTransfer.setData('text/plain', item.dataset.uid);
+  }
+});
+
+document.addEventListener('dragover', (event) => {
+  if (!app.drag) return;
+  const grid = event.target.closest('.inv-grid');
+  const lane = event.target.closest('[data-staging-drop]');
+  if (!grid && !lane) return;
+  if (lane && app.drag.source === 'staging') return;
+  event.preventDefault();
+  if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
+  overlayEl.querySelectorAll('.inv-grid.is-drop-target, [data-staging-drop].is-drop-target').forEach((target) => {
+    target.classList.remove('is-drop-target');
+  });
+  if (grid) grid.classList.add('is-drop-target');
+  else if (lane) lane.classList.add('is-drop-target');
+});
+
+document.addEventListener('dragleave', (event) => {
+  const grid = event.target.closest('.inv-grid');
+  if (grid) {
+    if (!grid.contains(event.relatedTarget)) grid.classList.remove('is-drop-target');
+    return;
+  }
+  const lane = event.target.closest('[data-staging-drop]');
+  if (lane && !lane.contains(event.relatedTarget)) lane.classList.remove('is-drop-target');
+});
+
+document.addEventListener('drop', (event) => {
+  const lane = event.target.closest('[data-staging-drop]');
+  if (lane) {
+    if (!app.drag || !app.run) return;
+    if (app.drag.source === 'staging') {
+      app.drag = null;
+      clearDropTargets();
+      return;
+    }
+    event.preventDefault();
+    const result = Engine.moveInventoryItem(app.run, app.drag.source, 'staging', app.drag.uid);
+    app.drag = null;
+    clearDropTargets();
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    renderOverlay();
+    toast(result.message, 'good');
+    return;
+  }
+
+  const grid = event.target.closest('.inv-grid');
+  if (!grid || !app.drag || !app.run) return;
+  event.preventDefault();
+  const cols = Number(grid.dataset.cols) || app.run.bag.w;
+  const rows = Number(grid.dataset.rows) || app.run.bag.h;
+  const rect = grid.getBoundingClientRect();
+  const x = Math.floor((event.clientX - rect.left) / (rect.width / cols));
+  const y = Math.floor((event.clientY - rect.top) / (rect.height / rows));
+  const result = Engine.moveInventoryItem(app.run, app.drag.source, grid.dataset.grid, app.drag.uid, x, y);
+  app.drag = null;
+  clearDropTargets();
+  if (!result.ok) {
+    toast(result.message, 'bad');
+    return;
+  }
+  persist();
+  renderOverlay();
+  toast(result.message, 'good');
+});
+
+document.addEventListener('dragend', () => {
+  app.drag = null;
+  clearDropTargets();
+  app.suppressClick = true;
+  window.setTimeout(() => {
+    app.suppressClick = false;
+  }, 180);
+});
+
+function discardItemDialog(source, itemUid) {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return;
+  const grid = source === 'safe' ? run.safe : run.bag;
+  const item = grid.items.find((entry) => entry.uid === itemUid);
+  if (!item) return;
+  const returnTo = overlay.returnTo || null;
+  const locId = overlay.locId || run.position;
+  const fromStaging = overlay.type === 'staging';
+  const reopen = () => {
+    if (fromStaging) openStaging();
+    else openBagOverlay(returnTo, locId);
+  };
+  const other = source === 'bag' ? 'safe' : 'bag';
+  dialog({
+    kicker: 'INVENTORY / 背包',
+    title: '物资操作',
+    body: `<p>「${esc(item.name)}」${item.w}×${item.h}。可以翻转 90°、移动到另一个容器，或直接丢弃；拖动可精细换位。</p>`,
+    closable: false,
+    actions: [
+      { label: '取消', tone: 'btn--ghost', onClick: reopen },
+      {
+        label: '翻转 90°',
+        tone: 'btn--ghost',
+        onClick: () => {
+          const result = Engine.rotateItem(run, source, itemUid);
+          persist();
+          reopen();
+          toast(result.message, result.ok ? 'good' : 'bad');
+        },
+      },
+      {
+        label: other === 'safe' ? '移到保险箱' : '移到背包',
+        tone: 'btn--primary',
+        onClick: () => {
+          const result = Engine.moveInventoryItem(run, source, other, itemUid);
+          if (!result.ok) {
+            toast(result.message, 'bad');
+            reopen();
+            return;
+          }
+          persist();
+          reopen();
+          toast(result.message, 'good');
+        },
+      },
+      ...(fromStaging ? [{
+        label: '移入待整理区',
+        tone: 'btn--ghost',
+        onClick: () => {
+          const result = Engine.moveInventoryItem(run, source, 'staging', itemUid);
+          persist();
+          reopen();
+          toast(result.message, result.ok ? 'good' : 'bad');
+        },
+      }] : []),
+      {
+        label: '丢弃',
+        tone: 'btn--danger',
+        onClick: () => {
+          Engine.discardInventoryItem(run, source, itemUid);
+          persist();
+          reopen();
+          toast(`已丢弃 ${item.name}。`, 'warn');
+        },
+      },
+    ],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 弹层：背包 / 地图 / 撤离                                             */
+/* ------------------------------------------------------------------ */
+
+function gridHtml(grid, name) {
+  const items = grid.items.map((item) => `<div class="inv-item q-${item.quality}" draggable="true" data-drag-source="${name}" data-uid="${item.uid}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" title="${esc(item.name)} · ${item.w}×${item.h} · ${money(item.value)}">
+    <span>${esc(item.name)}</span>
+  </div>`).join('');
+  return `<div class="inv-grid" data-grid="${name}" data-cols="${grid.w}" data-rows="${grid.h}" style="--cols:${grid.w};--rows:${grid.h}">${items}</div>`;
+}
+
+function bagOverlayHtml() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return '';
+  const fromLoot = overlay.returnTo === 'loot';
+  const body = `<div class="bag-layout">
+    <div class="bag-block">
+      <div class="bag-block__head"><span>背包</span><small>${run.bag.items.length} 件 · ${Engine.gridUsed(run.bag)}/${Engine.gridCells(run.bag)} 格 · ${money(Engine.bagValue(run))}</small></div>
+      ${gridHtml(run.bag, 'bag')}
+    </div>
+    <div class="bag-block">
+      <div class="bag-block__head"><span>个人保险箱</span><small>${run.safe.items.length} 件 · ${Engine.gridUsed(run.safe)}/${Engine.gridCells(run.safe)} 格 · ${money(Engine.safeValue(run))}</small></div>
+      ${gridHtml(run.safe, 'safe')}
+    </div>
+  </div>
+  <p class="overlay-note">拖动背包/保险箱里的物资可以换位或互换容器内容；形状或容量不足会拒绝。点击物资可以翻转、移动或丢弃。${fromLoot ? '返回后会回到搜刮页面。' : ''}</p>`;
+  return panelHtml({
+    kicker: 'INVENTORY / 背包',
+    title: '背包与保险箱',
+    body,
+    wide: true,
+    extraClass: 'overlay__panel--bag',
+    footer: `<footer class="overlay__actions"><button class="btn btn--primary" data-action="close-overlay">${fromLoot ? '返回搜刮' : '关闭'}</button></footer>`,
+  });
+}
+
+function mapOverlayHtml() {
+  const run = app.run;
+  if (!run) return '';
+  const pairs = new Set();
+  const lines = [];
+  for (const loc of D.LOCATIONS) {
+    for (const targetId of loc.adj) {
+      const key = [loc.id, targetId].sort().join('|');
+      if (pairs.has(key)) continue;
+      pairs.add(key);
+      const target = D.LOCATION_BY_ID[targetId];
+      if (!target) continue;
+      lines.push(`<line x1="${loc.x}" y1="${loc.y}" x2="${target.x}" y2="${target.y}"/>`);
+    }
+  }
+
+  const nodes = D.LOCATIONS.map((loc) => {
+    const isCurrent = loc.id === run.position;
+    const isAdj = loc.adj.includes(run.position);
+    const isVisited = run.visited.includes(loc.id);
+    const safeType = run.safeSpawns[loc.id];
+    const classes = [
+      'map-node',
+      isCurrent ? 'is-current' : '',
+      isAdj ? 'is-adj' : '',
+      isVisited ? 'is-visited' : '',
+      loc.extraction ? 'is-extract' : '',
+      safeType === 'big' ? 'has-big-safe' : '',
+      safeType === 'pc' ? 'has-pc' : '',
+      safeType === 'small' ? 'has-small-safe' : '',
+      loc.taskRole ? 'is-task' : '',
+      loc.gate ? 'is-gate' : '',
+    ].filter(Boolean).join(' ');
+    const title = `${loc.name} · ${loc.region}${safeType === 'big' ? ' · 免费大保险' : ''}${safeType === 'pc' ? ' · 免费电脑' : ''}${safeType === 'small' ? ' · 免费小保险' : ''}${loc.extraction ? ' · 撤离点' : ''}`;
+    return `<button class="${classes}" style="left:${loc.x}%;top:${loc.y}%" data-action="${isAdj ? 'map-move' : 'map-inspect'}" data-id="${loc.id}" title="${esc(title)}">
+      <i></i><span>${loc.name}</span>
+    </button>`;
+  }).join('');
+
+  const body = `<div class="map-board">
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines.join('')}</svg>
+    ${nodes}
+  </div>
+  <div class="map-legend">
+    <span><i class="map-legend__dot is-current"></i>当前位置</span>
+    <span><i class="map-legend__dot is-adj"></i>可前进</span>
+    <span><i class="map-legend__dot is-extract"></i>撤离点</span>
+    <span><i class="map-legend__dot has-big-safe"></i>免费大保险</span>
+    <span><i class="map-legend__dot has-pc"></i>免费电脑</span>
+  </div>`;
+
+  return panelHtml({
+    kicker: 'TACTICAL MAP / 本局地图',
+    title: '零号大坝 · 免费保险 / 电脑点位',
+    body,
+    wide: true,
+    closable: true,
+    extraClass: 'overlay__panel--map',
+  });
+}
+
+function extractOverlayHtml() {
+  const run = app.run;
+  if (!run) return '';
+  const list = Engine.extractionList(run);
+  const body = `<div class="extract-list">
+    ${list.map((point) => `<button class="extract-row ${point.allowed ? '' : 'is-locked'}" data-action="extract-point" data-id="${point.id}" ${point.allowed ? '' : 'disabled'}>
+      <div class="extract-row__copy">
+        <strong>${point.name}</strong>
+        <small>${point.condition}</small>
+      </div>
+      <span class="extract-row__state">${point.allowed ? (point.type === 'drop' ? '需丢包' : '可用') : point.reason}</span>
+    </button>`).join('')}
+  </div>
+  <p class="overlay-note">撤离不受相邻点位限制，但必定消耗 3 分钟；剩余时间不足 3 分钟时视为撤离失败。若选择丢包撤离，背包内全部物资会被丢弃。</p>`;
+  return panelHtml({
+    kicker: 'EXTRACTION / 撤离',
+    title: '选择撤离点',
+    body,
+    wide: true,
+    extraClass: 'overlay__panel--extract',
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 弹层：战斗 / 伏击 / 尾随                                             */
+/* ------------------------------------------------------------------ */
+
+function fightOdds(kind, matchup) {
+  return R.fightTables[kind]?.[matchup] || { win: 0, lose: 0, pause: 0 };
+}
+
+function fightResultHtml(overlay) {
+  const result = overlay.result;
+  if (!result) return '';
+  if (result.outcome === 'win') {
+    return `<p class="fight-result is-win">敌方全部倒地。</p>
+      <div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armorDamage}</strong></span></div>`;
+  }
+  if (result.outcome === 'pause') {
+    return `<p class="fight-result is-pause">双方脱离接触。</p>
+      <div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armorDamage}</strong></span></div>`;
+  }
+  return '<p class="fight-result is-lose">你被击倒，本局行动结束。</p>';
+}
+
+function fightOverlayHtml() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return '';
+  const payload = overlay.payload;
+  const odds = fightOdds(payload.kind, payload.matchup);
+  const oddsRows = [
+    { label: '胜', value: odds.win, tone: 'is-win' },
+    { label: '负', value: odds.lose, tone: 'is-lose' },
+  ];
+  if (odds.pause) oddsRows.push({ label: '点到为止', value: odds.pause, tone: 'is-pause' });
+
+  const readyBody = `<p class="fight-intro">${payload.intro}</p>
+    <div class="fight-versus">
+      <div><span>你</span><strong>${R.loadouts[run.loadoutId].name}</strong><small>${run.health} 血 / ${run.armor} 甲</small></div>
+      <span class="vs">VS</span>
+      <div><span>敌方</span><strong>${payload.opponentName}</strong><small>${payload.kind === 'ambush' ? '被蹲守' : '已接触'}</small></div>
+    </div>
+    <div class="odds-grid">
+      ${oddsRows.map((row) => `<div class="odds ${row.tone}"><span>${row.label}</span><strong>${Math.round(row.value * 100)}%</strong></div>`).join('')}
+    </div>
+    <p class="overlay-note">获胜伤害不会超过当前血量 + 护甲；负则直接撤离失败。</p>`;
+
+  const resultBody = `${fightResultHtml(overlay)}
+    <div class="fight-versus">
+      <div><span>当前状态</span><strong>${run.health} 血 / ${run.armor} 甲</strong><small>护甲上限 ${run.armorMax}</small></div>
+      <span class="vs">·</span>
+      <div><span>战果</span><strong>${overlay.result?.outcome === 'win' ? '击败' : overlay.result?.outcome === 'pause' ? '脱离' : '失败'}</strong><small>本局小队击杀 ${run.squadKills}</small></div>
+    </div>`;
+
+  const body = overlay.phase === 'ready' ? readyBody : resultBody;
+  const actions = [];
+  if (overlay.phase === 'ready') {
+    actions.push({ label: '开火', tone: 'btn--primary', action: 'fight-roll' });
+    if (payload.optional) actions.push({ label: '放弃', tone: 'btn--ghost', action: 'fight-leave' });
+  } else if (overlay.result?.outcome === 'win') {
+    if (payload.extractPointId) {
+      actions.push({ label: '继续撤离', tone: 'btn--primary', action: 'fight-extract' });
+    }
+    if (payload.lootLoadout) {
+      actions.push({
+        label: '搜刮战利品',
+        tone: payload.extractPointId ? 'btn--ghost' : 'btn--primary',
+        action: 'fight-loot',
+      });
+    }
+    actions.push({ label: '离开该点', tone: 'btn--ghost', action: 'fight-leave' });
+  } else if (overlay.result?.outcome === 'pause') {
+    actions.push({ label: '继续打', tone: 'btn--danger', action: 'fight-continue' });
+    actions.push({ label: '离开该点', tone: 'btn--ghost', action: 'fight-leave' });
+  } else {
+    actions.push({ label: '确认', tone: 'btn--primary', action: 'fight-lose-ok' });
+  }
+
+  return `<div class="overlay">
+    <div class="overlay__panel ${payload.mandatory ? 'is-mandatory' : ''}" role="dialog" aria-modal="true">
+      <header class="overlay__head">
+        <div><span class="eyebrow">${payload.kicker}</span><h2>${payload.title}</h2></div>
+      </header>
+      <div class="overlay__body">${body}</div>
+      <footer class="overlay__actions">${actions.map((action) => `<button class="btn ${action.tone}" data-action="${action.action}">${action.label}</button>`).join('')}</footer>
+    </div>
+  </div>`;
+}
+
+function ambushOverlayHtml() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return '';
+  const chance = Engine.ambushChance(overlay.wait);
+  const nearby = overlay.nearby || [];
+  const body = `<p class="fight-intro">${nearby.length
+    ? `最近落地点有动静：${nearby.map((squad) => esc(squad.site)).join('、')}。蹲守成功率 ${Math.round(chance * 100)}%。`
+    : '最近落地点没有其他小队。你蹲了很久，也没人经过。'}</p>
+    <div class="ambush-status">
+      <div><span>等待轮数</span><strong>${overlay.wait}</strong></div>
+      <div><span>当前成功率</span><strong>${Math.round(chance * 100)}%</strong></div>
+      <div><span>最近落地点小队</span><strong>${nearby.length}</strong></div>
+    </div>
+    <p class="overlay-note">每多等一轮，蹲守成功率 +20%。等待会消耗行动时间。</p>`;
+  const actions = [];
+  if (nearby.length) actions.push({ label: '蹲守', tone: 'btn--primary', action: 'ambush-roll' });
+  actions.push({ label: '再等一轮', tone: 'btn--ghost', action: 'ambush-wait' });
+  actions.push({ label: '离开', tone: 'btn--ghost', action: 'close-overlay' });
+  return `<div class="overlay"><div class="overlay__panel" role="dialog" aria-modal="true">
+    <header class="overlay__head"><div><span class="eyebrow">AMBUSH / 伏击</span><h2>蹲守最近落地点</h2></div>
+      <button class="overlay__close" data-action="close-overlay" aria-label="关闭">×</button></header>
+    <div class="overlay__body">${body}</div>
+    <footer class="overlay__actions">${actions.map((action) => `<button class="btn ${action.tone}" data-action="${action.action}">${action.label}</button>`).join('')}</footer>
+  </div></div>`;
+}
+
+function tailOverlayHtml() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay) return '';
+  const squad = overlay.squad;
+  const body = `<p class="fight-intro">相邻点位传来枪声。你看见一队人正在转移，队形松散。跟上去，有机会打他们一个措手不及；跟丢了，就会被反咬一口。</p>
+    <div class="ambush-status">
+      <div><span>目标小队</span><strong>${R.loadouts[squad.loadout].name}</strong></div>
+      <div><span>尾随成功率</span><strong>80%</strong></div>
+      <div><span>失败后果</span><strong>反伏击</strong></div>
+    </div>`;
+  return `<div class="overlay"><div class="overlay__panel" role="dialog" aria-modal="true">
+    <header class="overlay__head"><div><span class="eyebrow">TAIL / 尾随</span><h2>跟上去</h2></div>
+      <button class="overlay__close" data-action="close-overlay" aria-label="关闭">×</button></header>
+    <div class="overlay__body">${body}</div>
+    <footer class="overlay__actions">
+      <button class="btn btn--primary" data-action="tail-go">尾随过去</button>
+      <button class="btn btn--ghost" data-action="close-overlay">按兵不动</button>
+    </footer>
+  </div></div>`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 对局动作                                                            */
+/* ------------------------------------------------------------------ */
+
+function persist() {
+  if (!app.profile) return;
+  app.saveExists = true;
+  Engine.writeSave(app.profile, app.run);
+}
+
+function startFight(payload) {
+  app.overlay = { type: 'fight', phase: 'ready', result: null, payload };
+  renderOverlay();
+}
+
+function currentLocState() {
+  if (!app.run) return null;
+  return Engine.ensureLocation(app.run, app.run.position);
+}
+
+function openAiCounter(locState) {
+  const run = app.run;
+  if (!run) return;
+  const loadout = R.ai.counterLoadout[run.situation] || 'standard';
+  startFight({
+    kind: 'counter',
+    matchup: Engine.matchupOf(run.loadoutId, loadout),
+    mandatory: true,
+    aiState: locState,
+    lootLoadout: loadout,
+    locId: run.position,
+    title: '反伏击',
+    kicker: 'COUNTER AMBUSH',
+    intro: '人机把你逼进了死角，只能应战。',
+    opponentName: R.loadouts[loadout].name,
+  });
+}
+
+function startEncounterFight(kind, squad, locId) {
+  const run = app.run;
+  if (!run) return;
+  startFight({
+    kind,
+    matchup: Engine.matchupOf(run.loadoutId, squad.loadout),
+    mandatory: true,
+    squad,
+    lootLoadout: squad.loadout,
+    locId,
+    title: kind === 'clash' ? '遭遇战' : '偷袭',
+    kicker: kind === 'clash' ? 'CONTACT' : 'AMBUSHED',
+    intro: kind === 'clash'
+      ? '你和敌方小队在同一片掩体后撞上了。没有退路，只能先开枪。'
+      : '对方先发现了你。子弹从侧面打过来，你只能就地还击。',
+    opponentName: R.loadouts[squad.loadout].name,
+  });
+}
+
+function openAdvance() {
+  const run = app.run;
+  if (!run) return;
+  const loc = D.LOCATION_BY_ID[run.position];
+  if (!loc.adj.length) return;
+  dialog({
+    kicker: 'MOVE / 前进',
+    title: '选择相邻点位',
+    body: `<p>当前在 ${loc.name}。前进一次消耗行动时间，抵达后会重新判定搜刮状态与遭遇。</p>`,
+    actions: [
+      ...loc.adj.map((id) => {
+        const target = D.LOCATION_BY_ID[id];
+        return {
+          label: `${target.name} · ${target.region}`,
+          onClick: () => doMove(id),
+        };
+      }),
+      { label: '取消', tone: 'btn--ghost' },
+    ],
+  });
+}
+
+function doMove(locId) {  const run = app.run;
+  if (!run || run.over) return;
+  const current = D.LOCATION_BY_ID[run.position];
+  if (!current.adj.includes(locId)) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const state = currentLocState();
+  const ai = Engine.checkAi(run, state, 'action');
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (ai && ai.ambush) {
+    persist();
+    openAiCounter(state);
+    return;
+  }
+  run.position = locId;
+  if (!run.visited.includes(locId)) run.visited.push(locId);
+  const targetState = Engine.ensureLocation(run, locId);
+  targetState.visited = true;
+  Engine.addLog(run, `移动到 ${D.LOCATION_BY_ID[locId].name}。`, 'dim');
+  persist();
+  render();
+
+  const encounter = Engine.rollEncounter(run, locId);
+  if (encounter.type === 'clash' || encounter.type === 'sneak') {
+    startEncounterFight(encounter.type, encounter.squad, locId);
+  } else if (encounter.type === 'tail') {
+    app.overlay = { type: 'tail', squad: encounter.squad };
+    renderOverlay();
+  } else {
+    Engine.addLog(run, '这一路没有遇到人。', 'dim');
+    persist();
+    render();
+  }
+}
+
+function doSearch() {
+  const run = app.run;
+  if (!run || run.over) return;
+  const state = currentLocState();
+  if (!Engine.hasLoot(state)) {
+    toast('这里没有可搜刮的物资了。', 'bad');
+    return;
+  }
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const ai = Engine.checkAi(run, state, 'search');
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (ai && ai.ambush) {
+    persist();
+    openAiCounter(state);
+    return;
+  }
+  const rat = Engine.checkRat(run);
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (rat) {
+    if (rat.type === 'kill') toast(`反杀老六：肉伤 ${rat.flesh}`, 'warn');
+    if (rat.type === 'rescue') toast('被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+  }
+  Engine.addLog(run, '开始搜刮。', 'dim');
+  persist();
+  render();
+  openLoot(run.position);
+}
+
+function doAmbush() {
+  const run = app.run;
+  if (!run || run.over) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const state = currentLocState();
+  const ai = Engine.checkAi(run, state, 'action');
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (ai && ai.ambush) {
+    persist();
+    openAiCounter(state);
+    return;
+  }
+  const nearby = Engine.nearbySquads(run, run.position);
+  app.overlay = {
+    type: 'ambush',
+    wait: 0,
+    nearby,
+  };
+  Engine.addLog(run, nearby.length ? '你在最近落地点附近蹲了下来。' : '你蹲了很久，最近落地点没有队伍经过。', 'dim');
+  persist();
+  render();
+}
+
+function doExtractList() {
+  const run = app.run;
+  if (!run || run.over) return;
+  app.overlay = { type: 'extract' };
+  renderOverlay();
+}
+
+function doExtractPoint(pointId) {
+  startExtractionAttempt(pointId);
+}
+
+function startExtractionAttempt(pointId, options) {
+  const run = app.run;
+  if (!run || run.over) return;
+  const point = R.extraction.find((entry) => entry.id === pointId);
+  if (!point) return;
+  const status = Engine.extractionStatus(run, point);
+  if (!status.allowed) {
+    toast(status.reason, 'bad');
+    return;
+  }
+  if (!Engine.canSpendExtractionTime(run)) {
+    Engine.failRun(run, '撤离时间不足（撤离需要 3 分钟）', 'timeout');
+    endRun();
+    return;
+  }
+  const skipCamp = Boolean(options && options.skipCamp) || run.extractClear === point.id;
+  if (!skipCamp && Engine.chance(R.extractionCamp.chance)) {
+    openExtractionCamp(point);
+    return;
+  }
+  if (point.type === 'drop') {
+    confirmDialog({
+      title: '丢包撤离',
+      body: '丢弃背包内全部物资，只带保险箱撤离。确认继续？',
+      confirmLabel: '丢弃并撤离',
+      danger: true,
+      onConfirm: () => completeExtraction(point),
+    });
+    return;
+  }
+  completeExtraction(point);
+}
+
+function openExtractionCamp(point) {
+  const run = app.run;
+  if (!run) return;
+  const loadout = R.ai.counterLoadout[run.situation] || 'standard';
+  Engine.addLog(run, `撤离点「${point.name}」有人堵截。`, 'bad');
+  startFight({
+    kind: 'counter',
+    matchup: Engine.matchupOf(run.loadoutId, loadout),
+    mandatory: true,
+    lootLoadout: loadout,
+    locId: run.position,
+    extractPointId: point.id,
+    title: '堵撤离点',
+    kicker: 'EXTRACTION / BLOCKED',
+    intro: `你刚靠近${point.name}，枪口就从掩体后抬了起来。对方堵住了撤离路线，只能强行突围。`,
+    opponentName: '堵撤离点的队伍',
+  });
+  persist();
+}
+
+function completeExtraction(point) {
+  const run = app.run;
+  if (!run || run.over) return;
+  if (!Engine.canSpendExtractionTime(run)) {
+    Engine.failRun(run, '撤离时间不足（撤离需要 3 分钟）', 'timeout');
+    endRun();
+    return;
+  }
+  Engine.spendExtractionTime(run);
+  Engine.extractRun(run, point);
+  endRun();
+}
+
+function doTaskAction() {
+  const run = app.run;
+  if (!run || run.over) return;
+  const action = Engine.taskActionFor(run, run.position);
+  if (!action) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const state = currentLocState();
+  const ai = Engine.checkAi(run, state, 'action');
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (ai && ai.ambush) {
+    persist();
+    openAiCounter(state);
+    return;
+  }
+  if (action.id === 'accept') {
+    Engine.applyTaskStep(run, run.position);
+    persist();
+    render();
+    toast(`已接取标杆任务：${run.task.name}`, 'good');
+    return;
+  }
+  if (Engine.chance(R.task.stepRisk)) {
+    if (Engine.chance(R.task.stepRiskSplit.counter)) {
+      const loadout = R.ai.counterLoadout[run.situation] || 'standard';
+      startFight({
+        kind: 'counter',
+        matchup: Engine.matchupOf(run.loadoutId, loadout),
+        mandatory: true,
+        lootLoadout: loadout,
+        locId: run.position,
+        title: '任务步骤 · 反伏击',
+        kicker: 'TASK / INTERRUPTED',
+        intro: '任务步骤进行到一半，侧面突然响枪。',
+        opponentName: R.loadouts[loadout].name,
+        onWinNext: () => Engine.applyTaskStep(run, run.position),
+      });
+      persist();
+      return;
+    }
+    const branch = Engine.weightedPick(R.rat.branches);
+    if (branch.type === 'death') {
+      Engine.failRun(run, '任务步骤被老六击杀', 'rat');
+      endRun();
+      return;
+    }
+    if (branch.type === 'kill') {
+      const flesh = Engine.rollRange(branch.flesh);
+      Engine.hurt(run, flesh, 0, 'rat');
+      if (run.over) {
+        endRun();
+        return;
+      }
+      Engine.addLog(run, `任务途中反杀老六，肉伤 ${flesh}。`, 'warn');
+    } else {
+      run.health = 1;
+      run.bag.items = [];
+      Engine.addLog(run, '任务途中被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+    }
+  }
+  Engine.applyTaskStep(run, run.position);
+  persist();
+  render();
+}
+
+function doGateAction() {
+  const run = app.run;
+  if (!run || run.over) return;
+  const action = Engine.gateActionFor(run, run.position);
+  if (!action) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const state = currentLocState();
+  const ai = Engine.checkAi(run, state, 'action');
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (ai && ai.ambush) {
+    persist();
+    openAiCounter(state);
+    return;
+  }
+  Engine.pullGate(run, action.id);
+  persist();
+  render();
+}
+
+function doBossAction() {
+  const run = app.run;
+  if (!run || run.over) return;
+  const state = currentLocState();
+  if (!state || !state.boss) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const result = Engine.resolveBoss(run, run.position);
+  persist();
+  if (run.over) {
+    endRun();
+    return;
+  }
+  if (result && result.killed) {
+    dialog({
+      kicker: 'BOSS / 赛伊德',
+      title: '赛伊德已击杀',
+      body: `<p>你击杀了赛伊德，但也被他打中。</p><div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armor}</strong></span></div>`,
+      actions: [
+        { label: '搜刮赛伊德物资', tone: 'btn--primary', onClick: () => openLoot(run.position) },
+        { label: '稍后再搜', tone: 'btn--ghost' },
+      ],
+    });
+  } else {
+    render();
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 战斗 / 伏击 / 尾随 处理                                              */
+/* ------------------------------------------------------------------ */
+
+function handleFightRoll() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!run || !overlay || overlay.type !== 'fight' || overlay.phase !== 'ready') return;
+  const payload = overlay.payload;
+  const result = Engine.fightRoll(run, payload.kind, payload.matchup);
+  overlay.result = result;
+  overlay.phase = 'result';
+
+  if (result.outcome === 'win') {
+    if (payload.squad) Engine.killSquad(run, payload.squad);
+    if (payload.aiState) Engine.clearAi(run, payload.aiState);
+    Engine.recover(run);
+    if (payload.lootLoadout) {
+      const locState = Engine.ensureLocation(run, payload.locId);
+      const box = Engine.makeEnemyContainer(payload.lootLoadout);
+      locState.containers.push(box);
+      payload.enemyBoxKey = box.key;
+    }
+    if (payload.extractPointId) {
+      run.extractClear = payload.extractPointId;
+      Engine.addLog(run, '堵撤离点的队伍已被击退，撤离路线打通。', 'good');
+    }
+    if (payload.onWinNext) payload.onWinNext();
+  }
+  // 输了就不要再把“已结束的对局”写进存档，避免重开后卡在结果里。
+  if (!run.over) persist();
+  render();
+}
+
+function handleFightExtract() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'fight') return;
+  if (overlay.phase !== 'result' || overlay.result?.outcome !== 'win') return;
+  const pointId = overlay.payload.extractPointId;
+  if (!pointId) return;
+  app.overlay = null;
+  startExtractionAttempt(pointId, { skipCamp: true });
+}
+
+function handleFightContinue() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'fight') return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  overlay.phase = 'ready';
+  overlay.result = null;
+  persist();
+  renderOverlay();
+}
+
+function handleFightLeave() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'fight') return;
+  if (overlay.result && overlay.result.outcome === 'pause') {
+    Engine.recover(run);
+    Engine.addLog(run, '脱离接触，原地整备。', 'dim');
+  }
+  app.overlay = null;
+  persist();
+  render();
+}
+
+function handleFightLoot() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!run || !overlay || overlay.type !== 'fight') return;
+  openLoot(overlay.payload.locId || run.position);
+  persist();
+}
+
+function handleFightLoseOk() {
+  endRun();
+}
+
+function handleAmbushRoll() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'ambush') return;
+  const nearby = overlay.nearby || [];
+  if (!nearby.length) {
+    toast('最近落地点没有队伍，蹲守失败。', 'bad');
+    return;
+  }
+  const chance = Engine.ambushChance(overlay.wait);
+  if (!Engine.chance(chance)) {
+    overlay.phase = 'fail';
+    Engine.addLog(run, '蹲守失败：没有队伍经过。', 'dim');
+    persist();
+    renderOverlay();
+    return;
+  }
+  const opponent = Engine.rollAmbushOpponent(run.loadoutId);
+  const squad = nearby[0];
+  Engine.addLog(run, `蹲到${opponent.name}。`, 'good');
+  app.overlay = null;
+  startFight({
+    kind: 'ambush',
+    matchup: opponent.type,
+    mandatory: true,
+    squad,
+    lootLoadout: opponent.loadout,
+    locId: run.position,
+    title: '伏击',
+    kicker: 'AMBUSH / 蹲到人',
+    intro: `你蹲到了${opponent.name}。对方还没完全展开，先手在你这里。`,
+    opponentName: opponent.name,
+  });
+  persist();
+}
+
+function handleAmbushWait() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'ambush') return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  overlay.wait += 1;
+  overlay.nearby = Engine.nearbySquads(run, run.position);
+  Engine.addLog(run, `继续等待（第 ${overlay.wait} 轮）。`, 'dim');
+  persist();
+  render();
+}
+
+function handleTailGo() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'tail') return;
+  const squad = overlay.squad;
+  if (!Engine.chance(0.8)) {
+    Engine.addLog(run, '尾随被发现了，对方先开的枪。', 'bad');
+    app.overlay = null;
+    const loadout = squad.loadout;
+    startFight({
+      kind: 'counter',
+      matchup: Engine.matchupOf(run.loadoutId, loadout),
+      mandatory: true,
+      squad,
+      lootLoadout: loadout,
+      locId: run.position,
+      title: '尾随失败',
+      kicker: 'TAIL / LOST',
+      intro: '对方发现你了。他们先开的枪。',
+      opponentName: R.loadouts[loadout].name,
+    });
+    persist();
+    return;
+  }
+  run.position = squad.locationId;
+  if (!run.visited.includes(run.position)) run.visited.push(run.position);
+  Engine.ensureLocation(run, run.position);
+  Engine.addLog(run, `尾随到 ${D.LOCATION_BY_ID[run.position].name}，对方没有发现你。`, 'good');
+  app.overlay = null;
+  startFight({
+    kind: 'sneak',
+    matchup: Engine.matchupOf(run.loadoutId, squad.loadout),
+    mandatory: true,
+    squad,
+    lootLoadout: squad.loadout,
+    locId: run.position,
+    title: '偷袭',
+    kicker: 'SNEAK / 先手',
+    intro: '你从侧后摸近了对方，第一枪由你来开。',
+    opponentName: R.loadouts[squad.loadout].name,
+  });
+  persist();
+}
+
+/* ------------------------------------------------------------------ */
+/* 结束对局                                                            */
+/* ------------------------------------------------------------------ */
+
+function endRun() {
+  const run = app.run;
+  if (!run) return;
+  if (!run.over) Engine.failRun(run, '行动结束', 'abandon');
+  const result = Engine.settleRun(app.profile, run);
+  app.lastResult = result;
+  app.run = null;
+  app.overlay = null;
+  app.saveExists = true;
+  Engine.writeSave(app.profile, null);
+  app.history = [];
+  app.screen = 'result';
+  render();
+  window.scrollTo(0, 0);
+}
+
+function abandonMatch() {
+  if (!app.run) {
+    go('hub');
+    return;
+  }
+  confirmDialog({
+    title: '中断行动',
+    body: '中断行动将视为撤离失败：保险箱物资带出，背包物资全部丢失。是否继续？',
+    confirmLabel: '中断并结算',
+    danger: true,
+    onConfirm: () => {
+      Engine.failRun(app.run, '主动中断行动', 'abandon');
+      endRun();
+    },
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 导航                                                                */
+/* ------------------------------------------------------------------ */
+
+const screens = {
+  home: homeScreen,
+  hub: hubScreen,
+  select: selectScreen,
+  match: matchScreen,
+  result: resultScreen,
+  collection: collectionScreen,
+  market: marketScreen,
+  achievements: achievementsScreen,
+  records: recordsScreen,
+};
+
+function go(screen, options) {
+  const opts = options || {};
+  if (opts.reset) app.history = [];
+  else if (!opts.replace && app.screen !== screen) app.history.push(app.screen);
+  app.screen = screen;
+  app.overlay = null;
+  render();
+  window.scrollTo(0, 0);
+}
+
+function goBack() {
+  const previous = app.history.pop() || 'home';
+  go(previous, { replace: true });
+}
+
+function render() {
+  if (!app.profile) return;
+  if (app.screen === 'match' && !app.run) app.screen = 'home';
+  if (app.screen === 'result' && !app.lastResult) app.screen = 'home';
+  const template = screens[app.screen] || homeScreen;
+  appEl.innerHTML = template();
+  renderOverlay();
+}
+
+/* ------------------------------------------------------------------ */
+/* 操作入口                                                            */
+/* ------------------------------------------------------------------ */
+
+function promptNewGame() {
+  confirmDialog({
+    kicker: 'NEW GAME',
+    title: '开始新游戏',
+    body: '此选项会清空之前的游戏记录，是否继续？<br /><br /><small>收藏室、成就、记录与资产都会重置。</small>',
+    confirmLabel: '确认清空',
+    danger: true,
+    onConfirm: () => {
+      app.profile = Engine.defaultProfile();
+      app.run = null;
+      app.lastResult = null;
+      app.selectedLoadout = 'standard';
+      app.saveExists = true;
+      Engine.writeSave(app.profile, null);
+      toast('新的行动记录已开始。', 'good');
+      go('hub');
+    },
+  });
+}
+
+function continueGame() {
+  if (!app.saveExists) {
+    toast('没有可继续的存档。', 'bad');
+    return;
+  }
+  if (app.run) go('match');
+  else go('hub');
+}
+
+function startRun() {
+  const loadout = R.loadouts[app.selectedLoadout];
+  if (!loadout) return;
+  if (app.profile.cash < loadout.cost) {
+    dialog({
+      kicker: 'INSUFFICIENT FUNDS',
+      title: '金额不足',
+      body: `当前金额不足，请选择其他起装或者进入交易行领取破产补偿。<br /><br />当前资产 ${money(app.profile.cash)}，${loadout.name}需要 ${money(loadout.cost)}。`,
+      actions: [
+        { label: '去交易行', tone: 'btn--primary', onClick: () => go('market') },
+        { label: '返回', tone: 'btn--ghost' },
+      ],
+    });
+    return;
+  }
+  app.profile.cash -= loadout.cost;
+  Engine.refreshMaxAssets(app.profile);
+  app.run = Engine.createRun(loadout.id);
+  Engine.ensureLocation(app.run, app.run.position).visited = true;
+  app.saveExists = true;
+  persist();
+  go('match');
+  toast(`${loadout.name} 已入局，扣款 ${money(loadout.cost)}`, 'good');
+}
+
+function collectAll() {
+  const candidates = Engine.collectibleRedItems(app.profile);
+  if (!candidates.length) {
+    alertDialog('收藏室', '背包与保险箱中没有可放入的红色物资，或者收藏室已经拥有了这些藏品。');
+    return;
+  }
+  const value = candidates.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
+  confirmDialog({
+    kicker: 'COLLECTION',
+    title: '放入收藏室',
+    body: `将放入 ${candidates.length} 件红色物资，总价值 ${money(value)}。<br /><br />放入收藏室的物资无法拿出，确认是否放入？`,
+    confirmLabel: '确认放入',
+    onConfirm: () => {
+      const result = Engine.moveToCollection(app.profile, candidates);
+      persist();
+      render();
+      if (result.unlocked.length) {
+        dialog({
+          kicker: 'ACHIEVEMENT UNLOCKED',
+          title: '解锁成就',
+          body: result.unlocked.map((achievement) => `<div class="unlock-row"><i>✦</i><strong>${achievement.name}</strong><span>${achievement.desc}</span></div>`).join(''),
+          actions: [{ label: '收下' }],
+        });
+      } else {
+        toast(`已放入收藏室：${result.moved.length} 件。`, 'good');
+      }
+    },
+  });
+}
+
+function sellAllItems() {
+  if (!Engine.stashCount(app.profile)) {
+    alertDialog('交易行', '背包和保险箱里都没有物资。');
+    return;
+  }
+  confirmDialog({
+    kicker: 'MARKET',
+    title: '一键卖出',
+    body: '是否确认卖出，多余的红色物资可放入收藏室。',
+    confirmLabel: '确认卖出',
+    onConfirm: () => {
+      const result = Engine.sellAll(app.profile);
+      persist();
+      render();
+      const unlocked = result.unlocked || [];
+      const unlockHtml = unlocked.length
+        ? `<div class="result-unlocks"><span class="eyebrow">ACHIEVEMENT UNLOCKED</span>${unlocked.map((achievement) => `<div class="unlock-row"><i>✦</i><strong>${achievement.name}</strong><span>${achievement.desc}</span></div>`).join('')}</div>`
+        : '';
+      alertDialog(
+        '交易行',
+        `已卖出 ${result.count} 件物资，共 ${money(result.total)}。<br /><br />资产已更新为 ${money(app.profile.cash)}。${unlockHtml}`
+      );
+    },
+  });
+}
+
+function bankruptcy() {
+  const result = Engine.bankruptcy(app.profile);
+  persist();
+  render();
+  dialog({
+    kicker: 'BANKRUPTCY',
+    title: '破产专用',
+    body: `<p>${esc(result.message)}</p>${result.ok ? `<p class="dialog-highlight">已补足至 ${money(result.granted)}。</p>` : ''}`,
+    actions: [{ label: '知道了' }],
+  });
+}
+
+/* ------------------------------------------------------------------ */
+/* 事件委托                                                            */
+/* ------------------------------------------------------------------ */
+
+const actions = {
+  'new-game': promptNewGame,
+  'continue-game': continueGame,
+  'to-home': () => go('home', { reset: true }),
+  'to-select': () => go('select'),
+  'to-market': () => go('market'),
+  'to-collection': () => go('collection'),
+  'to-achievements': () => go('achievements'),
+  'to-records': () => go('records'),
+  'back': goBack,
+  'close-overlay': closeOverlayAction,
+  'pick-loadout': (element) => {
+    app.selectedLoadout = element.dataset.loadout;
+    render();
+  },
+  'start-run': startRun,
+  'open-bag': () => openBagOverlay(null),
+  'open-map': () => {
+    app.overlay = { type: 'map' };
+    renderOverlay();
+  },
+  'abandon': abandonMatch,
+  'search': doSearch,
+  'ambush': doAmbush,
+  'extract': doExtractList,
+  'advance': openAdvance,
+  'move': (element) => {
+    app.overlay = null;
+    doMove(element.dataset.id);
+  },
+  'map-move': (element) => {
+    app.overlay = null;
+    doMove(element.dataset.id);
+  },
+  'map-inspect': (element) => {
+    const loc = D.LOCATION_BY_ID[element.dataset.id];
+    if (!loc) return;
+    dialog({
+      kicker: 'TACTICAL MAP',
+      title: loc.name,
+      body: `<p>${esc(loc.note)}</p><p class="overlay-note">区域：${loc.region} · 相邻：${loc.adj.map((id) => D.LOCATION_BY_ID[id].name).join('、')}</p>`,
+      actions: [{ label: '知道了' }],
+    });
+  },
+  'task': doTaskAction,
+  'gate': doGateAction,
+  'boss': doBossAction,
+  'extract-point': (element) => doExtractPoint(element.dataset.id),
+  'loot-open': (element) => {
+    const run = app.run;
+    const overlay = app.overlay;
+    if (!run || !overlay || overlay.type !== 'loot') return;
+    const locState = Engine.ensureLocation(run, overlay.locId);
+    const container = locState.containers.find((entry) => entry.key === element.dataset.key);
+    if (!container || container.opened) return;
+    const opened = Engine.openContainer(run, locState, container.key);
+    if (!opened) return;
+    if (opened.taskOnly) {
+      toast(`任务容器已开启：${opened.name}`, 'good');
+    }
+    persist();
+    if (opened.items.length > 0 && opened.items.length <= 12) {
+      const packed = packSearchItems(opened.items);
+      if (packed) {
+        openSearch(opened, overlay.locId, packed);
+        return;
+      }
+    }
+    renderOverlay();
+    if (opened.items.length > 12) {
+      toast('物资较多，已直接放入待拾取区。', 'warn');
+    }
+  },
+  'search-reveal': (element) => handleSearchReveal(Number(element.dataset.index)),
+  'loot-take': (element) => takeLootItem(element.dataset.target, element.dataset.key, element.dataset.uid),
+  'loot-drop': (element) => dropLootItem(element.dataset.key, element.dataset.uid),
+  'loot-stage': (element) => stageLootItem(element.dataset.key, element.dataset.uid),
+  'loot-bag': () => openBagOverlay('loot', app.overlay && app.overlay.locId),
+  'loot-done': finishSearch,
+  'open-staging': openStaging,
+  'staging-rotate': (element) => {
+    const run = app.run;
+    if (!run) return;
+    const result = Engine.rotateItem(run, 'staging', element.dataset.uid);
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    renderOverlay();
+    toast(result.message, result.rotated ? 'good' : 'normal');
+  },
+  'staging-move': (element) => {
+    const run = app.run;
+    if (!run) return;
+    const result = Engine.moveInventoryItem(run, 'staging', element.dataset.target, element.dataset.uid);
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    renderOverlay();
+    toast(result.message, 'good');
+  },
+  'loot-take-all': takeAllLoot,
+  'dialog': (element) => handleDialogAction(Number(element.dataset.index)),
+  'fight-roll': handleFightRoll,
+  'fight-extract': handleFightExtract,
+  'fight-continue': handleFightContinue,
+  'fight-leave': handleFightLeave,
+  'fight-loot': handleFightLoot,
+  'fight-lose-ok': handleFightLoseOk,
+  'ambush-roll': handleAmbushRoll,
+  'ambush-wait': handleAmbushWait,
+  'tail-go': handleTailGo,
+  'collect-all': collectAll,
+  'sell-all': sellAllItems,
+  'bankruptcy': bankruptcy,
+  'result-hub': () => {
+    app.lastResult = null;
+    go('hub', { reset: true });
+  },
+};
+
+function dispatch(action, element) {
+  const handler = actions[action];
+  if (!handler) return;
+  handler(element);
+}
+
+document.addEventListener('click', (event) => {
+  const trigger = event.target.closest('[data-action]');
+  if (trigger) {
+    if (trigger.disabled) return;
+    event.preventDefault();
+    dispatch(trigger.dataset.action, trigger);
+    return;
+  }
+  const dragItem = event.target.closest('[data-drag-source]');
+  if (dragItem) handleInventoryItemClick(dragItem);
+});
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && app.overlay) {
+    const closable =
+      app.overlay.closable !== false &&
+      (app.overlay.type !== 'fight' || app.overlay.payload?.optional);
+    if (closable) closeOverlayAction();
+    return;
+  }
+  if (app.screen !== 'match' || app.overlay) return;
+  if (event.key === 'b' || event.key === 'B') {
+    openBagOverlay(null);
+  }
+  if (event.key === 'm' || event.key === 'M') {
+    app.overlay = { type: 'map' };
+    renderOverlay();
+  }
+});
+
+function toast(message, tone) {
+  if (!toastEl) return;
+  const node = document.createElement('div');
+  node.className = `toast toast--${tone || 'normal'}`;
+  node.textContent = message;
+  toastEl.appendChild(node);
+  window.setTimeout(() => node.classList.add('is-out'), 2600);
+  window.setTimeout(() => node.remove(), 3100);
+}
+
+/* ------------------------------------------------------------------ */
+/* 启动                                                                */
+/* ------------------------------------------------------------------ */
+
+function init() {
+  const saved = Engine.loadSave();
+  if (saved) {
+    app.profile = saved.profile;
+    app.saveExists = true;
+    if (saved.run && saved.run.over) {
+      // 上次在战斗中失败、结算页还没来得及保存就关了页面：补一次结算。
+      app.lastResult = Engine.settleRun(app.profile, saved.run);
+      app.run = null;
+      app.screen = 'result';
+      Engine.writeSave(app.profile, null);
+    } else if (saved.run) {
+      app.run = saved.run;
+      Engine.addLog(app.run, '已恢复上一局行动。', 'dim');
+    }
+  } else {
+    app.profile = Engine.defaultProfile();
+  }
+  render();
+}
+
+init();

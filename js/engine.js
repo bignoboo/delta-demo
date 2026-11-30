@@ -1,0 +1,1640 @@
+/* 零号大坝 · 对局引擎
+ * 不碰 DOM，所有随机与结算都在这里，方便单测与调数值。
+ */
+'use strict';
+
+const DATA = typeof DS_DATA !== 'undefined' ? DS_DATA : require('./data.js');
+const RULES = typeof DS_RULES !== 'undefined' ? DS_RULES : require('./rules.js');
+
+const ITEM_BY_NAME = DATA.ITEM_BY_NAME;
+const RED_ITEMS = DATA.RED_ITEMS;
+const GOLD_ITEMS = DATA.GOLD_ITEMS;
+const SAVE_KEY = 'delta-sim-save-v3';
+
+let uidSeq = 0;
+function uid(prefix) {
+  uidSeq += 1;
+  return `${prefix}_${uidSeq.toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+}
+
+/* ------------------------------------------------------------------ */
+/* 随机                                                                */
+/* ------------------------------------------------------------------ */
+
+function randomInt(min, max) {
+  return Math.floor(Math.random() * (max - min + 1)) + min;
+}
+
+function pick(list) {
+  if (!list || !list.length) return null;
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function shuffle(list) {
+  const copy = list.slice();
+  for (let i = copy.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]];
+  }
+  return copy;
+}
+
+function weightedPick(entries, weightKey = 'weight') {
+  const total = entries.reduce((sum, entry) => sum + (entry[weightKey] || 0), 0);
+  let roll = Math.random() * total;
+  for (const entry of entries) {
+    roll -= entry[weightKey] || 0;
+    if (roll <= 0) return entry;
+  }
+  return entries[entries.length - 1];
+}
+
+function chance(probability) {
+  return Math.random() < probability;
+}
+
+function rollRange(range) {
+  return randomInt(range[0], range[1]);
+}
+
+/* ------------------------------------------------------------------ */
+/* 格子                                                                */
+/* ------------------------------------------------------------------ */
+
+function createGrid(w, h) {
+  return { w, h, items: [] };
+}
+
+function gridCells(grid) {
+  return grid.w * grid.h;
+}
+
+function gridUsed(grid) {
+  return grid.items.reduce((sum, item) => sum + item.w * item.h, 0);
+}
+
+function gridValue(grid) {
+  return grid.items.reduce((sum, item) => sum + (ITEM_BY_NAME[item.name]?.value || 0), 0);
+}
+
+function overlaps(a, b) {
+  return (
+    a.x < b.x + b.w &&
+    a.x + a.w > b.x &&
+    a.y < b.y + b.h &&
+    a.y + a.h > b.y
+  );
+}
+
+function findSpot(grid, w, h) {
+  if (w > grid.w || h > grid.h) return null;
+  for (let y = 0; y <= grid.h - h; y += 1) {
+    for (let x = 0; x <= grid.w - w; x += 1) {
+      const candidate = { x, y, w, h };
+      if (!grid.items.some((item) => overlaps(candidate, item))) return { x, y };
+    }
+  }
+  return null;
+}
+
+function orientationCandidates(item) {
+  const list = [{ w: item.w, h: item.h, rotated: false }];
+  if (item.w !== item.h) list.push({ w: item.h, h: item.w, rotated: true });
+  return list;
+}
+
+function canPlaceOriented(grid, item, orientation, x, y) {
+  return canPlaceAt(grid, { ...item, w: orientation.w, h: orientation.h }, x, y, item.uid);
+}
+
+function applyOrientation(item, orientation, x, y) {
+  item.w = orientation.w;
+  item.h = orientation.h;
+  item.x = x;
+  item.y = y;
+}
+
+function placeOriented(grid, item, orientation, x, y) {
+  if (!canPlaceOriented(grid, item, orientation, x, y)) return false;
+  applyOrientation(item, orientation, x, y);
+  grid.items.push(item);
+  return true;
+}
+
+function makeItem(name) {
+  const def = ITEM_BY_NAME[name];
+  if (!def) throw new Error(`未知物资: ${name}`);
+  return {
+    uid: uid('it'),
+    name: def.name,
+    w: def.w,
+    h: def.h,
+    quality: def.quality,
+    value: def.value,
+  };
+}
+
+function addItemToGrid(grid, name) {
+  const item = makeItem(name);
+  if (!placeItemAuto(grid, item)) return { ok: false, reason: '格子不足', item };
+  return { ok: true, item };
+}
+
+function gridFullFor(grid, name) {
+  const def = ITEM_BY_NAME[name];
+  if (!def) return true;
+  const orientations = def.w === def.h
+    ? [[def.w, def.h]]
+    : [[def.w, def.h], [def.h, def.w]];
+  return !orientations.some(([w, h]) => findSpot(grid, w, h));
+}
+
+/* ------------------------------------------------------------------ */
+/* 理包 / 拖动                                                         */
+/* ------------------------------------------------------------------ */
+
+function cloneGrid(grid) {
+  return { w: grid.w, h: grid.h, items: grid.items.map((item) => ({ ...item })) };
+}
+
+function canPlaceAt(grid, item, x, y, ignoreUid) {
+  if (x < 0 || y < 0 || x + item.w > grid.w || y + item.h > grid.h) return false;
+  const candidate = { x, y, w: item.w, h: item.h };
+  return !grid.items.some(
+    (other) => other.uid !== (ignoreUid || item.uid) && overlaps(candidate, other)
+  );
+}
+
+function removeItemFromGrid(grid, itemUid) {
+  const index = grid.items.findIndex((item) => item.uid === itemUid);
+  if (index < 0) return null;
+  return grid.items.splice(index, 1)[0];
+}
+
+function placeItemAt(grid, item, x, y) {
+  if (!canPlaceAt(grid, item, x, y, item.uid)) return false;
+  item.x = x;
+  item.y = y;
+  grid.items.push(item);
+  return true;
+}
+
+function placeItemAuto(grid, item) {
+  for (const orientation of orientationCandidates(item)) {
+    const spot = findSpot(grid, orientation.w, orientation.h);
+    if (spot && placeOriented(grid, item, orientation, spot.x, spot.y)) return true;
+  }
+  return false;
+}
+
+function tryPlaceItem(grid, item, x, y) {
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    for (const orientation of orientationCandidates(item)) {
+      const targetX = Math.max(0, Math.min(grid.w - orientation.w, Math.round(x)));
+      const targetY = Math.max(0, Math.min(grid.h - orientation.h, Math.round(y)));
+      if (placeOriented(grid, item, orientation, targetX, targetY)) return true;
+    }
+  }
+  return placeItemAuto(grid, item);
+}
+
+function moveInventoryItem(run, source, target, itemUid, x, y) {
+  if (!run) return { ok: false, message: '对局不存在' };
+  if (source === target) {
+    if (source === 'staging') return { ok: false, message: '已经在待整理区' };
+    return moveWithinGrid(run, source, itemUid, x, y);
+  }
+  if (!['bag', 'safe', 'staging'].includes(source) || !['bag', 'safe', 'staging'].includes(target)) {
+    return { ok: false, message: '不支持的移动目标' };
+  }
+
+  if (target === 'staging') {
+    const sourceGrid = source === 'bag' ? run.bag : run.safe;
+    const item = sourceGrid.items.find((entry) => entry.uid === itemUid);
+    if (!item) return { ok: false, message: '找不到这件物资' };
+    removeItemFromGrid(sourceGrid, itemUid);
+    delete item.x;
+    delete item.y;
+    run.staging.push(item);
+    return { ok: true, message: '已移入待整理区' };
+  }
+
+  if (source === 'staging') {
+    const index = run.staging.findIndex((item) => item.uid === itemUid);
+    if (index < 0) return { ok: false, message: '待整理区里没有这件物资' };
+    const targetGrid = target === 'bag' ? run.bag : run.safe;
+    const item = run.staging[index];
+    if (!tryPlaceItem(targetGrid, item, x, y)) {
+      return { ok: false, message: `${target === 'bag' ? '背包' : '保险箱'}放不下这件物资` };
+    }
+    run.staging.splice(index, 1);
+    return { ok: true, message: '已放入' };
+  }
+
+  const sourceGrid = source === 'bag' ? run.bag : run.safe;
+  const targetGrid = target === 'bag' ? run.bag : run.safe;
+  const item = sourceGrid.items.find((entry) => entry.uid === itemUid);
+  if (!item) return { ok: false, message: '找不到这件物资' };
+
+  const sourceSnapshot = cloneGrid(sourceGrid);
+  const targetSnapshot = cloneGrid(targetGrid);
+  removeItemFromGrid(sourceGrid, itemUid);
+
+  if (tryPlaceItem(targetGrid, item, x, y)) {
+    return { ok: true, message: '已移动' };
+  }
+
+  // 直接放不下时，尝试整格互换：把目标容器现有物资挪到源容器，
+  // 再把拖动的物资放进目标容器。对应「保险箱内容 ≤3x3 时和背包 3x3 互换」。
+  const targetItems = targetGrid.items.slice();
+  targetGrid.items = [];
+  let fit = true;
+  for (const targetItem of targetItems) {
+    if (!placeItemAuto(sourceGrid, targetItem)) {
+      fit = false;
+      break;
+    }
+  }
+  if (fit && placeItemAuto(targetGrid, item)) {
+    return { ok: true, message: '已互换容器内容' };
+  }
+
+  sourceGrid.items = sourceSnapshot.items;
+  targetGrid.items = targetSnapshot.items;
+  return { ok: false, message: '空间形状/容量不足，无法这样拖动' };
+}
+
+function moveWithinGrid(run, gridName, itemUid, x, y) {
+  const grid = gridName === 'bag' ? run.bag : run.safe;
+  if (!grid) return { ok: false, message: '容器不存在' };
+  const item = grid.items.find((entry) => entry.uid === itemUid);
+  if (!item) return { ok: false, message: '找不到这件物资' };
+
+  const oldX = item.x;
+  const oldY = item.y;
+  const oldW = item.w;
+  const oldH = item.h;
+  const restore = () => {
+    item.x = oldX;
+    item.y = oldY;
+    item.w = oldW;
+    item.h = oldH;
+  };
+
+  if (Number.isFinite(x) && Number.isFinite(y)) {
+    const rawX = Math.round(x);
+    const rawY = Math.round(y);
+    for (const orientation of orientationCandidates(item)) {
+      const targetX = Math.max(0, Math.min(grid.w - orientation.w, rawX));
+      const targetY = Math.max(0, Math.min(grid.h - orientation.h, rawY));
+      if (canPlaceOriented(grid, item, orientation, targetX, targetY)) {
+        applyOrientation(item, orientation, targetX, targetY);
+        return { ok: true, message: '已移动' };
+      }
+    }
+
+    const occupant = grid.items.find(
+      (other) =>
+        other.uid !== item.uid &&
+        rawX >= other.x &&
+        rawX < other.x + other.w &&
+        rawY >= other.y &&
+        rawY < other.y + other.h
+    );
+    if (occupant) {
+      const occupantX = occupant.x;
+      const occupantY = occupant.y;
+      grid.items = grid.items.filter((entry) => entry.uid !== item.uid && entry.uid !== occupant.uid);
+      for (const itemOrientation of orientationCandidates(item)) {
+        for (const occupantOrientation of orientationCandidates(occupant)) {
+          const itemFits = canPlaceAt(
+            grid,
+            { ...item, w: itemOrientation.w, h: itemOrientation.h },
+            occupantX,
+            occupantY,
+            item.uid
+          );
+          const occupantFits = canPlaceAt(
+            grid,
+            { ...occupant, w: occupantOrientation.w, h: occupantOrientation.h },
+            oldX,
+            oldY,
+            occupant.uid
+          );
+          if (!itemFits || !occupantFits) continue;
+          applyOrientation(item, itemOrientation, occupantX, occupantY);
+          applyOrientation(occupant, occupantOrientation, oldX, oldY);
+          grid.items.push(item, occupant);
+          return { ok: true, message: '已互换位置' };
+        }
+      }
+      grid.items.push(item, occupant);
+    }
+  }
+
+  removeItemFromGrid(grid, itemUid);
+  if (placeItemAuto(grid, item)) return { ok: true, message: '已移动' };
+  restore();
+  grid.items.push(item);
+  return { ok: false, message: '空间不足，无法移动' };
+}
+
+function discardInventoryItem(run, source, itemUid) {
+  if (!run) return null;
+  if (source === 'staging') {
+    const index = run.staging.findIndex((item) => item.uid === itemUid);
+    if (index < 0) return null;
+    return run.staging.splice(index, 1)[0];
+  }
+  const grid = source === 'bag' ? run.bag : run.safe;
+  return removeItemFromGrid(grid, itemUid);
+}
+
+function rotateItem(run, source, itemUid) {
+  if (!run) return { ok: false, message: '对局不存在' };
+  let item = null;
+  if (source === 'staging') {
+    item = run.staging.find((entry) => entry.uid === itemUid);
+    if (!item) return { ok: false, message: '找不到这件物资' };
+    if (item.w === item.h) return { ok: true, message: '正方形物资无需翻转', rotated: false };
+    const width = item.w;
+    item.w = item.h;
+    item.h = width;
+    return { ok: true, message: '已翻转', rotated: true };
+  }
+
+  const grid = source === 'bag' ? run.bag : run.safe;
+  if (!grid) return { ok: false, message: '容器不存在' };
+  item = grid.items.find((entry) => entry.uid === itemUid);
+  if (!item) return { ok: false, message: '找不到这件物资' };
+  if (item.w === item.h) return { ok: true, message: '正方形物资无需翻转', rotated: false };
+
+  const oldX = item.x;
+  const oldY = item.y;
+  const oldW = item.w;
+  const oldH = item.h;
+  const rotatedWidth = oldH;
+  const rotatedHeight = oldW;
+  removeItemFromGrid(grid, itemUid);
+
+  if (canPlaceAt(grid, { ...item, w: rotatedWidth, h: rotatedHeight }, oldX, oldY, item.uid)) {
+    item.w = rotatedWidth;
+    item.h = rotatedHeight;
+    item.x = oldX;
+    item.y = oldY;
+    grid.items.push(item);
+    return { ok: true, message: '已翻转', rotated: true };
+  }
+
+  const spot = findSpot(grid, rotatedWidth, rotatedHeight);
+  if (spot) {
+    item.w = rotatedWidth;
+    item.h = rotatedHeight;
+    item.x = spot.x;
+    item.y = spot.y;
+    grid.items.push(item);
+    return { ok: true, message: '已翻转并调整位置', rotated: true };
+  }
+
+  item.w = oldW;
+  item.h = oldH;
+  item.x = oldX;
+  item.y = oldY;
+  grid.items.push(item);
+  return { ok: false, message: '当前空间形状放不下翻转后的物资', rotated: false };
+}
+
+function stagingValue(run) {
+  return run.staging.reduce((sum, item) => sum + (item.value || 0), 0);
+}
+
+function clearStaging(run) {
+  const count = run.staging.length;
+  run.staging = [];
+  return count;
+}
+
+/* ------------------------------------------------------------------ */
+/* 档案                                                                */
+/* ------------------------------------------------------------------ */
+
+function defaultProfile() {
+  return {
+    version: RULES.version,
+    createdAt: Date.now(),
+    cash: RULES.economy.startAssets,
+    stash: { bag: [], safe: [] },
+    collection: [],
+    achievements: {},
+    stats: {
+      matches: 0,
+      extractions: 0,
+      damExtractions: 0,
+      maxAssets: RULES.economy.startAssets,
+      redsBroughtOut: 0,
+      extractionPoints: [],
+      bestExtractionValue: 0,
+    },
+  };
+}
+
+function normalizedProfile(profile) {
+  const fresh = defaultProfile();
+  const knownAchievements = new Set(RULES.achievements.map((achievement) => achievement.id));
+  const merged = {
+    ...fresh,
+    ...profile,
+    stash: { bag: [], safe: [], ...(profile.stash || {}) },
+    collection: Array.isArray(profile.collection) ? profile.collection.slice() : [],
+    achievements: Object.fromEntries(
+      Object.entries(profile.achievements || {}).filter(([id]) => knownAchievements.has(id))
+    ),
+    stats: { ...fresh.stats, ...(profile.stats || {}) },
+  };
+  merged.stash.bag = merged.stash.bag.filter((name) => ITEM_BY_NAME[name]);
+  merged.stash.safe = merged.stash.safe.filter((name) => ITEM_BY_NAME[name]);
+  merged.collection = merged.collection.filter((name) => ITEM_BY_NAME[name]);
+  merged.stats.extractionPoints = Array.isArray(merged.stats.extractionPoints)
+    ? merged.stats.extractionPoints
+    : [];
+  return merged;
+}
+
+function stashValue(profile) {
+  const all = [...profile.stash.bag, ...profile.stash.safe];
+  return all.reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
+}
+
+function collectionValue(profile) {
+  return profile.collection.reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
+}
+
+function assetsOf(profile) {
+  // 需求里「交易行卖出后资产总金额同步更新」，所以资产 = 可动用的哈夫币；
+  // 仓库里未卖出的物资单独按「待售价值」展示。
+  return profile.cash;
+}
+
+function stashCount(profile) {
+  return profile.stash.bag.length + profile.stash.safe.length;
+}
+
+function refreshMaxAssets(profile) {
+  const assets = assetsOf(profile);
+  if (assets > profile.stats.maxAssets) profile.stats.maxAssets = assets;
+  return assets;
+}
+
+function normalizeRun(run) {
+  if (!run || typeof run !== 'object') return null;
+  if (!run.position || !DATA.LOCATION_BY_ID[run.position]) return null;
+  // 27 点位版本之前的老对局直接丢弃（profile 仍保留），避免旧点位/相邻关系串味。
+  if (run.mapSize !== DATA.LOCATIONS.length) return null;
+  if (!run.bag || !Array.isArray(run.bag.items) || !run.safe || !Array.isArray(run.safe.items)) {
+    return null;
+  }
+  if (!Array.isArray(run.squads) || !run.task) return null;
+  run.visited = Array.isArray(run.visited) ? run.visited : [run.position];
+  run.log = Array.isArray(run.log) ? run.log : [];
+  run.staging = Array.isArray(run.staging) ? run.staging : [];
+  run.locations = run.locations && typeof run.locations === 'object' ? run.locations : {};
+  for (const state of Object.values(run.locations)) {
+    if (!state || typeof state !== 'object') continue;
+    if (state.outdoor && !state.outdoor.w) {
+      const def = ITEM_BY_NAME[state.outdoor.name];
+      state.outdoor = def ? makeItem(def.name) : null;
+    }
+  }
+  run.safeSpawns = run.safeSpawns && typeof run.safeSpawns === 'object' ? run.safeSpawns : {};
+  run.gates = run.gates && typeof run.gates === 'object' ? run.gates : { west: false, east: false };
+  if (run.extractClear && !RULES.extraction.some((point) => point.id === run.extractClear)) {
+    run.extractClear = null;
+  }
+  run.situation = RULES.situations[run.situation] ? run.situation : 'normal';
+  run.landingZone = run.landingZone || 'west';
+  run.landingSite = run.landingSite || '';
+  run.loadoutId = RULES.loadouts[run.loadoutId] ? run.loadoutId : 'standard';
+  run.task = {
+    type: run.task.type || 'wall',
+    name: run.task.name || '破壁',
+    accepted: Boolean(run.task.accepted),
+    step: Number(run.task.step) || 0,
+    done: Boolean(run.task.done),
+  };
+  run.health = Number(run.health) || 0;
+  run.healthMax = Number(run.healthMax) || 100;
+  run.armor = Number(run.armor) || 0;
+  run.armorMax = Number(run.armorMax) || 1;
+  run.meds = Number(run.meds) || 0;
+  run.repairs = Number(run.repairs) || 0;
+  run.minutes = Number(run.minutes) || 0;
+  run.actions = Number(run.actions) || 0;
+  return run;
+}
+
+function loadSave() {
+  try {
+    if (typeof localStorage === 'undefined') return null;
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (!parsed || parsed.version !== RULES.version || !parsed.profile) return null;
+    return {
+      profile: normalizedProfile(parsed.profile),
+      run: normalizeRun(parsed.run),
+    };
+  } catch (error) {
+    return null;
+  }
+}
+
+function writeSave(profile, run) {
+  try {
+    if (typeof localStorage === 'undefined') return false;
+    localStorage.setItem(
+      SAVE_KEY,
+      JSON.stringify({ version: RULES.version, savedAt: Date.now(), profile, run: run || null })
+    );
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
+function clearSave() {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.removeItem(SAVE_KEY);
+  } catch (error) {
+    /* file:// 下 localStorage 可能被禁用，忽略 */
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 对局初始化                                                          */
+/* ------------------------------------------------------------------ */
+
+function buildSituationLoadouts(situationId) {
+  const situation = RULES.situations[situationId];
+  const fixed = [];
+  const weighted = [];
+  for (const team of situation.teams) {
+    if (team.count) {
+      for (let i = 0; i < team.count; i += 1) fixed.push(team.loadout);
+    } else {
+      weighted.push(team);
+    }
+  }
+  if (weighted.length) fixed.push(weightedPick(weighted).loadout);
+  return fixed;
+}
+
+function pickTeamSites(sites) {
+  const forced = sites.find((site) => site.forced);
+  const rest = shuffle(sites.filter((site) => !site.forced)).slice(0, 2);
+  return [forced, ...rest];
+}
+
+function rollFreeSpawns() {
+  const spawns = {};
+  for (const loc of DATA.LOCATIONS) spawns[loc.id] = 'none';
+
+  const [westAdmin, eastAdmin] = RULES.freeSpawn.adminPair;
+  if (chance(0.5)) {
+    spawns[westAdmin] = 'big';
+    spawns[eastAdmin] = 'pc';
+  } else {
+    spawns[westAdmin] = 'pc';
+    spawns[eastAdmin] = 'big';
+  }
+
+  for (const locId of RULES.freeSpawn.locations) {
+    if (locId === westAdmin || locId === eastAdmin) continue;
+    const insurance = DATA.LOCATION_BY_ID[locId]?.insurance;
+    if (!insurance) continue;
+    spawns[locId] = weightedPick([
+      { type: 'none', weight: insurance.none || 0 },
+      { type: 'pc', weight: insurance.pc || 0 },
+      { type: 'big', weight: insurance.big || 0 },
+    ]).type;
+  }
+  return spawns;
+}
+
+function createRun(loadoutId) {
+  const loadout = RULES.loadouts[loadoutId];
+  if (!loadout) throw new Error(`未知入局装备: ${loadoutId}`);
+
+  const side = chance(0.5) ? 'west' : 'east';
+  const otherSide = side === 'west' ? 'east' : 'west';
+  const playerSites = pickTeamSites(RULES.landing[side]);
+  const otherSites = pickTeamSites(RULES.landing[otherSide]);
+  const playerSite = pick(playerSites);
+  const enemySites = [
+    ...playerSites.filter((site) => site !== playerSite),
+    ...otherSites,
+  ];
+
+  const situationId = weightedPick([
+    { id: 'runt', weight: 1 / 3 },
+    { id: 'assault', weight: 1 / 3 },
+    { id: 'normal', weight: 1 / 3 },
+  ]).id;
+  const situation = RULES.situations[situationId];
+  const loadouts = shuffle(buildSituationLoadouts(situationId));
+
+  const squads = enemySites.map((site, index) => ({
+    id: `sq_${index + 1}`,
+    loadout: loadouts[index] || 'standard',
+    site: site.name,
+    locationId: site.anchor,
+    alive: true,
+  }));
+
+  const safeSpawns = rollFreeSpawns();
+
+  const taskType = weightedPick(RULES.task.types.map((type) => ({
+    ...type,
+    weight: type.weight,
+  })));
+
+  const startLoc = DATA.LOCATION_BY_ID[playerSite.anchor];
+  if (!startLoc) throw new Error(`落地点没有对应点位: ${playerSite.anchor}`);
+
+  const run = {
+    version: RULES.version,
+    mapSize: DATA.LOCATIONS.length,
+    loadoutId,
+    startedAt: Date.now(),
+    health: loadout.health,
+    healthMax: loadout.health,
+    armor: loadout.armor,
+    armorMax: loadout.armor,
+    meds: loadout.meds,
+    repairs: loadout.repairs,
+    bag: createGrid(loadout.bag[0], loadout.bag[1]),
+    safe: createGrid(RULES.safe.w, RULES.safe.h),
+    staging: [],
+    minutes: RULES.time.minutes,
+    actions: 0,
+    position: startLoc.id,
+    landingSite: playerSite.name,
+    landingZone: side,
+    situation: situationId,
+    squads,
+    safeSpawns,
+    locations: {},
+    visited: [startLoc.id],
+    task: {
+      type: taskType.id,
+      name: taskType.name,
+      accepted: false,
+      step: 0,
+      done: false,
+    },
+    gates: { west: false, east: false },
+    extractClear: null,
+    kills: 0,
+    squadKills: 0,
+    log: [],
+    over: false,
+    result: null,
+  };
+
+  addLog(run, `落地：${playerSite.name}（${side === 'west' ? '西区' : '东区'}）`, 'info');
+  addLog(run, situation.line, 'warn');
+  addLog(run, `本局标杆任务：${taskType.name}。`, 'info');
+  return run;
+}
+
+function addLog(run, text, tone) {
+  run.log.unshift({ id: uid('log'), text, tone: tone || 'normal', at: Date.now() });
+  if (run.log.length > 60) run.log.length = 60;
+}
+
+/* ------------------------------------------------------------------ */
+/* 点位状态                                                            */
+/* ------------------------------------------------------------------ */
+
+function makeContainerInstance(containerId, options) {
+  const def = DATA.CONTAINERS[containerId];
+  if (!def) throw new Error(`未知容器: ${containerId}`);
+  const opts = options || {};
+  return {
+    key: uid('box'),
+    containerId,
+    name: opts.name || def.name,
+    poolId: def.poolId,
+    tier: def.tier,
+    count: opts.count || 1,
+    taskOnly: Boolean(opts.taskOnly),
+    opened: false,
+    items: [],
+    empty: false,
+  };
+}
+
+function searchMode(run, loc) {
+  if (loc.near.includes(run.landingSite)) return 'unsearched';
+  if (chance(RULES.search.farUnsearchedChance)) return 'unsearched';
+  return chance(RULES.search.residualChance) ? 'residual' : 'empty';
+}
+
+function ensureLocation(run, locId) {
+  if (run.locations[locId]) return run.locations[locId];
+  const loc = DATA.LOCATION_BY_ID[locId];
+  if (!loc) throw new Error(`未知点位: ${locId}`);
+
+  const mode = searchMode(run, loc);
+  const state = {
+    locId,
+    mode,
+    ai: chance(mode === 'unsearched' ? RULES.search.aiUnsearched : RULES.search.aiSearched),
+    boss: RULES.boss.locations.includes(locId) && chance(RULES.boss.spawnChance),
+    containers: [],
+    outdoor: null,
+    visited: false,
+  };
+
+  const baseContainers = loc.containers.filter((entry) => !entry.taskOnly);
+  if (mode === 'unsearched') {
+    for (const entry of baseContainers) {
+      state.containers.push(makeContainerInstance(entry.id, { count: entry.count }));
+    }
+  } else if (mode === 'residual' && baseContainers.length) {
+    const entry = pick(baseContainers);
+    state.containers.push(makeContainerInstance(entry.id, { count: 1 }));
+  }
+
+  const safeType = run.safeSpawns[locId];
+  if (safeType === 'small') {
+    // 兼容旧存档；新局只刷大保险 / 电脑。
+    state.containers.push(makeContainerInstance('small_safe', { name: '免费小保险箱' }));
+  } else if (safeType === 'big') {
+    state.containers.push(makeContainerInstance('big_safe', { name: '免费大保险箱' }));
+  } else if (safeType === 'pc') {
+    state.containers.push(makeContainerInstance('pc', { name: '免费电脑' }));
+  }
+
+  if (mode !== 'empty' && loc.outdoor.chance > 0 && chance(loc.outdoor.chance)) {
+    state.outdoor = rollOutdoor(loc, mode);
+  }
+
+  run.locations[locId] = state;
+  return state;
+}
+
+function rollOutdoor(loc, mode) {
+  if (loc.outdoor.redOnly) {
+    const entry = pick(RED_ITEMS);
+    return entry ? makeItem(entry.name) : null;
+  }
+  const poolIds = loc.containers
+    .map((entry) => DATA.CONTAINERS[entry.id]?.poolId)
+    .filter(Boolean);
+  const seen = new Set();
+  const entries = [];
+  for (const poolId of poolIds) {
+    for (const entry of DATA.POOLS[poolId]?.entries || []) {
+      if (seen.has(entry.name)) continue;
+      seen.add(entry.name);
+      entries.push(entry);
+    }
+  }
+  if (!entries.length) return null;
+  const redChance = RULES.loot.redChance[mode === 'unsearched' ? 'high' : 'low'];
+  let entry = null;
+  if (chance(redChance)) {
+    const reds = entries.filter((item) => item.quality === 'red');
+    entry = pick(reds.length ? reds : entries);
+  } else {
+    const golds = entries.filter((item) => item.quality === 'gold');
+    entry = pick(golds.length ? golds : entries);
+  }
+  return entry ? makeItem(entry.name) : null;
+}
+
+function locationSearchLabel(state) {
+  if (!state) return '';
+  if (state.mode === 'unsearched') return '未搜索';
+  if (state.mode === 'residual') return '已搜索 · 有残留';
+  return '已搜索 · 已被摸空';
+}
+
+function hasLoot(state) {
+  if (!state) return false;
+  if (state.outdoor) return true;
+  return state.containers.some((container) => !container.opened || container.items.length > 0);
+}
+
+function isTaskBoxAvailable(run, locId) {
+  const state = run.locations[locId];
+  if (!state) return false;
+  return state.containers.some((container) => container.taskOnly && !container.opened);
+}
+
+function unlockTaskBox(run, locId) {
+  const state = ensureLocation(run, locId);
+  if (state.containers.some((container) => container.taskOnly)) return;
+  const name = run.task.type === 'wall' ? '小保险箱 ×15' : '金币堆 ×15';
+  state.containers.push(
+    makeContainerInstance('small_safe', {
+      name,
+      count: RULES.task.boxCount,
+      taskOnly: true,
+    })
+  );
+  addLog(run, `${name} 已解锁。`, 'good');
+}
+
+/* ------------------------------------------------------------------ */
+/* 物资抽取                                                            */
+/* ------------------------------------------------------------------ */
+
+function rollItemFromEntries(entries, redChance) {
+  const reds = entries.filter((entry) => entry.quality === 'red');
+  const golds = entries.filter((entry) => entry.quality === 'gold');
+  const useRed = chance(redChance) || !golds.length;
+  if (!useRed) return pick(golds);
+  if (!reds.length) return pick(entries);
+
+  const groups = [];
+  for (const group of RULES.loot.redGroups) {
+    let pool = [];
+    if (group.type === 'heart') {
+      pool = reds.filter((entry) => entry.name === '非洲之心');
+    } else if (group.type === 'big') {
+      pool = reds.filter((entry) => RULES.loot.bigRed.includes(entry.name));
+    } else {
+      pool = reds.filter(
+        (entry) =>
+          entry.name !== '非洲之心' && !RULES.loot.bigRed.includes(entry.name)
+      );
+    }
+    if (pool.length) groups.push({ pool, weight: group.weight });
+  }
+  if (!groups.length) return pick(reds);
+  return pick(weightedPick(groups).pool);
+}
+
+function rollContainerItems(instance) {
+  if (instance.tier === 'enemy') return rollEnemyItems(instance.containerId.replace('enemy_loot_', ''));
+  if (instance.tier === 'task') {
+    const items = [];
+    for (let i = 0; i < instance.count; i += 1) items.push(...rollContainerItemsOnce(instance));
+    return items;
+  }
+  const items = [];
+  if (instance.count > 1) {
+    for (let i = 0; i < instance.count; i += 1) items.push(...rollContainerItemsOnce(instance));
+    return items;
+  }
+  return rollContainerItemsOnce(instance);
+}
+
+function rollContainerItemsOnce(instance) {
+  const pool = DATA.POOLS[instance.poolId];
+  if (!pool) return [];
+  const redChance = RULES.loot.redChance[instance.tier === 'high' ? 'high' : 'low'];
+  const count = instance.containerId === 'small_safe' || instance.containerId === 'big_safe'
+    ? randomInt(2, 4)
+    : randomInt(2, 4);
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    const entry = rollItemFromEntries(pool.entries, redChance);
+    if (entry) items.push(makeItem(entry.name));
+  }
+  return items;
+}
+
+function rollEnemyItems(loadoutId) {
+  const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
+  const count = randomInt(config.count[0], config.count[1]);
+  const ban = loadoutId === 'assault' ? RULES.loot.assaultBan : RULES.loot.banBigRed;
+  const redPool = RED_ITEMS.filter((item) => !ban.includes(item.name));
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    if (chance(config.redChance)) {
+      const entry = pick(redPool);
+      if (entry) items.push(makeItem(entry.name));
+    } else {
+      const entry = pick(GOLD_ITEMS);
+      if (entry) items.push(makeItem(entry.name));
+    }
+  }
+  return items;
+}
+
+function makeEnemyContainer(loadoutId, name) {
+  const nameMap = { knife: '敌方物资_跑刀装', normal: '敌方物资_常规装', assault: '敌方物资_猛攻装' };
+  return {
+    key: uid('enemy'),
+    containerId: 'enemy_loot',
+    name: name || nameMap[loadoutId] || '敌方物资',
+    poolId: null,
+    tier: 'enemy',
+    count: 1,
+    taskOnly: false,
+    opened: true,
+    items: rollEnemyItems(loadoutId),
+    empty: false,
+    loadoutId,
+  };
+}
+
+function openContainer(run, state, key) {
+  const instance = state.containers.find((container) => container.key === key);
+  if (!instance || instance.opened) return null;
+  instance.opened = true;
+  instance.items = rollContainerItems(instance);
+  if (instance.taskOnly && !run.task.done) {
+    run.task.done = true;
+    addLog(run, `标杆任务「${run.task.name}」完成。`, 'good');
+  }
+  return instance;
+}
+
+/* ------------------------------------------------------------------ */
+/* 伤害与时间                                                          */
+/* ------------------------------------------------------------------ */
+
+function tick(run) {
+  run.actions += 1;
+  if (run.actions % RULES.time.actionsPerMinute === 0) run.minutes -= 1;
+  if (run.minutes <= 0) {
+    run.minutes = 0;
+    failRun(run, '对局超时', 'timeout');
+    return false;
+  }
+  return true;
+}
+
+function hurt(run, flesh, armorDamage, source) {
+  const armorLoss = Math.max(0, armorDamage);
+  const absorbed = Math.min(run.armor, armorLoss);
+  run.armor = Math.max(0, run.armor - armorLoss);
+  const healthLoss = Math.max(0, flesh - absorbed);
+  run.health = Math.max(0, run.health - healthLoss);
+  if (run.health <= 0) {
+    run.health = 0;
+    failRun(run, source === 'ai' ? '被人机枪打倒，血量归零' : '血量归零', source || 'damage');
+  }
+  return { healthLoss, armorLoss, absorbed };
+}
+
+function rollCappedDamage(run, ranges) {
+  if (!ranges) return [0, 0];
+  let flesh = rollRange(ranges[0]);
+  let armorDamage = rollRange(ranges[1]);
+  const cap = run.health + run.armor - 1;
+  if (cap <= 0) return [0, 0];
+  if (flesh + armorDamage > cap) {
+    const scale = cap / (flesh + armorDamage);
+    flesh = Math.max(0, Math.floor(flesh * scale));
+    armorDamage = Math.max(0, Math.floor(armorDamage * scale));
+    if (flesh + armorDamage > cap) armorDamage = Math.max(0, cap - flesh);
+  }
+  return [flesh, armorDamage];
+}
+
+function recover(run) {
+  let healed = 0;
+  if (run.health < run.healthMax && run.meds > 0) {
+    healed = Math.min(run.meds, run.healthMax - run.health);
+    run.health += healed;
+    run.meds -= healed;
+  }
+  let repaired = 0;
+  let maxLost = 0;
+  if (run.armor < run.armorMax && run.repairs > 0) {
+    repaired = Math.min(run.repairs, run.armorMax - run.armor);
+    run.armor += repaired;
+    run.repairs -= repaired;
+    const before = run.armorMax;
+    run.armorMax = Math.max(1, Math.floor(run.armorMax * (1 - 0.1)));
+    run.armor = Math.min(run.armor, run.armorMax);
+    maxLost = before - run.armorMax;
+  }
+  if (healed || repaired) {
+    addLog(
+      run,
+      `整备：回血 ${healed}，修甲 ${repaired}${maxLost ? `（护甲上限 -${maxLost}）` : ''}。`,
+      'dim'
+    );
+  }
+  return { healed, repaired, maxLost };
+}
+
+function failRun(run, reason, source) {
+  if (run.over) return;
+  run.over = true;
+  run.deathSource = source || 'unknown';
+  run.result = {
+    success: false,
+    reason,
+    source: source || 'unknown',
+    extractionId: null,
+    extractionName: null,
+  };
+}
+
+function extractRun(run, point) {
+  run.over = true;
+  run.result = {
+    success: true,
+    reason: '',
+    source: 'extract',
+    extractionId: point.id,
+    extractionName: point.name,
+    droppedBag: point.type === 'drop',
+  };
+  if (point.type === 'drop') {
+    run.bag.items = [];
+    addLog(run, '背包已丢弃，只带保险箱撤离。', 'warn');
+  }
+}
+
+/* ------------------------------------------------------------------ */
+/* 战斗                                                                */
+/* ------------------------------------------------------------------ */
+
+function loadoutRank(loadoutId) {
+  return { knife: 0, standard: 1, assault: 2 }[loadoutId] || 0;
+}
+
+function matchupOf(playerLoadout, enemyLoadout) {
+  const player = loadoutRank(playerLoadout);
+  const enemy = loadoutRank(enemyLoadout);
+  if (player === enemy) return 'equal';
+  return player > enemy ? 'strong' : 'weak';
+}
+
+function fightRoll(run, kind, matchup) {
+  const table = RULES.fightTables[kind]?.[matchup];
+  if (!table) throw new Error(`未知战斗表: ${kind}/${matchup}`);
+  const roll = Math.random();
+  let outcome;
+  if (roll < table.win) outcome = 'win';
+  else if (roll < table.win + table.lose) outcome = 'lose';
+  else outcome = 'pause';
+
+  if (outcome === 'lose') {
+    addLog(run, '交火落败。', 'bad');
+    failRun(run, '交火落败', 'combat');
+    return { outcome, flesh: 0, armorDamage: 0, matchup };
+  }
+
+  const damageTable = RULES.fightDamage[kind]?.[matchup]?.[outcome];
+  const [flesh, armorDamage] = rollCappedDamage(run, damageTable);
+  hurt(run, flesh, armorDamage, 'combat');
+  if (outcome === 'win') {
+    addLog(run, `交火胜利：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'good');
+  } else {
+    addLog(run, `点到为止：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'warn');
+  }
+  return { outcome, flesh, armorDamage, matchup };
+}
+
+function killSquad(run, squad) {
+  if (!squad || !squad.alive) return;
+  squad.alive = false;
+  run.kills += 1;
+  run.squadKills += 1;
+  const name = RULES.loadouts[squad.loadout]?.name || squad.loadout;
+  addLog(run, `击倒一支敌方小队（${name}）。`, 'good');
+}
+
+function clearAi(run, state) {
+  state.ai = false;
+}
+
+function checkAi(run, state, mode) {
+  if (!state.ai || run.over) return null;
+  const shotChance = mode === 'search' ? RULES.ai.searchShotChance : RULES.ai.shotChance;
+  if (!chance(shotChance)) return null;
+  const flesh = rollRange(RULES.ai.damage.flesh);
+  const armorDamage = rollRange(RULES.ai.damage.armor);
+  const result = hurt(run, flesh, armorDamage, 'ai');
+  addLog(run, `人机枪：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'bad');
+  if (run.over) return { hit: true, flesh, armorDamage, killed: true, ambush: false };
+  const ambush = chance(RULES.ai.counterChance);
+  return { hit: true, flesh, armorDamage, killed: false, ambush };
+}
+
+function checkRat(run, probability) {
+  if (!chance(probability == null ? RULES.rat.chance : probability) || run.over) return null;
+  const branch = weightedPick(RULES.rat.branches);
+  if (branch.type === 'death') {
+    failRun(run, '搜刮时被老六击杀', 'rat');
+    addLog(run, '墙角蹲着的老六先开了枪。', 'bad');
+    return { type: 'death' };
+  }
+  if (branch.type === 'kill') {
+    const flesh = rollRange(branch.flesh);
+    hurt(run, flesh, 0, 'rat');
+    addLog(run, `反杀老六，肉伤 ${flesh}。`, 'warn');
+    return { type: 'kill', flesh };
+  }
+  run.health = 1;
+  run.bag.items = [];
+  addLog(run, '被老六打倒，队友把你拖了起来：血量 1，背包清空，保险箱保留。', 'bad');
+  return { type: 'rescue' };
+}
+
+function rollEncounter(run, locId) {
+  const loc = DATA.LOCATION_BY_ID[locId];
+  const squad = run.squads.find((entry) => entry.alive && entry.locationId === locId);
+  if (squad) {
+    const roll = Math.random();
+    if (roll < RULES.encounter.fight) return { type: 'clash', squad };
+    if (roll < RULES.encounter.fight + RULES.encounter.sneak) return { type: 'sneak', squad };
+    return { type: null, squad };
+  }
+  const adjacentSquad = run.squads.find(
+    (entry) => entry.alive && loc.adj.includes(entry.locationId)
+  );
+  if (adjacentSquad && chance(RULES.encounter.tailChance)) {
+    return { type: 'tail', squad: adjacentSquad };
+  }
+  return { type: null };
+}
+
+function nearbySquads(run, locId) {
+  const loc = DATA.LOCATION_BY_ID[locId];
+  return run.squads.filter((squad) => squad.alive && loc.near.includes(squad.site));
+}
+
+function ambushChance(waitRounds) {
+  return Math.min(
+    RULES.ambush.maxSuccess,
+    RULES.ambush.baseSuccess + waitRounds * RULES.ambush.perWait
+  );
+}
+
+function rollAmbushOpponent(playerLoadout) {
+  const entry = weightedPick(RULES.ambush.opponent);
+  if (entry.type === 'equal') {
+    return { type: 'equal', loadout: playerLoadout, name: '旗鼓相当的小队' };
+  }
+  if (entry.type === 'runt') {
+    return { type: 'runt', loadout: 'knife', name: '烂仔队' };
+  }
+  return { type: 'assault', loadout: 'assault', name: '全装猛攻哥' };
+}
+
+/* ------------------------------------------------------------------ */
+/* 任务与撤离                                                          */
+/* ------------------------------------------------------------------ */
+
+function bossActionFor(run, locId) {
+  const state = run.locations[locId];
+  if (!state || !state.boss) return null;
+  return { id: 'boss', label: '击杀 BOSS 赛伊德' };
+}
+
+function resolveBoss(run, locId) {
+  const state = run.locations[locId];
+  if (!state || !state.boss) return null;
+  const config = RULES.boss[run.loadoutId] || RULES.boss.standard;
+  if (!chance(config.killChance)) {
+    addLog(run, '赛伊德先开了枪。', 'bad');
+    failRun(run, '被赛伊德击杀', 'boss');
+    return { killed: false };
+  }
+  const flesh = rollRange(config.flesh);
+  const armor = rollRange(config.armor);
+  hurt(run, flesh, armor, 'boss');
+  state.boss = false;
+  const box = makeEnemyContainer(RULES.boss.loot, '赛伊德物资');
+  state.containers.push(box);
+  addLog(run, `击杀赛伊德：肉伤 ${flesh} / 甲伤 ${armor}。`, 'good');
+  return { killed: true, box, flesh, armor };
+}
+
+function taskActionFor(run, locId) {
+  const task = run.task;
+  if (!task) return null;
+  if (locId === '标杆任务点' && !task.accepted) {
+    return { id: 'accept', label: `接取标杆任务 · ${task.name}` };
+  }
+  if (!task.accepted || task.done) return null;
+  if (task.type === 'hard' && task.step === 0 && locId === '工地(中部)') {
+    return { id: 'switch', label: '打开井盖开关' };
+  }
+  if (task.type === 'wall' && task.step === 0 && locId === '金库保险点') {
+    return { id: 'vault', label: '打开金库门闸' };
+  }
+  if (task.type === 'hard' && task.step === 1 && locId === '金库保险点') {
+    return { id: 'vault', label: '打开金库门闸' };
+  }
+  return null;
+}
+
+function acceptTask(run) {
+  run.task.accepted = true;
+  addLog(run, `接取标杆任务：${run.task.name}。`, 'good');
+}
+
+function applyTaskStep(run, locId) {
+  const action = taskActionFor(run, locId);
+  if (!action) return null;
+  if (action.id === 'accept') {
+    acceptTask(run);
+    return { id: 'accept' };
+  }
+  run.task.step += 1;
+  if (action.id === 'switch') {
+    addLog(run, '井盖开关已打开。', 'good');
+  } else {
+    addLog(run, '金库门闸已打开。', 'good');
+    unlockTaskBox(run, locId);
+  }
+  return { id: action.id, step: run.task.step };
+}
+
+function gateActionFor(run, locId) {
+  if (locId === '行政西楼' && !run.gates.west) return { id: 'west', label: '拉下行政西楼闸门' };
+  if (locId === '大变电站' && !run.gates.east) return { id: 'east', label: '拉下大变电站闸门' };
+  return null;
+}
+
+function pullGate(run, gateId) {
+  run.gates[gateId] = true;
+  addLog(run, `${gateId === 'west' ? '行政西楼' : '大变电站'}闸门已拉下。`, 'good');
+}
+
+function extractionStatus(run, point) {
+  if (point.type === 'zone') {
+    if (run.landingZone === point.bannedZone) {
+      return { allowed: false, reason: '本局落地分区为本区，禁止使用' };
+    }
+    return { allowed: true, reason: '' };
+  }
+  if (point.type === 'task') {
+    return run.task.done
+      ? { allowed: true, reason: '' }
+      : { allowed: false, reason: '标杆任务尚未完成' };
+  }
+  if (point.type === 'gate') {
+    return run.gates.west || run.gates.east
+      ? { allowed: true, reason: '' }
+      : { allowed: false, reason: '行政西楼或大变电站尚未拉闸' };
+  }
+  if (point.type === 'drop') {
+    if (run.landingZone === 'west') {
+      return { allowed: false, reason: '本局落地分区为西区，禁止使用' };
+    }
+    return { allowed: true, reason: '撤离时丢弃全部背包物资' };
+  }
+  if (point.type === 'bagLimit') {
+    if (run.landingZone === 'east') {
+      return { allowed: false, reason: '本局落地分区为东区，禁止使用' };
+    }
+    return run.bag.items.length <= point.limit
+      ? { allowed: true, reason: '' }
+      : { allowed: false, reason: `背包内还有 ${run.bag.items.length} 件物资（上限 ${point.limit}）` };
+  }
+  return { allowed: false, reason: '未知撤离点' };
+}
+
+function canSpendExtractionTime(run) {
+  return run.minutes >= RULES.time.extractionMinutes;
+}
+
+function spendExtractionTime(run) {
+  run.minutes = Math.max(0, run.minutes - RULES.time.extractionMinutes);
+  return run.minutes;
+}
+
+function extractionList(run) {
+  return RULES.extraction.map((point) => ({
+    ...point,
+    ...extractionStatus(run, point),
+  }));
+}
+
+/* ------------------------------------------------------------------ */
+/* 结算                                                                */
+/* ------------------------------------------------------------------ */
+
+function countBigRed(items) {
+  return items.filter((item) => {
+    const def = ITEM_BY_NAME[item.name];
+    const width = def ? def.w : item.w;
+    const height = def ? def.h : item.h;
+    return item.quality === 'red' && ((width === 3 && height === 3) || (width === 3 && height === 4));
+  }).length;
+}
+
+function settleRun(profile, run) {
+  const result = run.result || { success: false, reason: '未知结局' };
+  const success = Boolean(result.success);
+  const bagItems = success ? run.bag.items.slice() : [];
+  const safeItems = run.safe.items.slice();
+  const brought = [...bagItems, ...safeItems];
+
+  profile.stash.bag.push(...bagItems.map((item) => item.name));
+  profile.stash.safe.push(...safeItems.map((item) => item.name));
+
+  profile.stats.matches += 1;
+  if (success) {
+    profile.stats.extractions += 1;
+    profile.stats.damExtractions += 1;
+    if (!profile.stats.extractionPoints.includes(result.extractionId)) {
+      profile.stats.extractionPoints.push(result.extractionId);
+    }
+    profile.stats.bestExtractionValue = Math.max(
+      profile.stats.bestExtractionValue,
+      brought.reduce((sum, item) => sum + item.value, 0)
+    );
+  }
+  // 保险箱物资撤离失败也会带出，大红数量按“实际带出”累计。
+  profile.stats.redsBroughtOut += countBigRed(brought);
+
+  const totalValue = brought.reduce((sum, item) => sum + item.value, 0);
+  const bagValue = bagItems.reduce((sum, item) => sum + item.value, 0);
+  const safeValue = safeItems.reduce((sum, item) => sum + item.value, 0);
+  const unlocked = checkAchievements(profile, {
+    run,
+    result,
+    brought,
+    totalValue,
+    success,
+  });
+  refreshMaxAssets(profile);
+
+  return {
+    success,
+    reason: result.reason || '',
+    extractionName: result.extractionName || '',
+    deathSource: result.source || '',
+    totalValue,
+    bagValue,
+    safeValue,
+    bagCount: bagItems.length,
+    safeCount: safeItems.length,
+    brought: brought.map((item) => item.name),
+    squadKills: run.squadKills,
+    minutes: run.minutes,
+    unlocked,
+    assets: assetsOf(profile),
+  };
+}
+
+const ACHIEVEMENT_CHECKS = {
+  rookie: ({ profile }) => profile.stats.extractions >= 1,
+  skilled: ({ profile }) => profile.stats.extractions >= 10,
+  'dam-home': ({ profile }) => profile.stats.damExtractions >= 10,
+  'know-when': ({ success, totalValue }) => success && totalValue >= 1000000,
+  'big-red': ({ brought }) => brought.some((item) => item.value >= 1000000),
+  'full-barn': ({ success, totalValue }) => success && totalValue >= 3000000,
+  'wrong-love': ({ brought }) => brought.some((item) => item.name === '非洲之心'),
+  rich: ({ profile }) => assetsOf(profile) > 10000000,
+  richer: ({ profile }) => assetsOf(profile) > 100000000,
+  collector: ({ profile }) =>
+    RED_ITEMS.every((item) => profile.collection.includes(item.name)),
+  'human-defeat': ({ success, result }) => !success && result.source === 'ai',
+  genius: ({ run }) => run.squadKills >= 4,
+  'clear-map': ({ run }) => run.squadKills >= 5,
+  'extract-all': ({ profile }) =>
+    RULES.extraction.every((point) => profile.stats.extractionPoints.includes(point.id)),
+};
+
+function checkAchievements(profile, context) {
+  const unlocked = [];
+  for (const achievement of RULES.achievements) {
+    if (profile.achievements[achievement.id]) continue;
+    const check = ACHIEVEMENT_CHECKS[achievement.id];
+    if (!check) continue;
+    let passed = false;
+    try {
+      passed = Boolean(check({ ...context, profile }));
+    } catch (error) {
+      passed = false;
+    }
+    if (passed) {
+      profile.achievements[achievement.id] = Date.now();
+      unlocked.push(achievement);
+    }
+  }
+  return unlocked;
+}
+
+/* ------------------------------------------------------------------ */
+/* 收藏 / 交易                                                         */
+/* ------------------------------------------------------------------ */
+
+function collectibleRedItems(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.quality === 'red' && !profile.collection.includes(name);
+  });
+  return [...new Set(names)];
+}
+
+function moveToCollection(profile, names) {
+  const allowed = names.filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.quality === 'red' && !profile.collection.includes(name);
+  });
+  profile.collection.push(...allowed);
+  for (const name of allowed) {
+    let index = profile.stash.bag.indexOf(name);
+    if (index >= 0) {
+      profile.stash.bag.splice(index, 1);
+      continue;
+    }
+    index = profile.stash.safe.indexOf(name);
+    if (index >= 0) profile.stash.safe.splice(index, 1);
+  }
+  const unlocked = checkAchievements(profile, {
+    profile,
+    success: false,
+    result: {},
+    brought: [],
+    totalValue: 0,
+    run: { squadKills: 0 },
+  });
+  refreshMaxAssets(profile);
+  return { moved: allowed, unlocked };
+}
+
+function sellAll(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe];
+  const total = names.reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
+  profile.cash += total;
+  profile.stash.bag = [];
+  profile.stash.safe = [];
+  refreshMaxAssets(profile);
+  const unlocked = checkAchievements(profile, {
+    profile,
+    success: false,
+    result: {},
+    brought: [],
+    totalValue: 0,
+    run: { squadKills: 0 },
+  });
+  return { count: names.length, total, names, unlocked };
+}
+
+function bankruptcy(profile) {
+  const hasLoot = stashCount(profile) > 0;
+  const assets = assetsOf(profile);
+  if (hasLoot) {
+    return { ok: false, code: 'has-loot', message: '请先卖完物资再说吧。' };
+  }
+  if (assets >= RULES.economy.bankruptcyThreshold) {
+    return { ok: false, code: 'not-broke', message: '本选项仅限破产玩家使用，狗大户请自觉离开。' };
+  }
+  profile.cash = RULES.economy.bankruptcyGrant;
+  refreshMaxAssets(profile);
+  return {
+    ok: true,
+    code: 'granted',
+    message: '可怜的破产玩家啊，拿去猛攻一把吧。',
+    granted: RULES.economy.bankruptcyGrant,
+  };
+}
+
+/* ------------------------------------------------------------------ */
+/* 查询                                                                */
+/* ------------------------------------------------------------------ */
+
+function bagValue(run) {
+  return gridValue(run.bag);
+}
+
+function safeValue(run) {
+  return gridValue(run.safe);
+}
+
+function bagCount(run) {
+  return run.bag.items.length;
+}
+
+function situationOf(run) {
+  return RULES.situations[run.situation];
+}
+
+function achievementList(profile) {
+  return RULES.achievements
+    .map((achievement) => ({
+      ...achievement,
+      unlocked: Boolean(profile.achievements[achievement.id]),
+      unlockedAt: profile.achievements[achievement.id] || null,
+    }))
+    .sort((a, b) => {
+      if (a.unlocked !== b.unlocked) return a.unlocked ? -1 : 1;
+      if (a.unlocked && b.unlocked) return a.unlockedAt - b.unlockedAt;
+      return 0;
+    });
+}
+
+function recordStats(profile) {
+  const matches = profile.stats.matches;
+  const extractions = profile.stats.extractions;
+  return {
+    maxAssets: profile.stats.maxAssets,
+    redsBroughtOut: profile.stats.redsBroughtOut,
+    matches,
+    extractions,
+    rate: matches ? (extractions / matches) * 100 : 0,
+  };
+}
+
+const Engine = {
+  RULES,
+  DATA,
+  randomInt,
+  pick,
+  shuffle,
+  weightedPick,
+  chance,
+  rollRange,
+  createGrid,
+  gridCells,
+  gridUsed,
+  gridValue,
+  findSpot,
+  makeItem,
+  addItemToGrid,
+  gridFullFor,
+  cloneGrid,
+  canPlaceAt,
+  removeItemFromGrid,
+  placeItemAt,
+  placeItemAuto,
+  moveInventoryItem,
+  moveWithinGrid,
+  discardInventoryItem,
+  rotateItem,
+  stagingValue,
+  clearStaging,
+  defaultProfile,
+  normalizedProfile,
+  stashValue,
+  collectionValue,
+  assetsOf,
+  stashCount,
+  refreshMaxAssets,
+  loadSave,
+  writeSave,
+  clearSave,
+  createRun,
+  addLog,
+  ensureLocation,
+  makeContainerInstance,
+  searchMode,
+  locationSearchLabel,
+  hasLoot,
+  isTaskBoxAvailable,
+  unlockTaskBox,
+  rollItemFromEntries,
+  rollContainerItems,
+  rollEnemyItems,
+  makeEnemyContainer,
+  openContainer,
+  tick,
+  hurt,
+  rollCappedDamage,
+  recover,
+  failRun,
+  extractRun,
+  matchupOf,
+  fightRoll,
+  killSquad,
+  clearAi,
+  checkAi,
+  checkRat,
+  rollEncounter,
+  nearbySquads,
+  ambushChance,
+  rollAmbushOpponent,
+  taskActionFor,
+  acceptTask,
+  applyTaskStep,
+  bossActionFor,
+  resolveBoss,
+  gateActionFor,
+  pullGate,
+  extractionStatus,
+  extractionList,
+  canSpendExtractionTime,
+  spendExtractionTime,
+  countBigRed,
+  settleRun,
+  checkAchievements,
+  collectibleRedItems,
+  moveToCollection,
+  sellAll,
+  bankruptcy,
+  bagValue,
+  safeValue,
+  bagCount,
+  situationOf,
+  achievementList,
+  recordStats,
+  ACHIEVEMENT_CHECKS,
+};
+
+if (typeof window !== 'undefined') window.Engine = Engine;
+if (typeof module !== 'undefined' && module.exports) module.exports = Engine;

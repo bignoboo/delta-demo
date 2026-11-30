@@ -1,0 +1,25 @@
+# System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Editor / IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Dependencies and local builds
+node_modules/
+dist/
+_site/
+
+# Logs and scratch files
+*.log
+npm-debug.log*
+*.tmp
+
+# Local tooling artifacts
+tools/chrome-profile/
+tools/shots/
+tools/*.png
