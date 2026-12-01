@@ -2036,8 +2036,15 @@ function openCodeRelease() {
     run.staging.push(item);
     Engine.addLog(run, '鼠鼠感激地献上大礼，待整理区多了一件红色物资。', 'good');
     persist();
-    openLoot(run.position);
-    toast('极品鼠鼠！待整理区出现了红色物资。', 'good');
+    dialog({
+      kicker: 'EVENT / 极品鼠鼠',
+      title: '鼠鼠的谢礼',
+      body: '<p>鼠鼠对你的行为表示感激，献上了大礼！请查看待整理区！</p>',
+      closable: false,
+      actions: [
+        { label: '查看待整理区', tone: 'btn--primary', onClick: () => openStaging() },
+      ],
+    });
     return;
   }
   Engine.addLog(run, '鼠鼠朝你拜了拜，钻进草丛不见了。', 'dim');
