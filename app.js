@@ -1352,8 +1352,8 @@ function finishSearch() {
     Engine.clearStaging(run);
     app.overlay = null;
 
-    if (run.codeRatPending) {
-      run.codeRatPending = false;
+    if (run.codeRatPending && run.codeRatPending === run.position) {
+      run.codeRatPending = null;
       if (Engine.chance(R.entryEvents.codeBadRatChance)) {
         run.badRat = true;
         const bad = Engine.checkRat(run, 1, {
@@ -1370,6 +1370,8 @@ function finishSearch() {
         if (bad?.type === 'kill') toast('你反手打死了坏鼠鼠。', 'warn');
         if (bad?.type === 'rescue') toast('你被坏鼠鼠背刺，队友救起：血量 1，背包清空。', 'bad');
       }
+    } else if (run.codeRatPending) {
+      run.codeRatPending = null;
     }
 
     if (Engine.chance(R.detection.postSearchChance)) {
@@ -1999,7 +2001,7 @@ function openCodeLoot(kind) {
   const box = Engine.makeEnemyContainer('knife', '鼠鼠的背包');
   state.containers.push(box);
   if (kind === 'search') {
-    run.codeRatPending = true;
+    run.codeRatPending = run.position;
     Engine.addLog(run, '你开始翻鼠鼠的背包。', 'dim');
   } else {
     run.justiceCamp = true;
@@ -2131,6 +2133,7 @@ function doMove(locId) {  const run = app.run;
     toast('探测信号消散了，你趁机转移。', 'warn');
   }
   if (run.detectedLocation === run.position) run.detectedLocation = null;
+  if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -2274,6 +2277,7 @@ function doPassage(targetId) {
     return;
   }
   if (run.detectedLocation === run.position) run.detectedLocation = null;
+  if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.position = targetId;
   if (!run.visited.includes(targetId)) run.visited.push(targetId);
   const state = Engine.ensureLocation(run, targetId);

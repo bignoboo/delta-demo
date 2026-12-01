@@ -731,7 +731,9 @@ function normalizeRun(run) {
   run.detectedLocation = run.detectedLocation || null;
   run.detectionPending = Boolean(run.detectionPending);
   run.detectionFailed = Boolean(run.detectionFailed);
-  run.codeRatPending = Boolean(run.codeRatPending);
+  run.codeRatPending = typeof run.codeRatPending === 'string' && DATA.LOCATION_BY_ID[run.codeRatPending]
+    ? run.codeRatPending
+    : null;
   run.badRat = Boolean(run.badRat);
   run.premiumRat = Boolean(run.premiumRat);
   run.knifeCodeKill = Boolean(run.knifeCodeKill);
@@ -935,7 +937,7 @@ function createRun(loadoutId, keyCards) {
     detectedLocation: null,
     detectionPending: false,
     detectionFailed: false,
-    codeRatPending: false,
+    codeRatPending: null,
     badRat: false,
     premiumRat: false,
     knifeCodeKill: false,
