@@ -9602,6 +9602,10 @@ const DS_DATA = (() => {
       {
         "id": "medical_bag",
         "count": 1
+      },
+      {
+        "id": "lab_coat",
+        "count": 1
       }
     ],
     "insurance": {
@@ -9662,6 +9666,10 @@ const DS_DATA = (() => {
       },
       {
         "id": "cement_truck",
+        "count": 1
+      },
+      {
+        "id": "lab_coat",
         "count": 1
       }
     ],
@@ -9908,6 +9916,10 @@ const DS_DATA = (() => {
         "count": 1
       },
       {
+        "id": "lab_coat",
+        "count": 1
+      },
+      {
         "id": "weapon_box",
         "count": 1
       },
@@ -9969,6 +9981,10 @@ const DS_DATA = (() => {
     "containers": [
       {
         "id": "pc_case",
+        "count": 1
+      },
+      {
+        "id": "lab_coat",
         "count": 1
       },
       {
@@ -10449,6 +10465,10 @@ const DS_DATA = (() => {
       {
         "id": "premium_suitcase",
         "count": 1
+      },
+      {
+        "id": "lab_coat",
+        "count": 1
       }
     ],
     "insurance": {
@@ -10557,6 +10577,10 @@ const DS_DATA = (() => {
       },
       {
         "id": "server",
+        "count": 1
+      },
+      {
+        "id": "lab_coat",
         "count": 1
       },
       {

@@ -285,6 +285,9 @@ const DS_RULES = {
       high: { purple: 0.3, gold: 0.5, red: 0.2 },
       low: { purple: 0.4, gold: 0.5, red: 0.1 },
     },
+    // 实验服额外产出房卡的概率（每件物资独立判定），品质权重与钥匙房房卡一致。
+    labCoatCardChance: 0.15,
+    cardQualityWeights: { blue: 0.3, purple: 0.3, gold: 0.3, red: 0.1 },
     // 在「红色品质 + 工艺藏品」已成立的前提下，10% 替换为非洲之心。
     heartChance: 0.1,
     // 敌方战利品

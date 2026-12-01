@@ -122,6 +122,24 @@ assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
 assert(RULES.keyRoom.containerRatChance === 0.3, '钥匙房容器 30% 老六');
+assert(RULES.loot.labCoatCardChance === 0.15, '实验服房卡概率已提高');
+const expectedLabCoats = {
+  水泥厂: 1,
+  军营: 1,
+  大变电站: 2,
+  游客中心: 1,
+  行政东楼: 2,
+  行政西楼: 2,
+};
+for (const [name, count] of Object.entries(expectedLabCoats)) {
+  const location = DATA.LOCATION_BY_ID[name];
+  assert(
+    location.containers.filter((entry) => entry.id === 'lab_coat').length === count,
+    `${name} 实验服数量 ${count}`
+  );
+}
+const labCoatRoll = withRandom(0, () => Engine.rollContainerItems(Engine.makeContainerInstance('lab_coat')));
+assert(labCoatRoll.some((item) => item.category === '房卡'), '实验服可以搜索出房卡');
 
 for (const loc of DATA.LOCATIONS) {
   for (const target of loc.adj) {

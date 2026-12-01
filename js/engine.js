@@ -1100,7 +1100,12 @@ function rollContainerItemsOnce(instance) {
     : randomInt(2, 4);
   const items = [];
   for (let i = 0; i < count; i += 1) {
-    const entry = rollItemFromEntries(pool.entries, tier);
+    let entry = null;
+    if (instance.containerId === 'lab_coat' && chance(RULES.loot.labCoatCardChance)) {
+      const quality = pickQualityFromWeights(RULES.loot.cardQualityWeights);
+      entry = pickItemForQuality(CARD_ITEMS, quality);
+    }
+    if (!entry) entry = rollItemFromEntries(pool.entries, tier);
     if (entry) items.push(makeItem(entry.name));
   }
   return items;
