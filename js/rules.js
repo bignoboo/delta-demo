@@ -54,6 +54,11 @@ const DS_RULES = {
     maxEquip: 4,
   },
 
+  keyRoom: {
+    // 开启钥匙房后，房间内每个可开启容器额外判定老六
+    containerRatChance: 0.3,
+  },
+
   // 免费保险刷新：只刷大保险和电脑，只出现在这 6 个点位。
   // 行政西楼 / 行政东楼互斥：一个刷大保险，另一个必刷电脑。
   freeSpawn: {
@@ -534,6 +539,7 @@ const DS_RULES = {
     { id: 'card-five', name: '包租公', desc: '撤离时带出大于等于五张房卡' },
     { id: 'unlucky-three', name: '倒霉蛋', desc: '连续三把撤离失败' },
     { id: 'all-red', name: '非红勿扰', desc: '撤离时带出的物资都是红色品质物资' },
+    { id: 'knife-code-kill', name: '相煎何太急', desc: '跑刀装入局触发暗号事件并选择痛下杀手' },
   ],
 };
 

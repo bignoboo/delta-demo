@@ -643,6 +643,7 @@ function addKeyRoomLoot(run, state, room) {
     const box = makeContainerInstance(entry.id, {
       count: entry.count || 1,
       name: `${room.name} · ${def.name}`,
+      keyRoom: true,
     });
     state.containers.push(box);
     created.push(box);
@@ -733,6 +734,7 @@ function normalizeRun(run) {
   run.codeRatPending = Boolean(run.codeRatPending);
   run.badRat = Boolean(run.badRat);
   run.premiumRat = Boolean(run.premiumRat);
+  run.knifeCodeKill = Boolean(run.knifeCodeKill);
   run.justiceCamp = Boolean(run.justiceCamp);
   run.justiceNotice = Boolean(run.justiceNotice);
   run.justiceFailed = Boolean(run.justiceFailed);
@@ -936,6 +938,7 @@ function createRun(loadoutId, keyCards) {
     codeRatPending: false,
     badRat: false,
     premiumRat: false,
+    knifeCodeKill: false,
     justiceCamp: false,
     justiceNotice: false,
     justiceFailed: false,
@@ -1266,6 +1269,7 @@ function makeContainerInstance(containerId, options) {
     tier: def.tier,
     count: opts.count || 1,
     taskOnly: Boolean(opts.taskOnly),
+    keyRoom: Boolean(opts.keyRoom),
     opened: false,
     items: [],
     empty: false,
@@ -1727,6 +1731,7 @@ const ACHIEVEMENT_CHECKS = {
   'unlucky-three': ({ profile }) => profile.stats.consecutiveFailures >= 3,
   'all-red': ({ success, brought }) =>
     success && brought.length > 0 && brought.every((item) => item.quality === 'red'),
+  'knife-code-kill': ({ run }) => Boolean(run.knifeCodeKill),
 };
 
 function checkAchievements(profile, context) {

@@ -121,6 +121,7 @@ assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
 assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
+assert(RULES.keyRoom.containerRatChance === 0.3, '钥匙房容器 30% 老六');
 
 for (const loc of DATA.LOCATIONS) {
   for (const target of loc.adj) {
@@ -617,6 +618,7 @@ assert(keyOpen.ok && keyOpen.type === 'loot', '开卡进入钥匙房');
 assert(keyProfile.keyPouch[0].durability === 18, '开房扣 2 点耐久');
 assert(keyState.keyRooms.find((room) => room.id === 'west-control').opened, '钥匙房标记已开');
 assert(keyState.containers.some((container) => container.name.includes('西楼调控房')), '钥匙房容器已生成');
+assert(keyState.containers.some((container) => container.keyRoom), '钥匙房容器带 30% 老六标记');
 const keyOpenAgain = Engine.openKeyRoom(keyProfile, keyRun, '行政西楼', 'west-control');
 assert(!keyOpenAgain.ok, '钥匙房不能重复开');
 
@@ -693,6 +695,12 @@ const redRun = makeTestRun({ result: { success: true, reason: '', source: 'extra
 redRun.bag.items.push(Engine.makeItem('非洲之心'));
 Engine.settleRun(redProfile, redRun);
 assert(Boolean(redProfile.achievements['all-red']), '成就：全部红色带出');
+const knifeCodeProfile = Engine.defaultProfile();
+Engine.settleRun(knifeCodeProfile, makeTestRun({
+  knifeCodeKill: true,
+  result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' },
+}));
+assert(Boolean(knifeCodeProfile.achievements['knife-code-kill']), '成就：跑刀痛杀鼠鼠');
 
 // 撤离固定 3 分钟
 const timeRun2 = Engine.createRun('standard');

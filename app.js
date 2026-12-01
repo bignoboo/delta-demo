@@ -2004,6 +2004,7 @@ function openCodeLoot(kind) {
   } else {
     run.justiceCamp = true;
     run.justiceNotice = true;
+    if (run.loadoutId === 'knife') run.knifeCodeKill = true;
     Engine.addLog(run, '你痛下杀手，鼠鼠倒下了。', 'bad');
   }
   persist();
@@ -2982,7 +2983,20 @@ const actions = {
     const locState = Engine.ensureLocation(run, overlay.locId);
     const container = locState.containers.find((entry) => entry.key === element.dataset.key);
     if (!container || container.opened) return;
-    if (Engine.isCoreLocation(overlay.locId)) {
+    if (container.keyRoom) {
+      const rat = Engine.checkRat(run, R.keyRoom.containerRatChance);
+      if (rat) {
+        if (run.over) {
+          endRun();
+          return;
+        }
+        persist();
+        renderOverlay();
+        if (rat.type === 'kill') toast(`开容器时反杀老六：肉伤 ${rat.flesh}`, 'warn');
+        if (rat.type === 'rescue') toast('开容器时被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+        return;
+      }
+    } else if (Engine.isCoreLocation(overlay.locId)) {
       const coreRoll = Math.random();
       if (coreRoll < R.coreArea.containerCounterChance) {
         persist();
