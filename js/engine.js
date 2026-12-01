@@ -131,6 +131,8 @@ function makeItem(name) {
     h: def.h,
     quality: def.quality,
     value: def.value,
+      category: def.category || def.subCat || '',
+      image: def.image || '',
   };
 }
 
@@ -505,6 +507,9 @@ function normalizeRun(run) {
       state.outdoor = def ? makeItem(def.name) : null;
     }
   }
+    const hasLivingBoss = Object.values(run.locations).some((state) => state && state.boss);
+    run.bossSpawned = Boolean(run.bossSpawned || hasLivingBoss);
+    run.bossKilled = Boolean(run.bossKilled);
   run.safeSpawns = run.safeSpawns && typeof run.safeSpawns === 'object' ? run.safeSpawns : {};
   run.gates = run.gates && typeof run.gates === 'object' ? run.gates : { west: false, east: false };
   if (run.extractClear && !RULES.extraction.some((point) => point.id === run.extractClear)) {
@@ -693,6 +698,8 @@ function createRun(loadoutId) {
     },
     gates: { west: false, east: false },
     extractClear: null,
+    bossSpawned: false,
+    bossKilled: false,
     kills: 0,
     squadKills: 0,
     log: [],
@@ -712,32 +719,8 @@ function addLog(run, text, tone) {
 }
 
 /* ------------------------------------------------------------------ */
-/* 点位状态                                                            */
+/* 掉落品质、战斗、BOSS 与结算规则覆盖                                 */
 /* ------------------------------------------------------------------ */
-
-function makeContainerInstance(containerId, options) {
-  const def = DATA.CONTAINERS[containerId];
-  if (!def) throw new Error(`未知容器: ${containerId}`);
-  const opts = options || {};
-  return {
-    key: uid('box'),
-    containerId,
-    name: opts.name || def.name,
-    poolId: def.poolId,
-    tier: def.tier,
-    count: opts.count || 1,
-    taskOnly: Boolean(opts.taskOnly),
-    opened: false,
-    items: [],
-    empty: false,
-  };
-}
-
-function searchMode(run, loc) {
-  if (loc.near.includes(run.landingSite)) return 'unsearched';
-  if (chance(RULES.search.farUnsearchedChance)) return 'unsearched';
-  return chance(RULES.search.residualChance) ? 'residual' : 'empty';
-}
 
 function ensureLocation(run, locId) {
   if (run.locations[locId]) return run.locations[locId];
@@ -749,11 +732,17 @@ function ensureLocation(run, locId) {
     locId,
     mode,
     ai: chance(mode === 'unsearched' ? RULES.search.aiUnsearched : RULES.search.aiSearched),
-    boss: RULES.boss.locations.includes(locId) && chance(RULES.boss.spawnChance),
+    boss: Boolean(
+      !run.bossSpawned &&
+      !run.bossKilled &&
+      RULES.boss.locations.includes(locId) &&
+      chance(RULES.boss.spawnChance)
+    ),
     containers: [],
     outdoor: null,
     visited: false,
   };
+  if (state.boss) run.bossSpawned = true;
 
   const baseContainers = loc.containers.filter((entry) => !entry.taskOnly);
   if (mode === 'unsearched') {
@@ -783,11 +772,38 @@ function ensureLocation(run, locId) {
   return state;
 }
 
+function rollItemFromEntries(entries, tier) {
+  if (!entries || !entries.length) return null;
+  const qualityWeights = RULES.loot.qualityWeights[tier] || RULES.loot.qualityWeights.low;
+  const qualityRoll = weightedPick(
+    Object.entries(qualityWeights).map(([quality, weight]) => ({ quality, weight }))
+  );
+  let quality = qualityRoll ? qualityRoll.quality : 'gold';
+  const fallbackOrder = ['purple', 'gold', 'red'];
+  if (!entries.some((entry) => entry.quality === quality)) {
+    quality = fallbackOrder.find((candidate) =>
+      entries.some((entry) => entry.quality === candidate)
+    );
+  }
+  if (!quality) return pick(entries);
+
+  const pool = entries.filter((entry) => entry.quality === quality);
+  if (quality === 'red') {
+    const heart = pool.find((entry) => entry.name === '非洲之心');
+    if (heart && chance(RULES.loot.heartChance)) return heart;
+    const nonHearts = pool.filter((entry) => entry.name !== '非洲之心');
+    return pick(nonHearts.length ? nonHearts : pool);
+  }
+  return pick(pool);
+}
+
 function rollOutdoor(loc, mode) {
+  const tier = mode === 'unsearched' ? 'high' : 'low';
   if (loc.outdoor.redOnly) {
-    const entry = pick(RED_ITEMS);
+    const entry = rollItemFromEntries(RED_ITEMS, tier);
     return entry ? makeItem(entry.name) : null;
   }
+
   const poolIds = loc.containers
     .map((entry) => DATA.CONTAINERS[entry.id]?.poolId)
     .filter(Boolean);
@@ -801,17 +817,202 @@ function rollOutdoor(loc, mode) {
     }
   }
   if (!entries.length) return null;
-  const redChance = RULES.loot.redChance[mode === 'unsearched' ? 'high' : 'low'];
-  let entry = null;
-  if (chance(redChance)) {
-    const reds = entries.filter((item) => item.quality === 'red');
-    entry = pick(reds.length ? reds : entries);
-  } else {
-    const golds = entries.filter((item) => item.quality === 'gold');
-    entry = pick(golds.length ? golds : entries);
-  }
+  const entry = rollItemFromEntries(entries, tier);
   return entry ? makeItem(entry.name) : null;
 }
+
+function rollContainerItemsOnce(instance) {
+  const pool = DATA.POOLS[instance.poolId];
+  if (!pool) return [];
+  const tier = instance.tier === 'high' ? 'high' : 'low';
+  const count = instance.containerId === 'small_safe' || instance.containerId === 'big_safe'
+    ? randomInt(2, 4)
+    : randomInt(2, 4);
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    const entry = rollItemFromEntries(pool.entries, tier);
+    if (entry) items.push(makeItem(entry.name));
+  }
+  return items;
+}
+
+function rollEnemyItems(loadoutId) {
+  const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
+  const count = randomInt(config.count[0], config.count[1]);
+  const ban = loadoutId === 'assault' ? RULES.loot.assaultBan : RULES.loot.banBigRed;
+  const redPool = RED_ITEMS.filter((item) => !ban.includes(item.name));
+  const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold');
+  const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple');
+  const normalPool = [...goldPool, ...purplePool];
+  const fallbackPool = normalPool.length ? normalPool : DATA.ITEMS;
+  const items = [];
+  for (let i = 0; i < count; i += 1) {
+    let entry = null;
+    if (chance(config.redChance)) entry = pick(redPool);
+    if (!entry) entry = pick(fallbackPool);
+    if (entry) items.push(makeItem(entry.name));
+  }
+  return items;
+}
+
+function rollCombatDamage(run, ranges) {
+  if (!ranges) return [0, 0];
+  return [rollRange(ranges[0]), rollRange(ranges[1])];
+}
+
+const rollCappedDamage = rollCombatDamage;
+
+function fightRoll(run, kind, matchup) {
+  const table = RULES.fightTables[kind]?.[matchup];
+  if (!table) throw new Error(`未知战斗表: ${kind}/${matchup}`);
+  const roll = Math.random();
+  let outcome;
+  if (roll < table.win) outcome = 'win';
+  else if (roll < table.win + table.lose) outcome = 'lose';
+  else outcome = 'pause';
+
+  if (outcome === 'lose') {
+    addLog(run, '交火落败。', 'bad');
+    failRun(run, '交火落败', 'combat');
+    return { outcome, flesh: 0, armorDamage: 0, matchup };
+  }
+
+  const damageTable = RULES.fightDamage[kind]?.[matchup]?.[outcome];
+  const [flesh, armorDamage] = rollCombatDamage(run, damageTable);
+  if (outcome === 'win' && flesh + armorDamage >= run.health + run.armor) {
+    outcome = 'lose';
+    addLog(run, '首判获胜但结算伤害超过当前总状态，判定为失败。', 'bad');
+    failRun(run, '交火落败', 'combat');
+    return { outcome, flesh, armorDamage, matchup, overturned: true };
+  }
+
+  hurt(run, flesh, armorDamage, 'combat');
+  if (outcome === 'win') {
+    addLog(run, `交火胜利：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'good');
+  } else {
+    addLog(run, `点到为止：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'warn');
+  }
+  return { outcome, flesh, armorDamage, matchup };
+}
+
+function resolveBoss(run, locId) {
+  const state = run.locations[locId];
+  if (!state || !state.boss) return null;
+  const config = RULES.boss[run.loadoutId] || RULES.boss.standard;
+  if (!chance(config.killChance)) {
+    addLog(run, '赛伊德先开了枪。', 'bad');
+    state.boss = false;
+    failRun(run, '被赛伊德击杀', 'boss');
+    return { killed: false };
+  }
+  const flesh = rollRange(config.flesh);
+  const armor = rollRange(config.armor);
+  hurt(run, flesh, armor, 'boss');
+  run.bossKilled = true;
+  run.bossSpawned = true;
+  state.boss = false;
+  const box = makeEnemyContainer(RULES.boss.loot, '赛伊德物资');
+  state.containers.push(box);
+  addLog(run, `击杀赛伊德：肉伤 ${flesh} / 甲伤 ${armor}。`, 'good');
+  return { killed: true, box, flesh, armor };
+}
+
+function settleRun(profile, run) {
+  const result = run.result || { success: false, reason: '未知结局' };
+  const success = Boolean(result.success);
+  const bagItems = success ? run.bag.items.slice() : [];
+  const safeItems = run.safe.items.slice();
+  const brought = [...bagItems, ...safeItems];
+  const lostBagCount = success ? 0 : run.bag.items.length;
+  const lostBagValue = success
+    ? 0
+    : run.bag.items.reduce((sum, item) => sum + (item.value || 0), 0);
+
+  if (!success) run.bag.items = [];
+
+  profile.stash.bag.push(...bagItems.map((item) => item.name));
+  profile.stash.safe.push(...safeItems.map((item) => item.name));
+
+  profile.stats.matches += 1;
+  if (success) {
+    profile.stats.extractions += 1;
+    profile.stats.damExtractions += 1;
+    if (!profile.stats.extractionPoints.includes(result.extractionId)) {
+      profile.stats.extractionPoints.push(result.extractionId);
+    }
+    profile.stats.bestExtractionValue = Math.max(
+      profile.stats.bestExtractionValue,
+      brought.reduce((sum, item) => sum + item.value, 0)
+    );
+  }
+  // 保险箱物资撤离失败也会带出，大红数量按“实际带出”累计。
+  profile.stats.redsBroughtOut += countBigRed(brought);
+
+  const totalValue = brought.reduce((sum, item) => sum + item.value, 0);
+  const bagValue = bagItems.reduce((sum, item) => sum + item.value, 0);
+  const safeValue = safeItems.reduce((sum, item) => sum + item.value, 0);
+  const unlocked = checkAchievements(profile, {
+    run,
+    result,
+    brought,
+    totalValue,
+    success,
+  });
+  refreshMaxAssets(profile);
+
+  return {
+    success,
+    reason: result.reason || '',
+    extractionName: result.extractionName || '',
+    deathSource: result.source || '',
+    totalValue,
+    bagValue,
+    safeValue,
+    bagCount: bagItems.length,
+    safeCount: safeItems.length,
+    lostBagCount,
+    lostBagValue,
+    carriedSources: success ? ['bag', 'safe'] : ['safe'],
+    brought: brought.map((item) => item.name),
+    squadKills: run.squadKills,
+    minutes: run.minutes,
+    unlocked,
+    assets: assetsOf(profile),
+  };
+}
+
+
+/* ------------------------------------------------------------------ */
+/* 点位状态                                                            */
+/* ------------------------------------------------------------------ */
+
+function makeContainerInstance(containerId, options) {
+  const def = DATA.CONTAINERS[containerId];
+  if (!def) throw new Error(`未知容器: ${containerId}`);
+  const opts = options || {};
+  return {
+    key: uid('box'),
+    containerId,
+    name: opts.name || def.name,
+    poolId: def.poolId,
+    tier: def.tier,
+    count: opts.count || 1,
+    taskOnly: Boolean(opts.taskOnly),
+    opened: false,
+    items: [],
+    empty: false,
+  };
+}
+
+function searchMode(run, loc) {
+  if (loc.near.includes(run.landingSite)) return 'unsearched';
+  if (chance(RULES.search.farUnsearchedChance)) return 'unsearched';
+  return chance(RULES.search.residualChance) ? 'residual' : 'empty';
+}
+
+
+
+
 
 function locationSearchLabel(state) {
   if (!state) return '';
@@ -850,32 +1051,6 @@ function unlockTaskBox(run, locId) {
 /* 物资抽取                                                            */
 /* ------------------------------------------------------------------ */
 
-function rollItemFromEntries(entries, redChance) {
-  const reds = entries.filter((entry) => entry.quality === 'red');
-  const golds = entries.filter((entry) => entry.quality === 'gold');
-  const useRed = chance(redChance) || !golds.length;
-  if (!useRed) return pick(golds);
-  if (!reds.length) return pick(entries);
-
-  const groups = [];
-  for (const group of RULES.loot.redGroups) {
-    let pool = [];
-    if (group.type === 'heart') {
-      pool = reds.filter((entry) => entry.name === '非洲之心');
-    } else if (group.type === 'big') {
-      pool = reds.filter((entry) => RULES.loot.bigRed.includes(entry.name));
-    } else {
-      pool = reds.filter(
-        (entry) =>
-          entry.name !== '非洲之心' && !RULES.loot.bigRed.includes(entry.name)
-      );
-    }
-    if (pool.length) groups.push({ pool, weight: group.weight });
-  }
-  if (!groups.length) return pick(reds);
-  return pick(weightedPick(groups).pool);
-}
-
 function rollContainerItems(instance) {
   if (instance.tier === 'enemy') return rollEnemyItems(instance.containerId.replace('enemy_loot_', ''));
   if (instance.tier === 'task') {
@@ -889,39 +1064,6 @@ function rollContainerItems(instance) {
     return items;
   }
   return rollContainerItemsOnce(instance);
-}
-
-function rollContainerItemsOnce(instance) {
-  const pool = DATA.POOLS[instance.poolId];
-  if (!pool) return [];
-  const redChance = RULES.loot.redChance[instance.tier === 'high' ? 'high' : 'low'];
-  const count = instance.containerId === 'small_safe' || instance.containerId === 'big_safe'
-    ? randomInt(2, 4)
-    : randomInt(2, 4);
-  const items = [];
-  for (let i = 0; i < count; i += 1) {
-    const entry = rollItemFromEntries(pool.entries, redChance);
-    if (entry) items.push(makeItem(entry.name));
-  }
-  return items;
-}
-
-function rollEnemyItems(loadoutId) {
-  const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
-  const count = randomInt(config.count[0], config.count[1]);
-  const ban = loadoutId === 'assault' ? RULES.loot.assaultBan : RULES.loot.banBigRed;
-  const redPool = RED_ITEMS.filter((item) => !ban.includes(item.name));
-  const items = [];
-  for (let i = 0; i < count; i += 1) {
-    if (chance(config.redChance)) {
-      const entry = pick(redPool);
-      if (entry) items.push(makeItem(entry.name));
-    } else {
-      const entry = pick(GOLD_ITEMS);
-      if (entry) items.push(makeItem(entry.name));
-    }
-  }
-  return items;
 }
 
 function makeEnemyContainer(loadoutId, name) {
@@ -979,21 +1121,6 @@ function hurt(run, flesh, armorDamage, source) {
     failRun(run, source === 'ai' ? '被人机枪打倒，血量归零' : '血量归零', source || 'damage');
   }
   return { healthLoss, armorLoss, absorbed };
-}
-
-function rollCappedDamage(run, ranges) {
-  if (!ranges) return [0, 0];
-  let flesh = rollRange(ranges[0]);
-  let armorDamage = rollRange(ranges[1]);
-  const cap = run.health + run.armor - 1;
-  if (cap <= 0) return [0, 0];
-  if (flesh + armorDamage > cap) {
-    const scale = cap / (flesh + armorDamage);
-    flesh = Math.max(0, Math.floor(flesh * scale));
-    armorDamage = Math.max(0, Math.floor(armorDamage * scale));
-    if (flesh + armorDamage > cap) armorDamage = Math.max(0, cap - flesh);
-  }
-  return [flesh, armorDamage];
 }
 
 function recover(run) {
@@ -1066,32 +1193,6 @@ function matchupOf(playerLoadout, enemyLoadout) {
   const enemy = loadoutRank(enemyLoadout);
   if (player === enemy) return 'equal';
   return player > enemy ? 'strong' : 'weak';
-}
-
-function fightRoll(run, kind, matchup) {
-  const table = RULES.fightTables[kind]?.[matchup];
-  if (!table) throw new Error(`未知战斗表: ${kind}/${matchup}`);
-  const roll = Math.random();
-  let outcome;
-  if (roll < table.win) outcome = 'win';
-  else if (roll < table.win + table.lose) outcome = 'lose';
-  else outcome = 'pause';
-
-  if (outcome === 'lose') {
-    addLog(run, '交火落败。', 'bad');
-    failRun(run, '交火落败', 'combat');
-    return { outcome, flesh: 0, armorDamage: 0, matchup };
-  }
-
-  const damageTable = RULES.fightDamage[kind]?.[matchup]?.[outcome];
-  const [flesh, armorDamage] = rollCappedDamage(run, damageTable);
-  hurt(run, flesh, armorDamage, 'combat');
-  if (outcome === 'win') {
-    addLog(run, `交火胜利：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'good');
-  } else {
-    addLog(run, `点到为止：肉伤 ${flesh} / 甲伤 ${armorDamage}。`, 'warn');
-  }
-  return { outcome, flesh, armorDamage, matchup };
 }
 
 function killSquad(run, squad) {
@@ -1189,25 +1290,6 @@ function bossActionFor(run, locId) {
   const state = run.locations[locId];
   if (!state || !state.boss) return null;
   return { id: 'boss', label: '击杀 BOSS 赛伊德' };
-}
-
-function resolveBoss(run, locId) {
-  const state = run.locations[locId];
-  if (!state || !state.boss) return null;
-  const config = RULES.boss[run.loadoutId] || RULES.boss.standard;
-  if (!chance(config.killChance)) {
-    addLog(run, '赛伊德先开了枪。', 'bad');
-    failRun(run, '被赛伊德击杀', 'boss');
-    return { killed: false };
-  }
-  const flesh = rollRange(config.flesh);
-  const armor = rollRange(config.armor);
-  hurt(run, flesh, armor, 'boss');
-  state.boss = false;
-  const box = makeEnemyContainer(RULES.boss.loot, '赛伊德物资');
-  state.containers.push(box);
-  addLog(run, `击杀赛伊德：肉伤 ${flesh} / 甲伤 ${armor}。`, 'good');
-  return { killed: true, box, flesh, armor };
 }
 
 function taskActionFor(run, locId) {
@@ -1323,61 +1405,6 @@ function countBigRed(items) {
     const height = def ? def.h : item.h;
     return item.quality === 'red' && ((width === 3 && height === 3) || (width === 3 && height === 4));
   }).length;
-}
-
-function settleRun(profile, run) {
-  const result = run.result || { success: false, reason: '未知结局' };
-  const success = Boolean(result.success);
-  const bagItems = success ? run.bag.items.slice() : [];
-  const safeItems = run.safe.items.slice();
-  const brought = [...bagItems, ...safeItems];
-
-  profile.stash.bag.push(...bagItems.map((item) => item.name));
-  profile.stash.safe.push(...safeItems.map((item) => item.name));
-
-  profile.stats.matches += 1;
-  if (success) {
-    profile.stats.extractions += 1;
-    profile.stats.damExtractions += 1;
-    if (!profile.stats.extractionPoints.includes(result.extractionId)) {
-      profile.stats.extractionPoints.push(result.extractionId);
-    }
-    profile.stats.bestExtractionValue = Math.max(
-      profile.stats.bestExtractionValue,
-      brought.reduce((sum, item) => sum + item.value, 0)
-    );
-  }
-  // 保险箱物资撤离失败也会带出，大红数量按“实际带出”累计。
-  profile.stats.redsBroughtOut += countBigRed(brought);
-
-  const totalValue = brought.reduce((sum, item) => sum + item.value, 0);
-  const bagValue = bagItems.reduce((sum, item) => sum + item.value, 0);
-  const safeValue = safeItems.reduce((sum, item) => sum + item.value, 0);
-  const unlocked = checkAchievements(profile, {
-    run,
-    result,
-    brought,
-    totalValue,
-    success,
-  });
-  refreshMaxAssets(profile);
-
-  return {
-    success,
-    reason: result.reason || '',
-    extractionName: result.extractionName || '',
-    deathSource: result.source || '',
-    totalValue,
-    bagValue,
-    safeValue,
-    bagCount: bagItems.length,
-    safeCount: safeItems.length,
-    brought: brought.map((item) => item.name),
-    squadKills: run.squadKills,
-    minutes: run.minutes,
-    unlocked,
-    assets: assetsOf(profile),
-  };
 }
 
 const ACHIEVEMENT_CHECKS = {
@@ -1595,6 +1622,7 @@ const Engine = {
   openContainer,
   tick,
   hurt,
+  rollCombatDamage,
   rollCappedDamage,
   recover,
   failRun,

@@ -2,16 +2,47 @@
 
 /* 引擎冒烟测试：随机跑大量对局，检查格子、血量、结算与成就。 */
 
+const fs = require('fs');
 const path = require('path');
 const Engine = require(path.join(__dirname, '..', 'js', 'engine.js'));
 const DATA = Engine.DATA;
 const RULES = Engine.RULES;
+const ROOT = path.join(__dirname, '..');
 
 let failures = 0;
 function assert(condition, message) {
   if (!condition) {
     failures += 1;
     console.error('  ✗', message);
+  }
+}
+
+function sameArray(actual, expected) {
+  return actual.length === expected.length && actual.every((value, index) => value === expected[index]);
+}
+
+function withRandom(value, callback) {
+  const original = Math.random;
+  Math.random = typeof value === 'function' ? value : () => value;
+  try {
+    return callback();
+  } finally {
+    Math.random = original;
+  }
+}
+
+function withRandomQueue(queue, callback) {
+  const original = Math.random;
+  let index = 0;
+  Math.random = () => {
+    const value = queue[Math.min(index, queue.length - 1)];
+    index += 1;
+    return value === undefined ? 0 : value;
+  };
+  try {
+    return callback();
+  } finally {
+    Math.random = original;
   }
 }
 
@@ -48,8 +79,45 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 53, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.ITEMS.length === 124, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.CATEGORIES.length === 8, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
+
+const expectedCategoryCounts = {
+  电子物品: 30,
+  医疗道具: 10,
+  工具材料: 12,
+  家具物品: 14,
+  工艺藏品: 32,
+  资料情报: 11,
+  能源材料: 12,
+  房卡: 3,
+};
+const categoryCounts = Object.fromEntries(DATA.CATEGORIES.map((category) => [category, 0]));
+for (const item of DATA.ITEMS) {
+  categoryCounts[item.category] = (categoryCounts[item.category] || 0) + 1;
+  assert(DATA.CATEGORIES.includes(item.category), `${item.name} 类别无效: ${item.category}`);
+  assert(Boolean(item.image), `${item.name} 缺少 image`);
+  assert(
+    Boolean(item.image) && fs.existsSync(path.resolve(ROOT, item.image)),
+    `${item.name} 图片不存在: ${item.image}`
+  );
+}
+for (const category of DATA.CATEGORIES) {
+  assert(
+    categoryCounts[category] === expectedCategoryCounts[category],
+    `${category} 数量 ${categoryCounts[category]}`
+  );
+}
+
+const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
+  counts[item.quality] = (counts[item.quality] || 0) + 1;
+  return counts;
+}, {});
+assert(qualityCounts.purple === 28, `purple 数量 ${qualityCounts.purple}`);
+assert(qualityCounts.gold === 48, `gold 数量 ${qualityCounts.gold}`);
+assert(qualityCounts.red === 48, `red 数量 ${qualityCounts.red}`);
+
 for (const loc of DATA.LOCATIONS) {
   for (const target of loc.adj) {
     assert(Boolean(DATA.LOCATION_BY_ID[target]), `${loc.name} 相邻点缺失 ${target}`);
@@ -58,11 +126,33 @@ for (const loc of DATA.LOCATIONS) {
     assert(Boolean(DATA.CONTAINERS[container.id]), `${loc.name} 容器缺失 ${container.id}`);
   }
 }
-for (const pool of Object.values(DATA.POOLS)) {
+
+for (const container of Object.values(DATA.CONTAINERS)) {
+  if (!container.poolId) continue;
+  const pool = DATA.POOLS[container.poolId];
+  assert(Boolean(pool), `${container.id} 缺少 POOL ${container.poolId}`);
+  if (!pool) continue;
   for (const entry of pool.entries) {
-    assert(Boolean(DATA.ITEM_BY_NAME[entry.name]), `${pool.id} 物资缺失 ${entry.name}`);
+    const item = DATA.ITEM_BY_NAME[entry.name];
+    assert(Boolean(item), `${pool.id} 物资缺失 ${entry.name}`);
+    if (item) {
+      assert(
+        container.categories.includes(item.category),
+        `${pool.id} 的 ${entry.name}(${item.category}) 不属于容器类别 ${container.categories.join('、')}`
+      );
+    }
   }
 }
+
+const expectedHighContainers = ['air_storage', 'big_safe', 'medical_pile', 'small_safe'];
+const highContainers = Object.values(DATA.CONTAINERS)
+  .filter((container) => container.tier === 'high')
+  .map((container) => container.id)
+  .sort();
+assert(
+  sameArray(highContainers, expectedHighContainers.slice().sort()),
+  `高爆容器 ${highContainers.join(', ')}`
+);
 
 /* ---------- 随机对局 ---------- */
 console.log('随机对局');
@@ -185,15 +275,15 @@ assert(Number.isFinite(Engine.assetsOf(profile)), '资产异常');
 
 /* ---------- 收藏去重 ---------- */
 console.log('收藏与交易');
-profile.stash.bag = ['非洲之心', '非洲之心', '古董'];
+profile.stash.bag = ['非洲之心', '非洲之心', '功绩勋章'];
 profile.stash.safe = [];
 const moved = Engine.moveToCollection(profile, ['非洲之心']);
 assert(moved.moved.length === 1, '收藏应只放入一件');
 const remaining = profile.stash.bag.filter((name) => name === '非洲之心').length;
 assert(remaining === 1, `重复红物资应保留一件，实际 ${remaining}`);
 
-profile.stash.bag = ['金条', '金条'];
-profile.stash.safe = ['坦克模型'];
+profile.stash.bag = ['万足金条', '万足金条'];
+profile.stash.safe = ['主战坦克模型'];
 const sale = Engine.sellAll(profile);
 assert(sale.count === 3, `卖出数量 ${sale.count}`);
 assert(sale.total > 0, '卖出金额异常');
@@ -202,7 +292,7 @@ assert(profile.stash.bag.length === 0 && profile.stash.safe.length === 0, '卖�
 /* ---------- 破产三态 ---------- */
 console.log('破产补偿');
 profile.cash = 0;
-profile.stash.bag = ['金条'];
+profile.stash.bag = ['万足金条'];
 let broke = Engine.bankruptcy(profile);
 assert(broke.code === 'has-loot', `破产三态: 有物资 ${broke.code}`);
 
@@ -221,7 +311,7 @@ assert(profile.cash === 1000000, `补偿后现金 ${profile.cash}`);
 console.log('成就');
 const lucky = Engine.defaultProfile();
 lucky.cash = 20000000;
-lucky.stash.bag = ['非洲之心', '坦克模型'];
+lucky.stash.bag = ['非洲之心', '主战坦克模型'];
 lucky.stats.extractions = 10;
 lucky.stats.damExtractions = 10;
 lucky.stats.extractionPoints = ['west-normal', 'east-normal', 'task', 'gate', 'drop', 'dam-top'];
@@ -232,8 +322,8 @@ const fakeRun = {
   safe: Engine.createGrid(3, 3),
   result: { success: true, extractionId: 'task', extractionName: '任务撤离点' },
 };
-fakeRun.bag.items = [Engine.makeItem('非洲之心'), Engine.makeItem('坦克模型')];
-fakeRun.safe.items = [Engine.makeItem('金条')];
+fakeRun.bag.items = [Engine.makeItem('非洲之心'), Engine.makeItem('主战坦克模型')];
+fakeRun.safe.items = [Engine.makeItem('万足金条')];
 const fakeResult = Engine.settleRun(lucky, fakeRun);
 for (const achievement of fakeResult.unlocked) achievementsSeen.add(achievement.id);
 assert(lucky.achievements['collector'], '完美收藏家未解锁');
@@ -252,22 +342,40 @@ hurtRun.armor = 5;
 Engine.hurt(hurtRun, 20, 10, 'test');
 assert(hurtRun.health === 85 && hurtRun.armor === 0, `伤害结算 ${hurtRun.health}/${hurtRun.armor}`);
 
-// 获胜伤害上限必须小于当前血+甲
-const capRun = Engine.createRun('standard');
-capRun.health = 10;
-capRun.armor = 0;
-const [capFlesh, capArmor] = Engine.rollCappedDamage(capRun, [[50, 50], [50, 50]]);
-assert(capFlesh + capArmor < 10, `获胜伤害上限 ${capFlesh}+${capArmor}`);
+// 战斗伤害不再按当前血甲缩放：50+50 应完整结算为 100
+const damageRun = Engine.createRun('standard');
+const [combatFlesh, combatArmor] = withRandom(0.999, () =>
+  Engine.rollCombatDamage(damageRun, [[50, 50], [50, 50]])
+);
+assert(combatFlesh === 50 && combatArmor === 50, `战斗伤害 ${combatFlesh}+${combatArmor}`);
+assert(combatFlesh + combatArmor === 100, `战斗伤害总和 ${combatFlesh + combatArmor}`);
+
+// 首判获胜，但伤害 >= 10 血 0 甲时确定性反转为失败
+const overturnedRun = Engine.createRun('standard');
+overturnedRun.health = 10;
+overturnedRun.armor = 0;
+const overturnedFight = withRandomQueue([0, 0.99, 0.99], () =>
+  Engine.fightRoll(overturnedRun, 'clash', 'equal')
+);
+assert(
+  overturnedFight.outcome === 'lose' && overturnedFight.overturned === true,
+  `获胜后伤害反转为失败 ${overturnedFight.outcome}/${overturnedFight.overturned}`
+);
+assert(overturnedRun.over === true, '伤害反转后对局应结束');
+assert(
+  overturnedFight.flesh + overturnedFight.armorDamage === 100,
+  `反转伤害 ${overturnedFight.flesh}+${overturnedFight.armorDamage}`
+);
 
 // 保险箱 3x3 边界
 const safeGrid = Engine.createGrid(3, 3);
 assert(!Engine.addItemToGrid(safeGrid, '滑膛枪展品').ok, '1x4 不能放入保险箱');
 assert(!Engine.addItemToGrid(safeGrid, '动力电池组').ok, '3x4 不能放入保险箱');
-assert(Engine.addItemToGrid(safeGrid, '坦克模型').ok, '3x3 可以放入保险箱');
+assert(Engine.addItemToGrid(safeGrid, '主战坦克模型').ok, '3x3 可以放入保险箱');
 
 // 搜刮点里已开容器还有物资时，仍然可以再次搜刮
 assert(
-  Engine.hasLoot({ outdoor: null, containers: [{ opened: true, items: [{ name: '金条' }] }] }),
+  Engine.hasLoot({ outdoor: null, containers: [{ opened: true, items: [{ name: '万足金条' }] }] }),
   '已开容器残留物资应可继续拾取'
 );
 assert(!Engine.hasLoot({ outdoor: null, containers: [] }), '空点位不应可搜刮');
@@ -290,7 +398,12 @@ assert(
   exList.find((point) => point.id === 'drop').allowed === (exRun.landingZone === 'east'),
   '丢包撤离点按落地分区互斥'
 );
-exRun.bag.items = [{ name: '金条' }, { name: '金条' }, { name: '金条' }, { name: '金条' }];
+exRun.bag.items = [
+  { name: '万足金条' },
+  { name: '万足金条' },
+  { name: '万足金条' },
+  { name: '万足金条' },
+];
 if (exRun.landingZone === 'west') {
   assert(!Engine.extractionList(exRun).find((point) => point.id === 'dam-top').allowed, '背包超过3件坝顶不可用');
 }
@@ -329,10 +442,19 @@ const failRun = {
   result: { success: false, reason: '交火落败', source: 'combat' },
 };
 failRun.bag.items = [Engine.makeItem('非洲之心')];
-failRun.safe.items = [Engine.makeItem('坦克模型')];
-Engine.settleRun(failProfile, failRun);
+failRun.safe.items = [Engine.makeItem('主战坦克模型')];
+const failResult = Engine.settleRun(failProfile, failRun);
 assert(failProfile.stash.bag.length === 0, '失败时背包物资丢失');
 assert(failProfile.stash.safe.length === 1, '失败时保险箱物资带出');
+assert(failResult.lostBagCount === 1, `失败丢失背包件数 ${failResult.lostBagCount}`);
+assert(
+  failResult.lostBagValue === DATA.ITEM_BY_NAME['非洲之心'].value,
+  `失败丢失背包价值 ${failResult.lostBagValue}`
+);
+assert(
+  sameArray(failResult.carriedSources, ['safe']),
+  `失败带出来源 ${failResult.carriedSources.join(', ')}`
+);
 assert(failProfile.stats.redsBroughtOut === 1, '失败带出的大红也计数');
 assert(failProfile.stats.extractions === 0, '失败不计入撤离数');
 
@@ -359,9 +481,9 @@ for (let i = 0; i < 25; i += 1) {
 const invRun = Engine.createRun('standard');
 invRun.bag.items = [];
 invRun.safe.items = [];
-const tank = Engine.makeItem('坦克模型');
+const tank = Engine.makeItem('主战坦克模型');
 assert(Engine.placeItemAuto(invRun.bag, tank), '3x3 放入背包');
-assert(Engine.placeItemAuto(invRun.safe, Engine.makeItem('金条')), '金条放入保险箱');
+assert(Engine.placeItemAuto(invRun.safe, Engine.makeItem('万足金条')), '万足金条放入保险箱');
 assert(Engine.placeItemAuto(invRun.safe, Engine.makeItem('纯金打火机')), '打火机放入保险箱');
 const swapResult = Engine.moveInventoryItem(invRun, 'bag', 'safe', tank.uid);
 assert(swapResult.ok, `3x3 与保险箱整格互换: ${swapResult.message}`);
@@ -381,7 +503,7 @@ assert(rejectRun.bag.items.length === 1 && rejectRun.safe.items.length === 0, '�
 // 同位互换
 const swapRun = Engine.createRun('standard');
 swapRun.bag.items = [];
-const first = Engine.makeItem('金条');
+const first = Engine.makeItem('万足金条');
 const second = Engine.makeItem('纯金打火机');
 first.x = 0; first.y = 0;
 second.x = 1; second.y = 0;
@@ -392,7 +514,7 @@ assert(sameGrid.ok && first.x === 1 && second.x === 0, '同容器互换位置');
 // 待整理区 -> 背包
 const stagingRun = Engine.createRun('standard');
 stagingRun.bag.items = [];
-stagingRun.staging = [Engine.makeItem('金条')];
+stagingRun.staging = [Engine.makeItem('万足金条')];
 const stagingMove = Engine.moveInventoryItem(stagingRun, 'staging', 'bag', stagingRun.staging[0].uid, 0, 0);
 assert(stagingMove.ok && stagingRun.bag.items.length === 1 && stagingRun.staging.length === 0, '待整理区放入背包');
 
@@ -400,34 +522,34 @@ assert(stagingMove.ok && stagingRun.bag.items.length === 1 && stagingRun.staging
 const toStagingRun = Engine.createRun('standard');
 toStagingRun.bag.items = [];
 toStagingRun.staging = [];
-const toStagingItem = Engine.makeItem('金条');
+const toStagingItem = Engine.makeItem('万足金条');
 Engine.placeItemAuto(toStagingRun.bag, toStagingItem);
 const toStaging = Engine.moveInventoryItem(toStagingRun, 'bag', 'staging', toStagingItem.uid);
 assert(toStaging.ok && toStagingRun.bag.items.length === 0 && toStagingRun.staging.length === 1, '背包物资移入待整理区');
 const backFromStaging = Engine.moveInventoryItem(toStagingRun, 'staging', 'bag', toStagingItem.uid);
 assert(backFromStaging.ok && toStagingRun.bag.items.length === 1 && toStagingRun.staging.length === 0, '待整理区物资拖回背包');
 
-// 旋转：2x1 挂耳咖啡应能放进 1x2 空隙
+// 旋转：1x2 挂耳咖啡应能旋转放入 2x1 空隙
 const rotateSafeRun = Engine.createRun('standard');
 rotateSafeRun.bag.items = [];
 rotateSafeRun.safe.items = [];
 for (let y = 0; y < 3; y += 1) {
   for (let x = 0; x < 3; x += 1) {
-    if (x === 0 && (y === 0 || y === 1)) continue;
-    const blocker = Engine.makeItem('勋章');
+    if (y === 0 && (x === 0 || x === 1)) continue;
+    const blocker = Engine.makeItem('功绩勋章');
     blocker.x = x;
     blocker.y = y;
     rotateSafeRun.safe.items.push(blocker);
   }
 }
 const coffee = Engine.makeItem('盒装挂耳咖啡');
-assert(coffee.w === 2 && coffee.h === 1, '挂耳咖啡原始为 2x1');
+assert(coffee.w === 1 && coffee.h === 2, '挂耳咖啡原始为 1x2');
 Engine.placeItemAuto(rotateSafeRun.bag, coffee);
 const rotatePlace = Engine.moveInventoryItem(rotateSafeRun, 'bag', 'safe', coffee.uid);
-assert(rotatePlace.ok, `2x1 应能旋转放入 1x2 空隙: ${rotatePlace.message}`);
-assert(coffee.w === 1 && coffee.h === 2, '放入后自动旋转为 1x2');
+assert(rotatePlace.ok, `1x2 应能旋转放入 2x1 空隙: ${rotatePlace.message}`);
+assert(coffee.w === 2 && coffee.h === 1, '放入后自动旋转为 2x1');
 
-// 满保险箱：2x1 不能旋转成 1x2
+// 满保险箱：1x2 不能旋转成 2x1
 const fullSafeRun = Engine.createRun('standard');
 fullSafeRun.bag.items = [];
 fullSafeRun.safe.items = [];
@@ -437,16 +559,16 @@ fullCoffee.y = 0;
 fullSafeRun.safe.items.push(fullCoffee);
 for (let y = 0; y < 3; y += 1) {
   for (let x = 0; x < 3; x += 1) {
-    if ((x === 0 || x === 1) && y === 0) continue;
-    const blocker = Engine.makeItem('勋章');
+    if (x === 0 && (y === 0 || y === 1)) continue;
+    const blocker = Engine.makeItem('功绩勋章');
     blocker.x = x;
     blocker.y = y;
     fullSafeRun.safe.items.push(blocker);
   }
 }
 const fullRotate = Engine.rotateItem(fullSafeRun, 'safe', fullCoffee.uid);
-assert(!fullRotate.ok, '满保险箱里 2x1 不能旋转');
-assert(fullCoffee.w === 2 && fullCoffee.h === 1, '旋转失败后尺寸回滚');
+assert(!fullRotate.ok, '满保险箱里 1x2 不能旋转');
+assert(fullCoffee.w === 1 && fullCoffee.h === 2, '旋转失败后尺寸回滚');
 
 // 有空位时允许旋转
 const spaceSafeRun = Engine.createRun('standard');
@@ -457,19 +579,19 @@ spaceCoffee.x = 0;
 spaceCoffee.y = 0;
 spaceSafeRun.safe.items.push(spaceCoffee);
 for (const [x, y] of [[2, 0], [1, 1], [2, 1], [1, 2], [2, 2]]) {
-  const blocker = Engine.makeItem('勋章');
+  const blocker = Engine.makeItem('功绩勋章');
   blocker.x = x;
   blocker.y = y;
   spaceSafeRun.safe.items.push(blocker);
 }
 const spaceRotate = Engine.rotateItem(spaceSafeRun, 'safe', spaceCoffee.uid);
-assert(spaceRotate.ok && spaceCoffee.w === 1 && spaceCoffee.h === 2, '有空间时 2x1 可旋转为 1x2');
+assert(spaceRotate.ok && spaceCoffee.w === 2 && spaceCoffee.h === 1, '有空间时 1x2 可旋转为 2x1');
 
 // 待整理区物资也可以翻转
 const stagingRotateRun = Engine.createRun('standard');
 stagingRotateRun.staging = [Engine.makeItem('盒装挂耳咖啡')];
 const stagingRotate = Engine.rotateItem(stagingRotateRun, 'staging', stagingRotateRun.staging[0].uid);
-assert(stagingRotate.ok && stagingRotateRun.staging[0].w === 1 && stagingRotateRun.staging[0].h === 2, '待整理区可翻转');
+assert(stagingRotate.ok && stagingRotateRun.staging[0].w === 2 && stagingRotateRun.staging[0].h === 1, '待整理区可翻转');
 
 // 旋转后的 3x4 大红仍按原始尺寸统计
 const rotatedBig = Engine.makeItem('高速磁盘阵列');
@@ -486,7 +608,37 @@ assert(timeRun2.minutes === 0, '撤离后 0 分钟');
 timeRun2.minutes = 2;
 assert(!Engine.canSpendExtractionTime(timeRun2), '2 分钟不可撤离');
 
-// BOSS 配置与击杀
+// 掉落品质：高爆/低爆抽取都必须命中对应池，且品质为紫/金/红
+const validQualities = ['purple', 'gold', 'red'];
+function verifyLootPool(poolId, tier) {
+  const pool = DATA.POOLS[poolId];
+  assert(Boolean(pool), `${poolId} 不存在`);
+  if (!pool) return;
+  const poolNames = new Set(pool.entries.map((entry) => entry.name));
+  for (let i = 0; i < 120; i += 1) {
+    const item = Engine.rollItemFromEntries(pool.entries, tier);
+    assert(Boolean(item), `${poolId}/${tier} 掉落为空`);
+    if (!item) continue;
+    assert(poolNames.has(item.name), `${poolId}/${tier} 掉出池外物资 ${item.name}`);
+    assert(validQualities.includes(item.quality), `${poolId}/${tier} 品质异常 ${item.quality}`);
+  }
+}
+verifyLootPool('pool_big_safe', 'high');
+verifyLootPool('pool_tool_box', 'low');
+
+// 工艺藏品红件池中，stub 先命中红色品质再通过 heartChance 命中非洲之心
+const craftRedEntries = DATA.POOLS.pool_big_safe.entries.filter((entry) => entry.quality === 'red');
+assert(craftRedEntries.length > 0, '工艺藏品红件池为空');
+assert(
+  craftRedEntries.every((entry) => DATA.ITEM_BY_NAME[entry.name].category === '工艺藏品'),
+  '工艺藏品红件池混入其他类别'
+);
+const heartRoll = withRandomQueue([0.99, 0], () =>
+  Engine.rollItemFromEntries(craftRedEntries, 'high')
+);
+assert(heartRoll && heartRoll.name === '非洲之心', `非洲之心 stub 命中 ${heartRoll && heartRoll.name}`);
+
+// BOSS 配置与单局唯一生成
 assert(RULES.boss.knife.killChance === 0.3, '跑刀 BOSS 30%');
 assert(RULES.boss.standard.killChance === 0.8, '常规 BOSS 80%');
 assert(RULES.boss.assault.killChance === 1, '猛攻 BOSS 100%');
@@ -494,15 +646,17 @@ assert(RULES.extractionCamp.chance === 0.4, '堵撤离点 40%');
 assert(Engine.createRun('standard').extractClear === null, '新对局撤离点未被清障');
 const bossRun = Engine.createRun('standard');
 bossRun.position = '行政西楼';
-const bossState = Engine.ensureLocation(bossRun, '行政西楼');
-bossState.boss = true;
-const originalRandom = Math.random;
-Math.random = () => 0.1;
-const bossResult = Engine.resolveBoss(bossRun, '行政西楼');
-Math.random = originalRandom;
-assert(bossResult.killed && !bossRun.over, 'BOSS 击杀成功');
+const bossState = withRandom(0, () => Engine.ensureLocation(bossRun, '行政西楼'));
+assert(bossState.boss === true, '行政西楼应生成 BOSS');
+assert(bossRun.bossSpawned === true, 'BOSS 生成后应标记 bossSpawned');
+const bossResult = withRandom(0.1, () => Engine.resolveBoss(bossRun, '行政西楼'));
+assert(Boolean(bossResult) && bossResult.killed && !bossRun.over, 'BOSS 击杀成功');
+assert(bossRun.bossKilled === true, 'BOSS 击杀后应标记 bossKilled');
 assert(bossState.boss === false, 'BOSS 已移除');
 assert(bossState.containers.some((container) => container.name === '赛伊德物资'), 'BOSS 战利品已生成');
+const eastBossState = withRandom(0, () => Engine.ensureLocation(bossRun, '行政东楼'));
+assert(eastBossState.boss === false, '同一局行政东楼不应再次生成 BOSS');
+assert(bossRun.bossSpawned === true && bossRun.bossKilled === true, 'BOSS 单局标记异常');
 
 /* ---------- 真实成就展示 ---------- */
 console.log('本次随机覆盖到的成就:', [...achievementsSeen].join(', ') || '无');

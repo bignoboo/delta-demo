@@ -1,0 +1,1131 @@
+{
+  "generatedFrom": "更新.docx",
+  "categories": [
+    "电子物品",
+    "医疗道具",
+    "工具材料",
+    "家具物品",
+    "工艺藏品",
+    "资料情报",
+    "能源材料",
+    "房卡"
+  ],
+  "items": [
+    {
+      "name": "曼德尔超算",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2020000,
+      "image": "assets/items/item_001.png"
+    },
+    {
+      "name": "高速磁盘阵列",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 3,
+      "h": 4,
+      "value": 1630000,
+      "image": "assets/items/item_002.png"
+    },
+    {
+      "name": "刀片服务器",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 3,
+      "h": 4,
+      "value": 1440000,
+      "image": "assets/items/item_003.png"
+    },
+    {
+      "name": "笔记本电脑",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 2230000,
+      "image": "assets/items/item_004.png"
+    },
+    {
+      "name": "军用信息终端",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 900000,
+      "image": "assets/items/item_005.png"
+    },
+    {
+      "name": "军用电台",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 790000,
+      "image": "assets/items/item_006.png"
+    },
+    {
+      "name": "摄影机",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 650000,
+      "image": "assets/items/item_007.png"
+    },
+    {
+      "name": "军用无人机",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 520000,
+      "image": "assets/items/item_008.png"
+    },
+    {
+      "name": "军用控制终端",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 380000,
+      "image": "assets/items/item_009.png"
+    },
+    {
+      "name": "显卡",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 330000,
+      "image": "assets/items/item_010.png"
+    },
+    {
+      "name": "定位接收器",
+      "category": "电子物品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 180000,
+      "image": "assets/items/item_011.png"
+    },
+    {
+      "name": "大型电台",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 2,
+      "h": 3,
+      "value": 420000,
+      "image": "assets/items/item_012.png"
+    },
+    {
+      "name": "头戴脑机设备",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 200000,
+      "image": "assets/items/item_013.png"
+    },
+    {
+      "name": "军用卫星通讯仪",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 240000,
+      "image": "assets/items/item_014.png"
+    },
+    {
+      "name": "单反相机",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 140000,
+      "image": "assets/items/item_015.png"
+    },
+    {
+      "name": "军用望眼镜",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 90000,
+      "image": "assets/items/item_016.png"
+    },
+    {
+      "name": "军用弹道计算机",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 90000,
+      "image": "assets/items/item_017.png"
+    },
+    {
+      "name": "卫星电话",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 80000,
+      "image": "assets/items/item_018.png"
+    },
+    {
+      "name": "高速固态硬盘",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_019.png"
+    },
+    {
+      "name": "数码相机",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_020.png"
+    },
+    {
+      "name": "可编程处理器",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_021.png"
+    },
+    {
+      "name": "CPU",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_022.png"
+    },
+    {
+      "name": "手机",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_023.png"
+    },
+    {
+      "name": "军用网络模块",
+      "category": "电子物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_024.png"
+    },
+    {
+      "name": "电脑主板",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 2,
+      "h": 2,
+      "value": 40000,
+      "image": "assets/items/item_025.png"
+    },
+    {
+      "name": "军用热像仪",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 2,
+      "h": 3,
+      "value": 70000,
+      "image": "assets/items/item_026.png"
+    },
+    {
+      "name": "固态硬盘",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "image": "assets/items/item_027.png"
+    },
+    {
+      "name": "内存条",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_028.png"
+    },
+    {
+      "name": "间谍笔",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_029.png"
+    },
+    {
+      "name": "电子干扰器",
+      "category": "电子物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "image": "assets/items/item_030.png"
+    },
+    {
+      "name": "复苏呼吸机",
+      "category": "医疗道具",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2750000,
+      "image": "assets/items/item_031.png"
+    },
+    {
+      "name": "ECMO",
+      "category": "医疗道具",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2150000,
+      "image": "assets/items/item_032.png"
+    },
+    {
+      "name": "医疗机器人",
+      "category": "医疗道具",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1260000,
+      "image": "assets/items/item_033.png"
+    },
+    {
+      "name": "呼吸机",
+      "category": "医疗道具",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 440000,
+      "image": "assets/items/item_034.png"
+    },
+    {
+      "name": "便捷氧气筒",
+      "category": "医疗道具",
+      "quality": "gold",
+      "w": 1,
+      "h": 3,
+      "value": 150000,
+      "image": "assets/items/item_035.png"
+    },
+    {
+      "name": "检眼镜",
+      "category": "医疗道具",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 110000,
+      "image": "assets/items/item_036.png"
+    },
+    {
+      "name": "体内除颤仪",
+      "category": "医疗道具",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_037.png"
+    },
+    {
+      "name": "E型滤毒罐",
+      "category": "医疗道具",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_038.png"
+    },
+    {
+      "name": "无菌敷料包",
+      "category": "医疗道具",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 40000,
+      "image": "assets/items/item_039.png"
+    },
+    {
+      "name": "急救喷雾",
+      "category": "医疗道具",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "image": "assets/items/item_040.png"
+    },
+    {
+      "name": "强化碳纤维板",
+      "category": "工具材料",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2040000,
+      "image": "assets/items/item_041.png"
+    },
+    {
+      "name": "军用炮弹",
+      "category": "工具材料",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1450000,
+      "image": "assets/items/item_042.png"
+    },
+    {
+      "name": "飞秒激光器",
+      "category": "工具材料",
+      "quality": "red",
+      "w": 1,
+      "h": 3,
+      "value": 540000,
+      "image": "assets/items/item_043.png"
+    },
+    {
+      "name": "超声波切割刀",
+      "category": "工具材料",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 200000,
+      "image": "assets/items/item_044.png"
+    },
+    {
+      "name": "军用炸药",
+      "category": "工具材料",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 130000,
+      "image": "assets/items/item_045.png"
+    },
+    {
+      "name": "紫外线灯",
+      "category": "工具材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 90000,
+      "image": "assets/items/item_046.png"
+    },
+    {
+      "name": "液压破门器",
+      "category": "工具材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 80000,
+      "image": "assets/items/item_047.png"
+    },
+    {
+      "name": "陆军万用表",
+      "category": "工具材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_048.png"
+    },
+    {
+      "name": "移动电缆",
+      "category": "工具材料",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 300000,
+      "image": "assets/items/item_049.png"
+    },
+    {
+      "name": "自旋型手锯",
+      "category": "工具材料",
+      "quality": "purple",
+      "w": 2,
+      "h": 2,
+      "value": 40000,
+      "image": "assets/items/item_050.png"
+    },
+    {
+      "name": "高出力粉碎钳",
+      "category": "工具材料",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 40000,
+      "image": "assets/items/item_051.png"
+    },
+    {
+      "name": "特种钢",
+      "category": "工具材料",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 40000,
+      "image": "assets/items/item_052.png"
+    },
+    {
+      "name": "扫拖一体机器人",
+      "category": "家具物品",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 1920000,
+      "image": "assets/items/item_053.png"
+    },
+    {
+      "name": "强力吸尘器",
+      "category": "家具物品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1450000,
+      "image": "assets/items/item_054.png"
+    },
+    {
+      "name": "奥莉维亚香槟",
+      "category": "家具物品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 340000,
+      "image": "assets/items/item_055.png"
+    },
+    {
+      "name": "钻石鱼子酱",
+      "category": "家具物品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 170000,
+      "image": "assets/items/item_056.png"
+    },
+    {
+      "name": "盒装挂耳咖啡",
+      "category": "家具物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 340000,
+      "image": "assets/items/item_057.png"
+    },
+    {
+      "name": "飞行员眼镜",
+      "category": "家具物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 80000,
+      "image": "assets/items/item_058.png"
+    },
+    {
+      "name": "蓝宝石龙舌兰",
+      "category": "家具物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 80000,
+      "image": "assets/items/item_059.png"
+    },
+    {
+      "name": "咖啡",
+      "category": "家具物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_060.png"
+    },
+    {
+      "name": "纯金打火机",
+      "category": "家具物品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 60000,
+      "image": "assets/items/item_061.png"
+    },
+    {
+      "name": "姜饼人",
+      "category": "家具物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 30000,
+      "image": "assets/items/item_062.png"
+    },
+    {
+      "name": "鳄鱼蛋",
+      "category": "家具物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_063.png"
+    },
+    {
+      "name": "鼻通",
+      "category": "家具物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_064.png"
+    },
+    {
+      "name": "爽身粉",
+      "category": "家具物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 20000,
+      "image": "assets/items/item_065.png"
+    },
+    {
+      "name": "柠檬茶",
+      "category": "家具物品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "image": "assets/items/item_066.png"
+    },
+    {
+      "name": "非洲之心",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 13140000,
+      "image": "assets/items/item_067.png"
+    },
+    {
+      "name": "主战坦克模型",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2140000,
+      "image": "assets/items/item_068.png"
+    },
+    {
+      "name": "印象派名画",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2100000,
+      "image": "assets/items/item_069.png"
+    },
+    {
+      "name": "名窑瓷器",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 4,
+      "value": 1490000,
+      "image": "assets/items/item_070.png"
+    },
+    {
+      "name": "步战车模型",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1310000,
+      "image": "assets/items/item_071.png"
+    },
+    {
+      "name": "雷斯留声机",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1280000,
+      "image": "assets/items/item_072.png"
+    },
+    {
+      "name": "半身像",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1390000,
+      "image": "assets/items/item_073.png"
+    },
+    {
+      "name": "滑膛枪展品",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 4,
+      "value": 710000,
+      "image": "assets/items/item_074.png"
+    },
+    {
+      "name": "黄金鳄鱼头雕像",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 530000,
+      "image": "assets/items/item_075.png"
+    },
+    {
+      "name": "黄金瞪羚",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 420000,
+      "image": "assets/items/item_076.png"
+    },
+    {
+      "name": "化石",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 350000,
+      "image": "assets/items/item_077.png"
+    },
+    {
+      "name": "万足金条",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 350000,
+      "image": "assets/items/item_078.png"
+    },
+    {
+      "name": "赛伊德怀表",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 210000,
+      "image": "assets/items/item_079.png"
+    },
+    {
+      "name": "名贵机械表",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 210000,
+      "image": "assets/items/item_080.png"
+    },
+    {
+      "name": "鎏金卡牌",
+      "category": "工艺藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 190000,
+      "image": "assets/items/item_081.png"
+    },
+    {
+      "name": "本地特色首饰",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 2,
+      "h": 3,
+      "value": 390000,
+      "image": "assets/items/item_082.png"
+    },
+    {
+      "name": "荷美尔陶俑",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 90000,
+      "image": "assets/items/item_083.png"
+    },
+    {
+      "name": "座钟",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 190000,
+      "image": "assets/items/item_084.png"
+    },
+    {
+      "name": "珠宝头冠",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 3,
+      "value": 140000,
+      "image": "assets/items/item_085.png"
+    },
+    {
+      "name": "金枝桂冠",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 80000,
+      "image": "assets/items/item_086.png"
+    },
+    {
+      "name": "功绩勋章",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 80000,
+      "image": "assets/items/item_087.png"
+    },
+    {
+      "name": "阿萨拉特色酒杯",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_088.png"
+    },
+    {
+      "name": "金笔",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_089.png"
+    },
+    {
+      "name": "发条八音盒",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_090.png"
+    },
+    {
+      "name": "海盗金币",
+      "category": "工艺藏品",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 60000,
+      "image": "assets/items/item_091.png"
+    },
+    {
+      "name": "马赛克灯台",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 2,
+      "h": 3,
+      "value": 120000,
+      "image": "assets/items/item_092.png"
+    },
+    {
+      "name": "仪典匕首",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 2,
+      "h": 3,
+      "value": 120000,
+      "image": "assets/items/item_093.png"
+    },
+    {
+      "name": "阿萨拉风情水壶",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 30000,
+      "image": "assets/items/item_094.png"
+    },
+    {
+      "name": "牛角",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 20000,
+      "image": "assets/items/item_095.png"
+    },
+    {
+      "name": "海盗弯刀",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "image": "assets/items/item_096.png"
+    },
+    {
+      "name": "图腾箭矢",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "image": "assets/items/item_097.png"
+    },
+    {
+      "name": "后妃耳环",
+      "category": "工艺藏品",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 110000,
+      "image": "assets/items/item_098.png"
+    },
+    {
+      "name": "绝密服务器",
+      "category": "资料情报",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2080000,
+      "image": "assets/items/item_099.png"
+    },
+    {
+      "name": "云存储阵列",
+      "category": "资料情报",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1380000,
+      "image": "assets/items/item_100.png"
+    },
+    {
+      "name": "已封存音源",
+      "category": "资料情报",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_101.png"
+    },
+    {
+      "name": "量子存储",
+      "category": "资料情报",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 270000,
+      "image": "assets/items/item_102.png"
+    },
+    {
+      "name": "实验数据",
+      "category": "资料情报",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 220000,
+      "image": "assets/items/item_103.png"
+    },
+    {
+      "name": "阵列服务器",
+      "category": "资料情报",
+      "quality": "gold",
+      "w": 3,
+      "h": 4,
+      "value": 550000,
+      "image": "assets/items/item_104.png"
+    },
+    {
+      "name": "航天测试数据",
+      "category": "资料情报",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_105.png"
+    },
+    {
+      "name": "设计图纸",
+      "category": "资料情报",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_106.png"
+    },
+    {
+      "name": "藏秘筒",
+      "category": "资料情报",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 70000,
+      "image": "assets/items/item_107.png"
+    },
+    {
+      "name": "军事情报",
+      "category": "资料情报",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "image": "assets/items/item_108.png"
+    },
+    {
+      "name": "加密手记",
+      "category": "资料情报",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_109.png"
+    },
+    {
+      "name": "试制聚变供能单元",
+      "category": "能源材料",
+      "quality": "red",
+      "w": 3,
+      "h": 3,
+      "value": 2420000,
+      "image": "assets/items/item_110.png"
+    },
+    {
+      "name": "动力电池组",
+      "category": "能源材料",
+      "quality": "red",
+      "w": 3,
+      "h": 4,
+      "value": 1570000,
+      "image": "assets/items/item_111.png"
+    },
+    {
+      "name": "装甲车电池",
+      "category": "能源材料",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 1490000,
+      "image": "assets/items/item_112.png"
+    },
+    {
+      "name": "高能瓦斯罐",
+      "category": "能源材料",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 550000,
+      "image": "assets/items/item_113.png"
+    },
+    {
+      "name": "燃料电池",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 2,
+      "h": 3,
+      "value": 370000,
+      "image": "assets/items/item_114.png"
+    },
+    {
+      "name": "电子氟化液",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 2,
+      "h": 2,
+      "value": 210000,
+      "image": "assets/items/item_115.png"
+    },
+    {
+      "name": "高性能燃油",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 3,
+      "value": 140000,
+      "image": "assets/items/item_116.png"
+    },
+    {
+      "name": "微型燃料棒",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 100000,
+      "image": "assets/items/item_117.png"
+    },
+    {
+      "name": "航天冷却剂",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 360000,
+      "image": "assets/items/item_118.png"
+    },
+    {
+      "name": "固体燃料",
+      "category": "能源材料",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 40000,
+      "image": "assets/items/item_119.png"
+    },
+    {
+      "name": "电动车电池",
+      "category": "能源材料",
+      "quality": "purple",
+      "w": 2,
+      "h": 3,
+      "value": 70000,
+      "image": "assets/items/item_120.png"
+    },
+    {
+      "name": "信号棒",
+      "category": "能源材料",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 20000,
+      "image": "assets/items/item_121.png"
+    },
+    {
+      "name": "红房卡",
+      "category": "房卡",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 2000000,
+      "image": "assets/items/item_122.png"
+    },
+    {
+      "name": "金房卡",
+      "category": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 500000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "紫房卡",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 300000,
+      "image": "assets/items/item_124.png"
+    }
+  ]
+}

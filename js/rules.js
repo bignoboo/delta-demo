@@ -5,7 +5,7 @@
 'use strict';
 
 const DS_RULES = {
-  version: 3,
+  version: 4,
 
   economy: {
     // 需求未指定初始资金；100w 是破产补偿线，作为起始值比较自洽。
@@ -241,14 +241,14 @@ const DS_RULES = {
   },
 
   loot: {
-    // 高爆 / 低爆容器的红色概率
-    redChance: { high: 0.3, low: 0.1 },
-    // 红色内部：非洲之心 / 3x3·3x4 大件 / 普通红
-    redGroups: [
-      { type: 'heart', weight: 0.1 },
-      { type: 'big', weight: 0.3 },
-      { type: 'normal', weight: 0.6 },
-    ],
+    // 每次抽取先判定品质。高爆：紫30% / 金50% / 红20%。
+    // 低爆：紫40% / 金50% / 红10%。
+    qualityWeights: {
+      high: { purple: 0.3, gold: 0.5, red: 0.2 },
+      low: { purple: 0.4, gold: 0.5, red: 0.1 },
+    },
+    // 在「红色品质 + 工艺藏品」已成立的前提下，10% 替换为非洲之心。
+    heartChance: 0.1,
     // 敌方战利品
     enemy: {
       knife: { count: [1, 2], redChance: 0.1, banBig: true },
@@ -258,23 +258,12 @@ const DS_RULES = {
     // 跑刀/常规战利品禁止产出的红色大件 + 非洲之心
     banBigRed: [
       '非洲之心',
-      '坦克模型',
+      '主战坦克模型',
       '曼德尔超算',
-      '便携军用雷达',
       '复苏呼吸机',
       'ECMO',
       '动力电池组',
-      '碳纤维板',
-      '高速磁盘阵列',
-    ],
-    bigRed: [
-      '坦克模型',
-      '曼德尔超算',
-      '便携军用雷达',
-      '复苏呼吸机',
-      'ECMO',
-      '动力电池组',
-      '碳纤维板',
+      '强化碳纤维板',
       '高速磁盘阵列',
     ],
     // 猛攻战利品只禁非洲之心

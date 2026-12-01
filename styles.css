@@ -3854,3 +3854,346 @@ ul {
     scroll-behavior: auto !important;
   }
 }
+
+
+/* =========================================================
+   v4 物资图片 / 品质样式覆盖区
+   ========================================================= */
+
+:root {
+  --quality-red: #ff5b48;
+  --quality-gold: #ffb547;
+  --quality-purple: #a879ff;
+}
+
+/* ---- 品质色 ---- */
+
+.q-dot.q-purple {
+  background: var(--quality-purple);
+  box-shadow: 0 0 8px rgba(168, 121, 255, 0.5);
+}
+
+.loot-item.q-purple,
+.staging-item.q-purple {
+  border-left-color: var(--quality-purple);
+}
+
+.inv-item.q-purple {
+  border-color: rgba(168, 121, 255, 0.78);
+  background: linear-gradient(150deg, rgba(168, 121, 255, 0.24), rgba(17, 11, 28, 0.97) 70%);
+  box-shadow: inset 0 0 0 1px rgba(168, 121, 255, 0.18);
+}
+
+.search-item.is-revealed.q-purple {
+  border-color: var(--quality-purple);
+  background: linear-gradient(150deg, rgba(168, 121, 255, 0.36), rgba(17, 11, 28, 0.98) 76%);
+  box-shadow: inset 0 0 0 1px rgba(168, 121, 255, 0.2), 0 0 16px rgba(168, 121, 255, 0.14);
+}
+
+/* ---- 通用物资缩略图 ---- */
+
+.item-thumb {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--line-strong);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(5, 10, 7, 0.96) 72%);
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.item-thumb__image {
+  display: block;
+  width: 95%;
+  height: 95%;
+  max-width: 95%;
+  max-height: 95%;
+  object-fit: contain;
+}
+
+.item-art--fallback {
+  display: grid;
+  place-items: center;
+  width: 95%;
+  height: 95%;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 16px;
+  line-height: 1;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.item-art--fallback b {
+  font-weight: 700;
+}
+
+.item-thumb.q-red {
+  border-color: rgba(255, 91, 72, 0.82);
+  background: linear-gradient(145deg, rgba(255, 91, 72, 0.24), rgba(14, 18, 14, 0.97) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 91, 72, 0.16);
+}
+
+.item-thumb.q-gold {
+  border-color: rgba(255, 181, 71, 0.76);
+  background: linear-gradient(145deg, rgba(255, 181, 71, 0.22), rgba(18, 15, 9, 0.97) 72%);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.14);
+}
+
+.item-thumb.q-purple {
+  border-color: rgba(168, 121, 255, 0.86);
+  background: linear-gradient(145deg, rgba(168, 121, 255, 0.26), rgba(14, 11, 22, 0.97) 72%);
+  box-shadow: inset 0 0 0 1px rgba(168, 121, 255, 0.18), 0 0 10px rgba(168, 121, 255, 0.12);
+}
+
+/* ---- 列表 / 结算中的缩略图列 ---- */
+
+.stash-row {
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.stash-row__name {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.collection-item {
+  grid-template-columns: 38px minmax(0, 1fr) auto;
+  align-items: center;
+}
+
+.result-item {
+  grid-template-columns: 38px minmax(0, 1fr) auto auto;
+  align-items: center;
+}
+
+.result-item > span {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stash-row > .item-thumb,
+.collection-item > .item-thumb,
+.result-item > .item-thumb {
+  align-self: center;
+  justify-self: center;
+}
+
+/* ---- 背包 / 保险箱格子 ---- */
+
+.inv-item {
+  position: relative;
+  display: block;
+  padding: 2px;
+  overflow: hidden;
+}
+
+.inv-item.q-red {
+  border-color: rgba(255, 91, 72, 0.78);
+  background: linear-gradient(150deg, rgba(255, 91, 72, 0.24), rgba(22, 10, 8, 0.97) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 91, 72, 0.16);
+}
+
+.inv-item.q-gold {
+  border-color: rgba(255, 181, 71, 0.7);
+  background: linear-gradient(150deg, rgba(255, 181, 71, 0.2), rgba(20, 14, 8, 0.97) 70%);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.14);
+}
+
+.inv-item__image {
+  position: absolute;
+  inset: 2.5%;
+  width: 95%;
+  height: 95%;
+  object-fit: contain;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.inv-item__name {
+  position: absolute;
+  z-index: 2;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  padding: 1px 2px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.82));
+  color: #fff;
+  font-size: clamp(7px, 0.85vw, 10px);
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+  pointer-events: none;
+}
+
+/* ---- 搜刮动画 ---- */
+
+.search-item.is-unrevealed {
+  border-color: rgba(160, 170, 165, 0.24);
+  background: linear-gradient(150deg, rgba(98, 108, 102, 0.16), rgba(12, 17, 14, 0.97) 72%);
+  color: rgba(255, 255, 255, 0.5);
+  box-shadow: none;
+  filter: grayscale(1);
+}
+
+.search-item.is-unrevealed:hover {
+  border-color: rgba(160, 170, 165, 0.38);
+  background: linear-gradient(150deg, rgba(110, 120, 114, 0.2), rgba(12, 17, 14, 0.97) 72%);
+  transform: none;
+}
+
+.search-item.is-unrevealed img,
+.search-item.is-unrevealed .search-item__image {
+  display: none !important;
+}
+
+.search-item.is-unrevealed > small {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+.search-item.is-revealed {
+  display: block;
+  padding: 2px;
+  overflow: hidden;
+  text-align: center;
+}
+
+.search-item.is-revealed.q-red {
+  border-color: var(--quality-red);
+  background: linear-gradient(150deg, rgba(255, 91, 72, 0.38), rgba(22, 10, 8, 0.98) 76%);
+  box-shadow: inset 0 0 0 1px rgba(255, 91, 72, 0.16);
+}
+
+.search-item.is-revealed.q-gold {
+  border-color: var(--quality-gold);
+  background: linear-gradient(150deg, rgba(255, 181, 71, 0.34), rgba(20, 14, 8, 0.98) 76%);
+  box-shadow: inset 0 0 0 1px rgba(255, 181, 71, 0.14);
+}
+
+.search-item__image {
+  position: absolute;
+  inset: 2.5%;
+  width: 95%;
+  height: 95%;
+  object-fit: contain;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.search-item.is-revealed .search-item__image.item-art--fallback {
+  display: grid;
+  place-items: center;
+}
+
+.search-item__name {
+  position: absolute;
+  left: 2px;
+  right: 2px;
+  bottom: 2px;
+  z-index: 2;
+  padding: 5px 3px 2px;
+  background: linear-gradient(180deg, transparent, rgba(0, 0, 0, 0.82));
+  color: #fff;
+  font-size: clamp(7px, 1vw, 11px);
+  font-weight: 600;
+  line-height: 1.15;
+  text-align: center;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.search-item.is-revealed > small {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  z-index: 2;
+  padding: 0 3px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(0, 0, 0, 0.72);
+  color: rgba(255, 255, 255, 0.88);
+  font-size: clamp(6px, 0.7vw, 9px);
+  line-height: 1.4;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+/* ---- 搜刮列表 / 待整理区 / 行内缩略图 ---- */
+
+.loot-item__copy,
+.staging-item__copy {
+  align-items: center;
+}
+
+.loot-item__copy > .item-thumb,
+.staging-item__copy > .item-thumb,
+.loot-box > .item-thumb {
+  flex: none;
+  align-self: center;
+}
+
+.loot-item__copy > div,
+.staging-item__copy > div {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.loot-item__copy strong,
+.staging-item__copy strong {
+  display: block;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ---- 响应式 ---- */
+
+@media (max-width: 640px) {
+  .item-thumb {
+    width: 32px;
+    height: 32px;
+  }
+
+  .item-art--fallback {
+    font-size: 14px;
+  }
+
+  .stash-row {
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    gap: 6px;
+  }
+
+  .collection-item {
+    grid-template-columns: 32px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  .result-item {
+    grid-template-columns: 32px minmax(0, 1fr) auto auto;
+    gap: 6px;
+  }
+
+  .search-item__name {
+    padding: 4px 2px 1px;
+    font-size: clamp(6px, 1.8vw, 9px);
+  }
+
+  .search-item.is-revealed > small {
+    padding: 0 2px;
+    font-size: clamp(6px, 1.4vw, 8px);
+  }
+}

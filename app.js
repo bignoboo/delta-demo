@@ -92,11 +92,33 @@ function brandMark() {
   </svg></span>`;
 }
 
-function itemRow(name) {
-  const item = ITEM_DEFS[name];
+function itemDefOf(value) {
+  if (!value) return null;
+  if (typeof value === 'string') return ITEM_DEFS[value] || null;
+  return ITEM_DEFS[value.name] || value;
+}
+
+function itemArt(value, className) {
+  const item = itemDefOf(value);
   if (!item) return '';
-  return `<div class="stash-row">
-    <i class="q-dot q-${item.quality}"></i>
+  const label = esc(item.name || '物资');
+  if (item.image) {
+    return `<img class="${className}" src="${esc(item.image)}" alt="${label}" loading="lazy" draggable="false">`;
+  }
+  return `<span class="${className} item-art--fallback" aria-hidden="true"><b>${esc((item.name || '?').slice(0, 1))}</b></span>`;
+}
+
+function itemThumb(value) {
+  const item = itemDefOf(value);
+  if (!item) return '';
+  return `<span class="item-thumb q-${item.quality || 'purple'}" title="${esc(item.name || '')}">${itemArt(item, 'item-thumb__image')}</span>`;
+}
+
+function itemRow(name) {
+  const item = itemDefOf(name);
+  if (!item) return '';
+  return `<div class="stash-row q-${item.quality || 'purple'}">
+    ${itemThumb(item)}
     <span class="stash-row__name">${esc(item.name)}</span>
     <small>${item.w}×${item.h}</small>
     <strong>${money(item.value)}</strong>
@@ -570,7 +592,9 @@ function resultScreen() {
     <div class="result-card">
       <span class="eyebrow">EXTRACTION REPORT / 对局结算</span>
       <h1>${result.success ? '撤离成功' : '撤离失败'}</h1>
-      <p class="result-sub">${result.success ? `从 ${result.extractionName} 撤离` : result.reason}</p>
+      <p class="result-sub">${result.success
+        ? `从 ${result.extractionName} 撤离`
+        : `${result.reason} · 仅保险箱物资带出，背包遗失 ${Number(result.lostBagCount) || 0} 件 / ${money(result.lostBagValue || 0)}`}</p>
 
       <div class="result-stats">
         <div><span>带出物资总价值</span><strong>${money(result.totalValue)}</strong></div>
@@ -582,7 +606,7 @@ function resultScreen() {
       <div class="result-items">
         <div class="result-items__head"><span>带出物资</span><small>${result.success ? '背包 + 保险箱已带回特勤处' : '仅保险箱物资带出，背包遗失'}</small></div>
         ${groups.length ? groups.map((group) => `<div class="result-item q-${group.def.quality}">
-          <i class="q-dot q-${group.def.quality}"></i>
+          ${itemThumb(group.def)}
           <span>${group.name}</span>
           <small>${group.def.w}×${group.def.h}</small>
           <strong>${group.count > 1 ? `×${group.count}` : ''} ${money(group.def.value * group.count)}</strong>
@@ -644,7 +668,7 @@ function collectionScreen() {
             ${RED_LIST.map((item) => {
               const owned = profile.collection.includes(item.name);
               return `<div class="collection-item ${owned ? 'is-owned' : ''}">
-                <i class="q-dot q-red"></i>
+                ${itemThumb(item)}
                 <div><strong>${item.name}</strong><small>${item.w}×${item.h} · ${money(item.value)}</small></div>
                 <span>${owned ? '已收藏' : '未获得'}</span>
               </div>`;
@@ -935,9 +959,12 @@ function searchOverlayHtml() {
   const complete = items.length > 0 && revealedCount === items.length;
   const itemHtml = items.map((item, index) => {
     const revealed = Boolean(overlay.revealed[index]);
-    return `<button class="search-item q-${item.quality} ${revealed ? 'is-revealed' : ''}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" data-action="search-reveal" data-index="${index}">
+    const itemClass = revealed
+      ? `search-item q-${item.quality || 'purple'} is-revealed`
+      : 'search-item is-unrevealed';
+    return `<button class="${itemClass}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" data-action="search-reveal" data-index="${index}">
       ${revealed
-        ? `<span class="search-item__name">${esc(item.name)}</span><small>${item.w}×${item.h}</small>`
+        ? `${itemArt(item, 'search-item__image')}<span class="search-item__name">${esc(item.name)}</span><small>${item.w}×${item.h}</small>`
         : `<span class="search-item__unknown">?</span><small>${item.w}×${item.h}</small>`}
     </button>`;
   }).join('');
@@ -1013,7 +1040,7 @@ function lootOverlayHtml() {
 
   const itemHtml = items.map(({ item, key, source }) => `<div class="loot-item q-${item.quality}">
     <div class="loot-item__copy">
-      <i class="q-dot q-${item.quality}"></i>
+      ${itemThumb(item)}
       <div><strong>${esc(item.name)}</strong><small>${item.w}×${item.h} · ${money(item.value)} · ${esc(source)}</small></div>
     </div>
     <div class="loot-item__actions">
@@ -1039,7 +1066,7 @@ function lootOverlayHtml() {
       <div class="loot-boxes">
         <span class="overlay-note">容器</span>
         ${boxHtml || '<p class="empty-line">没有容器。</p>'}
-        ${locState.outdoor ? `<div class="loot-box is-open"><div class="loot-box__copy"><strong>露天物资</strong><small>${esc(locState.outdoor.name)}</small></div></div>` : ''}
+        ${locState.outdoor ? `<div class="loot-box is-open">${itemThumb(locState.outdoor)}<div class="loot-box__copy"><strong>露天物资</strong><small>${esc(locState.outdoor.name)}</small></div></div>` : ''}
       </div>
       <div class="loot-items">
         <div class="loot-items__head"><span>待拾取</span><small>${items.length} 件</small></div>
@@ -1169,7 +1196,7 @@ function stagingOverlayHtml() {
   if (!run || !overlay) return '';
   const items = run.staging.map((item) => `<div class="staging-item q-${item.quality}" draggable="true" data-drag-source="staging" data-uid="${item.uid}">
     <div class="staging-item__copy">
-      <i class="q-dot q-${item.quality}"></i>
+      ${itemThumb(item)}
       <div><strong>${esc(item.name)}</strong><small>${item.w}×${item.h} · ${money(item.value)}</small></div>
     </div>
     <div class="staging-item__actions">
@@ -1405,7 +1432,7 @@ function discardItemDialog(source, itemUid) {
   dialog({
     kicker: 'INVENTORY / 背包',
     title: '物资操作',
-    body: `<p>「${esc(item.name)}」${item.w}×${item.h}。可以翻转 90°、移动到另一个容器，或直接丢弃；拖动可精细换位。</p>`,
+    body: `<p>${itemThumb(item)}「${esc(item.name)}」${item.w}×${item.h}。可以翻转 90°、移动到另一个容器，或直接丢弃；拖动可精细换位。</p>`,
     closable: false,
     actions: [
       { label: '取消', tone: 'btn--ghost', onClick: reopen },
@@ -1463,8 +1490,9 @@ function discardItemDialog(source, itemUid) {
 /* ------------------------------------------------------------------ */
 
 function gridHtml(grid, name) {
-  const items = grid.items.map((item) => `<div class="inv-item q-${item.quality}" draggable="true" data-drag-source="${name}" data-uid="${item.uid}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" title="${esc(item.name)} · ${item.w}×${item.h} · ${money(item.value)}">
-    <span>${esc(item.name)}</span>
+  const items = grid.items.map((item) => `<div class="inv-item q-${item.quality || 'purple'}" draggable="true" data-drag-source="${name}" data-uid="${item.uid}" style="grid-column:${item.x + 1}/span ${item.w};grid-row:${item.y + 1}/span ${item.h}" title="${esc(item.name)} · ${item.w}×${item.h} · ${money(item.value)}">
+    ${itemArt(item, 'inv-item__image')}
+    <span class="inv-item__name">${esc(item.name)}</span>
   </div>`).join('');
   return `<div class="inv-grid" data-grid="${name}" data-cols="${grid.w}" data-rows="${grid.h}" style="--cols:${grid.w};--rows:${grid.h}">${items}</div>`;
 }
