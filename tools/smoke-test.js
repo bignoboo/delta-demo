@@ -79,7 +79,7 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 124, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.ITEMS.length === 134, `物资数量 ${DATA.ITEMS.length}`);
 assert(DATA.CATEGORIES.length === 8, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
 
@@ -91,7 +91,7 @@ const expectedCategoryCounts = {
   工艺藏品: 32,
   资料情报: 11,
   能源材料: 12,
-  房卡: 3,
+  房卡: 13,
 };
 const categoryCounts = Object.fromEntries(DATA.CATEGORIES.map((category) => [category, 0]));
 for (const item of DATA.ITEMS) {
@@ -114,9 +114,13 @@ const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
   counts[item.quality] = (counts[item.quality] || 0) + 1;
   return counts;
 }, {});
-assert(qualityCounts.purple === 28, `purple 数量 ${qualityCounts.purple}`);
-assert(qualityCounts.gold === 48, `gold 数量 ${qualityCounts.gold}`);
-assert(qualityCounts.red === 48, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.purple === 33, `purple 数量 ${qualityCounts.purple}`);
+assert(qualityCounts.gold === 50, `gold 数量 ${qualityCounts.gold}`);
+assert(qualityCounts.red === 49, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
+assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
+assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
+assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
 
 for (const loc of DATA.LOCATIONS) {
   for (const target of loc.adj) {
@@ -428,7 +432,7 @@ assert(Boolean(taskBox), '硬通货任务箱已生成');
 Engine.openContainer(hardRun, vaultState, taskBox.key);
 assert(hardRun.task.done, '硬通货搜刮后完成');
 
-// 时间：25 分钟，每 2 次选择 -1
+// 时间：25 分钟，每次选择 -1
 const timeRun = Engine.createRun('knife');
 for (let i = 0; i < 50; i += 1) Engine.tick(timeRun);
 assert(timeRun.over && timeRun.result.reason === '对局超时', `超时结算 ${timeRun.result && timeRun.result.reason}`);
@@ -598,6 +602,97 @@ const rotatedBig = Engine.makeItem('高速磁盘阵列');
 rotatedBig.w = 4;
 rotatedBig.h = 3;
 assert(Engine.countBigRed([rotatedBig]) === 1, '旋转后的 3x4 大红仍计入');
+
+// 房卡：存入、带入、开房、耐久
+const keyProfile = Engine.defaultProfile();
+keyProfile.stash.bag.push('西楼调控房');
+const keyDeposit = Engine.depositKeyCard(keyProfile, '西楼调控房');
+assert(keyDeposit.ok && keyProfile.keyPouch.length === 1, '房卡存入钥匙包');
+const keyRun = Engine.createRun('standard', keyProfile.keyPouch);
+keyRun.position = '行政西楼';
+const keyState = Engine.ensureLocation(keyRun, '行政西楼');
+keyState.keyRooms.find((room) => room.id === 'west-control').opened = false;
+const keyOpen = Engine.openKeyRoom(keyProfile, keyRun, '行政西楼', 'west-control');
+assert(keyOpen.ok && keyOpen.type === 'loot', '开卡进入钥匙房');
+assert(keyProfile.keyPouch[0].durability === 18, '开房扣 2 点耐久');
+assert(keyState.keyRooms.find((room) => room.id === 'west-control').opened, '钥匙房标记已开');
+assert(keyState.containers.some((container) => container.name.includes('西楼调控房')), '钥匙房容器已生成');
+const keyOpenAgain = Engine.openKeyRoom(keyProfile, keyRun, '行政西楼', 'west-control');
+assert(!keyOpenAgain.ok, '钥匙房不能重复开');
+
+// 耐久归零销毁
+const destroyProfile = Engine.defaultProfile();
+destroyProfile.stash.bag.push('西楼医务室');
+Engine.depositKeyCard(destroyProfile, '西楼医务室');
+const destroyRun = Engine.createRun('standard', destroyProfile.keyPouch);
+for (let i = 0; i < 10; i += 1) Engine.consumeKeyCard(destroyRun, destroyProfile, '西楼医务室');
+assert(destroyProfile.keyPouch.length === 0 && destroyRun.keys.length === 0, '房卡耐久归零销毁');
+
+// 通道房卡生成两条单向通道
+const passageProfile = Engine.defaultProfile();
+passageProfile.stash.bag.push('地下通道钥匙');
+Engine.depositKeyCard(passageProfile, '地下通道钥匙');
+const passageRun = Engine.createRun('standard', passageProfile.keyPouch);
+passageRun.position = '地道';
+const passageState = Engine.ensureLocation(passageRun, '地道');
+passageState.keyRooms[0].opened = false;
+const passageOpen = Engine.openKeyRoom(passageProfile, passageRun, '地道', 'underground-passage');
+assert(passageOpen.ok && passageRun.passages.length === 2, '地下通道生成两条单向路');
+assert(passageRun.passages.every((entry) => entry.from === '地道'), '通道只能从地道出发');
+
+// 时间：每次选择扣 1 分钟
+const oneActionRun = Engine.createRun('standard');
+const beforeMinutes = oneActionRun.minutes;
+Engine.tick(oneActionRun);
+assert(oneActionRun.minutes === beforeMinutes - 1, '每次选择扣 1 分钟');
+
+// 12.1 成就
+function makeTestRun(overrides) {
+  return {
+    bag: Engine.createGrid(4, 5),
+    safe: Engine.createGrid(3, 3),
+    squadKills: 0,
+    trapCount: 0,
+    detectionFailed: false,
+    premiumRat: false,
+    badRat: false,
+    justiceFailed: false,
+    result: { success: false, reason: '测试失败', source: 'combat' },
+    ...overrides,
+  };
+}
+const bossProfile = Engine.defaultProfile();
+Engine.settleRun(bossProfile, makeTestRun({ result: { success: false, reason: '被赛伊德击杀', source: 'boss' } }));
+assert(Boolean(bossProfile.achievements['trap-boss']), '成就：被 BOSS 击杀');
+const trapProfile = Engine.defaultProfile();
+Engine.settleRun(trapProfile, makeTestRun({ trapCount: 3 }));
+assert(Boolean(trapProfile.achievements['trap-three']), '成就：单局三次陷阱');
+const detectProfile = Engine.defaultProfile();
+Engine.settleRun(detectProfile, makeTestRun({ detectionFailed: true }));
+assert(Boolean(detectProfile.achievements['detect-fail']), '成就：探测导致撤离失败');
+const premiumProfile = Engine.defaultProfile();
+Engine.settleRun(premiumProfile, makeTestRun({ premiumRat: true }));
+assert(Boolean(premiumProfile.achievements['premium-rat']), '成就：极品鼠鼠');
+const badProfile = Engine.defaultProfile();
+Engine.settleRun(badProfile, makeTestRun({ badRat: true }));
+assert(Boolean(badProfile.achievements['bad-rat']), '成就：坏鼠鼠');
+const justiceProfile = Engine.defaultProfile();
+Engine.settleRun(justiceProfile, makeTestRun({ justiceFailed: true }));
+assert(Boolean(justiceProfile.achievements['justice-camp']), '成就：正义堵撤失败');
+const cardProfile = Engine.defaultProfile();
+const cardRun = makeTestRun({ result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' } });
+for (let i = 0; i < 5; i += 1) cardRun.bag.items.push(Engine.makeItem(DATA.CARD_ITEMS[i].name));
+Engine.settleRun(cardProfile, cardRun);
+assert(Boolean(cardProfile.achievements['card-five']), '成就：带出五张房卡');
+const unluckyProfile = Engine.defaultProfile();
+unluckyProfile.stats.consecutiveFailures = 2;
+Engine.settleRun(unluckyProfile, makeTestRun({}));
+assert(Boolean(unluckyProfile.achievements['unlucky-three']), '成就：连续三把失败');
+const redProfile = Engine.defaultProfile();
+const redRun = makeTestRun({ result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' } });
+redRun.bag.items.push(Engine.makeItem('非洲之心'));
+Engine.settleRun(redProfile, redRun);
+assert(Boolean(redProfile.achievements['all-red']), '成就：全部红色带出');
 
 // 撤离固定 3 分钟
 const timeRun2 = Engine.createRun('standard');

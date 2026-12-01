@@ -1576,7 +1576,7 @@ const DS_DATA = (() => {
     "quality": "gold",
     "value": 60000,
     "w": 1,
-    "h": 2,
+    "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
     "image": "./assets/items/item_061.png",
@@ -3005,45 +3005,159 @@ const DS_DATA = (() => {
   },
   {
     "id": "it_122",
-    "name": "红房卡",
+    "name": "东楼经理室",
     "quality": "red",
-    "value": 2000000,
+    "value": 4290000,
     "w": 1,
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
     "image": "./assets/items/item_122.png",
-    "from": [
-      "实验服"
-    ]
+    "from": []
   },
   {
     "id": "it_123",
-    "name": "金房卡",
+    "name": "变电站技术室",
+    "quality": "red",
+    "value": 3630000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_122.png",
+    "from": []
+  },
+  {
+    "id": "it_124",
+    "name": "西楼调控房",
     "quality": "gold",
-    "value": 500000,
+    "value": 540000,
     "w": 1,
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
     "image": "./assets/items/item_123.png",
-    "from": [
-      "实验服"
-    ]
+    "from": []
   },
   {
-    "id": "it_124",
-    "name": "紫房卡",
-    "quality": "purple",
-    "value": 300000,
+    "id": "it_125",
+    "name": "西楼监视室",
+    "quality": "gold",
+    "value": 330000,
     "w": 1,
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
-    "image": "./assets/items/item_124.png",
-    "from": [
-      "实验服"
-    ]
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_126",
+    "name": "设备领用室",
+    "quality": "gold",
+    "value": 280000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_127",
+    "name": "售票办公室",
+    "quality": "purple",
+    "value": 470000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_128",
+    "name": "军营保管室",
+    "quality": "purple",
+    "value": 410000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_129",
+    "name": "水泥厂宿舍201",
+    "quality": "purple",
+    "value": 360000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_130",
+    "name": "中心贵宾室",
+    "quality": "purple",
+    "value": 320000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_131",
+    "name": "水泥厂办公室",
+    "quality": "purple",
+    "value": 360000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_132",
+    "name": "地下通道钥匙",
+    "quality": "purple",
+    "value": 210000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_133",
+    "name": "西楼医务室",
+    "quality": "blue",
+    "value": 110000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_134",
+    "name": "变电站宿舍",
+    "quality": "blue",
+    "value": 30000,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "image": "./assets/items/item_123.png",
+    "from": []
   }
 ];
   const POOLS = {
@@ -4759,7 +4873,7 @@ const DS_DATA = (() => {
   },
   "pool_lab_coat": {
     "id": "pool_lab_coat",
-    "name": "实验服 · 工艺藏品、房卡、电子物品、资料情报、医疗道具、家具物品",
+    "name": "实验服 · 工艺藏品、电子物品、资料情报、医疗道具、家具物品",
     "entries": [
       {
         "name": "曼德尔超算",
@@ -5148,21 +5262,9 @@ const DS_DATA = (() => {
       {
         "name": "加密手记",
         "quality": "purple"
-      },
-      {
-        "name": "红房卡",
-        "quality": "red"
-      },
-      {
-        "name": "金房卡",
-        "quality": "gold"
-      },
-      {
-        "name": "紫房卡",
-        "quality": "purple"
       }
     ],
-    "note": "高/低爆率由 rules.js 的品质权重决定，候选为 工艺藏品、房卡、电子物品、资料情报、医疗道具、家具物品。"
+    "note": "高/低爆率由 rules.js 的品质权重决定，候选为 工艺藏品、电子物品、资料情报、医疗道具、家具物品。"
   },
   "pool_large_tool_box": {
     "id": "pool_large_tool_box",
@@ -9118,7 +9220,6 @@ const DS_DATA = (() => {
     "tier": "low",
     "categories": [
       "工艺藏品",
-      "房卡",
       "电子物品",
       "资料情报",
       "医疗道具",
@@ -9129,7 +9230,7 @@ const DS_DATA = (() => {
       4
     ],
     "emptyChance": 0.2,
-    "note": "按大类抽取：工艺藏品、房卡、电子物品、资料情报、医疗道具、家具物品"
+    "note": "按大类抽取：工艺藏品、电子物品、资料情报、医疗道具、家具物品"
   },
   "large_tool_box": {
     "id": "large_tool_box",
@@ -10756,6 +10857,8 @@ const DS_DATA = (() => {
     RED_ITEMS: ITEMS.filter((item) => item.quality === 'red'),
     GOLD_ITEMS: ITEMS.filter((item) => item.quality === 'gold'),
     PURPLE_ITEMS: ITEMS.filter((item) => item.quality === 'purple'),
+    BLUE_ITEMS: ITEMS.filter((item) => item.quality === 'blue'),
+    CARD_ITEMS: ITEMS.filter((item) => item.category === '房卡'),
   };
 })();
 

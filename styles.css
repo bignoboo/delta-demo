@@ -2006,6 +2006,7 @@ ul {
 
 .collection-main,
 .market-main,
+.keypouch-main,
 .list-main {
   display: flex;
   flex: 1;
@@ -3501,6 +3502,162 @@ ul {
 }
 
 /* ---------------------------------------------------------
+   房卡 / 钥匙包
+   --------------------------------------------------------- */
+
+.key-select-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.key-select-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.key-card {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: rgba(8, 15, 11, 0.9);
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+
+.key-card:hover {
+  border-color: var(--line-strong);
+}
+
+.key-card.is-selected {
+  border-color: var(--accent);
+  background: rgba(184, 255, 61, 0.08);
+}
+
+.key-card__art {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: rgba(5, 10, 7, 0.9);
+}
+
+.key-card__image {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.key-card__copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.key-card__copy strong {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.key-card__copy small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.key-card__check {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-style: normal;
+  text-align: center;
+}
+
+.key-card.is-selected .key-card__check {
+  color: var(--accent);
+}
+
+.keypouch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.keypouch-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 52vh;
+  overflow-y: auto;
+  padding: 4px 0;
+}
+
+.keypouch-row {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-left: 2px solid var(--line);
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.045);
+}
+
+.keypouch-row > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.keypouch-row strong {
+  overflow: hidden;
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.keypouch-row small,
+.keypouch-row > span {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.keypouch-row .item-thumb {
+  width: 38px;
+  height: 38px;
+}
+
+.keypouch-row__actions {
+  display: flex;
+  gap: 4px;
+}
+
+@media (max-width: 760px) {
+  .key-select-grid,
+  .keypouch-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------
    响应式
    --------------------------------------------------------- */
 
@@ -3864,6 +4021,7 @@ ul {
   --quality-red: #ff5b48;
   --quality-gold: #ffb547;
   --quality-purple: #a879ff;
+  --quality-blue: #4aa8ff;
 }
 
 /* ---- 品质色 ---- */
@@ -3888,6 +4046,35 @@ ul {
   border-color: var(--quality-purple);
   background: linear-gradient(150deg, rgba(168, 121, 255, 0.36), rgba(17, 11, 28, 0.98) 76%);
   box-shadow: inset 0 0 0 1px rgba(168, 121, 255, 0.2), 0 0 16px rgba(168, 121, 255, 0.14);
+}
+
+.q-dot.q-blue {
+  background: var(--quality-blue);
+  box-shadow: 0 0 8px rgba(74, 168, 255, 0.5);
+}
+
+.loot-item.q-blue,
+.staging-item.q-blue,
+.keypouch-row.q-blue {
+  border-left-color: var(--quality-blue);
+}
+
+.inv-item.q-blue {
+  border-color: rgba(74, 168, 255, 0.78);
+  background: linear-gradient(150deg, rgba(74, 168, 255, 0.24), rgba(10, 20, 30, 0.97) 70%);
+  box-shadow: inset 0 0 0 1px rgba(74, 168, 255, 0.18);
+}
+
+.search-item.is-revealed.q-blue {
+  border-color: var(--quality-blue);
+  background: linear-gradient(150deg, rgba(74, 168, 255, 0.36), rgba(10, 20, 30, 0.98) 76%);
+  box-shadow: inset 0 0 0 1px rgba(74, 168, 255, 0.2), 0 0 16px rgba(74, 168, 255, 0.14);
+}
+
+.item-thumb.q-blue {
+  border-color: rgba(74, 168, 255, 0.8);
+  background: linear-gradient(145deg, rgba(74, 168, 255, 0.22), rgba(10, 20, 30, 0.97) 72%);
+  box-shadow: inset 0 0 0 1px rgba(74, 168, 255, 0.16);
 }
 
 /* ---- 通用物资缩略图 ---- */

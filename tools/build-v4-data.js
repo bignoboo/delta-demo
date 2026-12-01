@@ -43,7 +43,7 @@ const CONTAINER_SPECS = [
   { id: 'weapon_box', name: '武器箱', aliases: [], tier: 'low', categories: ['工具材料'], rolls: [2, 4] },
   { id: 'ammo_box', name: '弹药箱', aliases: [], tier: 'low', categories: ['能源材料', '工具材料'], rolls: [2, 4] },
   { id: 'tool_cabinet', name: '工具柜', aliases: ['工具箱柜'], tier: 'low', categories: ['能源材料', '医疗道具', '工具材料'], rolls: [2, 4] },
-  { id: 'lab_coat', name: '实验服', aliases: ['白衣服'], tier: 'low', categories: ['工艺藏品', '房卡', '电子物品', '资料情报', '医疗道具', '家具物品'], rolls: [2, 4], emptyChance: 0.2 },
+  { id: 'lab_coat', name: '实验服', aliases: ['白衣服'], tier: 'low', categories: ['工艺藏品', '电子物品', '资料情报', '医疗道具', '家具物品'], rolls: [2, 4], emptyChance: 0.2 },
   { id: 'large_tool_box', name: '大工具盒', aliases: [], tier: 'low', categories: ['电子物品', '能源材料', '工具材料'], rolls: [2, 4] },
   { id: 'medical_bag', name: '医疗包', aliases: [], tier: 'low', categories: ['医疗道具'], rolls: [2, 4] },
   { id: 'medical_pile', name: '医疗物资堆', aliases: ['物资医疗堆'], tier: 'high', categories: ['医疗道具'], rolls: [2, 4] },
@@ -202,23 +202,29 @@ const DS_DATA = (() => {
     RED_ITEMS: ITEMS.filter((item) => item.quality === 'red'),
     GOLD_ITEMS: ITEMS.filter((item) => item.quality === 'gold'),
     PURPLE_ITEMS: ITEMS.filter((item) => item.quality === 'purple'),
+    BLUE_ITEMS: ITEMS.filter((item) => item.quality === 'blue'),
+    CARD_ITEMS: ITEMS.filter((item) => item.category === '房卡'),
   };
 })();
 
 if (typeof module !== 'undefined' && module.exports) module.exports = DS_DATA;
 `;
 
-fs.writeFileSync(DATA_PATH, output, 'utf8');
+if (process.argv.includes('--stdout')) {
+  process.stdout.write(output);
+} else {
+  fs.writeFileSync(DATA_PATH, output, 'utf8');
 
-const qualityCount = ITEMS.reduce((counts, item) => {
-  counts[item.quality] = (counts[item.quality] || 0) + 1;
-  return counts;
-}, {});
-const categoryCount = ITEMS.reduce((counts, item) => {
-  counts[item.category] = (counts[item.category] || 0) + 1;
-  return counts;
-}, {});
-console.log(`已生成 ${path.relative(ROOT, DATA_PATH)}`);
-console.log(`物资 ${ITEMS.length} 件：`, qualityCount);
-console.log('分类：', categoryCount);
-console.log(`容器 ${Object.keys(CONTAINERS).length} 种，点位 ${LOCATIONS.length} 个。`);
+  const qualityCount = ITEMS.reduce((counts, item) => {
+    counts[item.quality] = (counts[item.quality] || 0) + 1;
+    return counts;
+  }, {});
+  const categoryCount = ITEMS.reduce((counts, item) => {
+    counts[item.category] = (counts[item.category] || 0) + 1;
+    return counts;
+  }, {});
+  console.log(`已生成 ${path.relative(ROOT, DATA_PATH)}`);
+  console.log(`物资 ${ITEMS.length} 件：`, qualityCount);
+  console.log('分类：', categoryCount);
+  console.log(`容器 ${Object.keys(CONTAINERS).length} 种，点位 ${LOCATIONS.length} 个。`);
+}

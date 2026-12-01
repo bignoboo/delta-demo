@@ -16,9 +16,42 @@ const DS_RULES = {
 
   time: {
     minutes: 25,
-    actionsPerMinute: 2,
+    actionsPerMinute: 1,
     // 测试反馈：撤离必定消耗 3 分钟，不足 3 分钟视为撤离失败。
     extractionMinutes: 3,
+  },
+
+  // 12.1：核心区每次开容器额外判定反伏击/老六
+  coreArea: {
+    locations: ['行政西楼', '行政东楼'],
+    containerCounterChance: 0.2,
+    containerRatChance: 0.1,
+  },
+
+  // 12.1：进入点位时，陷阱/暗号/打架/偷袭/尾随为同级事件，只出一个。
+  // 实现口径：先按 50% 判定是否发生同级事件，再从当前可触发的事件里等概率抽一个。
+  entryEvents: {
+    chance: 0.5,
+    trapDamage: 40,
+    trapCounterChance: 0.8,
+    codeBadRatChance: 0.3,
+    codePremiumChance: 0.1,
+  },
+
+  // 探测事件独立于同级事件，可同时发生。
+  detection: {
+    entryChance: 0.3,
+    counterChance: 0.6,
+    postSearchChance: 0.3,
+    moveCounterChance: 0.4,
+    extractCampChance: 0.6,
+  },
+
+  // 12.1 房卡：耐久 20，每次开房扣 2，最多带 4 张。
+  keyCard: {
+    durability: 20,
+    useCost: 2,
+    maxEquip: 4,
   },
 
   // 免费保险刷新：只刷大保险和电脑，只出现在这 6 个点位。
@@ -285,6 +318,150 @@ const DS_RULES = {
     chance: 0.4,
   },
 
+  // 12.1 钥匙房。containers 用 data.js 的容器 id；outdoor 为房内露天刷新点。
+  keyRooms: [
+    {
+      id: 'east-manager',
+      name: '东楼经理室',
+      card: '东楼经理室',
+      location: '行政东楼',
+      containers: [
+        { id: 'big_safe', count: 2 },
+        { id: 'suitcase', count: 2 },
+        { id: 'weapon_box', count: 1 },
+        { id: 'drawer', count: 1 },
+      ],
+      outdoor: [{ kind: 'heart', chance: 0.01 }],
+    },
+    {
+      id: 'east-equipment',
+      name: '设备领用室',
+      card: '设备领用室',
+      location: '行政东楼',
+      containers: [{ id: 'pc_case', count: 1 }],
+      outdoor: [
+        { kind: 'item', categories: ['电子物品', '工具材料', '能源材料'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } },
+        { kind: 'item', categories: ['电子物品', '工具材料', '能源材料'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } },
+      ],
+    },
+    {
+      id: 'west-control',
+      name: '西楼调控房',
+      card: '西楼调控房',
+      location: '行政西楼',
+      containers: [
+        { id: 'pc', count: 1 },
+        { id: 'server', count: 1 },
+      ],
+      outdoor: [{ kind: 'item', categories: ['电子物品'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'west-monitor',
+      name: '西楼监视室',
+      card: '西楼监视室',
+      location: '行政西楼',
+      containers: [{ id: 'pc', count: 3 }],
+      outdoor: [{ kind: 'item', categories: ['电子物品'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'west-medical',
+      name: '西楼医务室',
+      card: '西楼医务室',
+      location: '行政西楼',
+      containers: [{ id: 'medical_bag', count: 1 }],
+      outdoor: [{ kind: 'item', categories: ['医疗道具'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'substation-tech',
+      name: '变电站技术室',
+      card: '变电站技术室',
+      location: '大变电站',
+      containers: [
+        { id: 'big_safe', count: 1 },
+        { id: 'server', count: 2 },
+        { id: 'lab_coat', count: 2 },
+      ],
+      outdoor: [
+        { kind: 'item', categories: ['电子物品'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } },
+        { kind: 'card', chance: 0.3, qualityWeights: { blue: 0.3, purple: 0.3, gold: 0.3, red: 0.1 } },
+      ],
+    },
+    {
+      id: 'ticket-office',
+      name: '售票办公室',
+      card: '售票办公室',
+      location: '游客中心',
+      containers: [
+        { id: 'small_safe', count: 1 },
+        { id: 'premium_suitcase', count: 1 },
+      ],
+      outdoor: [{ kind: 'item', categories: ['工艺藏品'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'barracks-storage',
+      name: '军营保管室',
+      card: '军营保管室',
+      location: '军营',
+      containers: [
+        { id: 'server', count: 1 },
+        { id: 'pc_case', count: 1 },
+      ],
+      outdoor: [],
+    },
+    {
+      id: 'cement-dorm',
+      name: '水泥厂宿舍201',
+      card: '水泥厂宿舍201',
+      location: '水泥厂',
+      containers: [
+        { id: 'lab_coat', count: 1 },
+        { id: 'pc_case', count: 1 },
+        { id: 'premium_suitcase', count: 1 },
+      ],
+      outdoor: [],
+    },
+    {
+      id: 'vip-room',
+      name: '中心贵宾室',
+      card: '中心贵宾室',
+      location: '游客中心',
+      containers: [
+        { id: 'suitcase', count: 1 },
+        { id: 'premium_suitcase', count: 1 },
+      ],
+      outdoor: [{ kind: 'item', categories: ['工艺藏品'], qualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'cement-office',
+      name: '水泥厂办公室',
+      card: '水泥厂办公室',
+      location: '水泥厂',
+      containers: [
+        { id: 'storage_locker', count: 1 },
+        { id: 'pc_case', count: 1 },
+        { id: 'lab_coat', count: 1 },
+      ],
+      outdoor: [{ kind: 'card', chance: 0.3, qualityWeights: { blue: 0.3, purple: 0.3, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'substation-dorm',
+      name: '变电站宿舍',
+      card: '变电站宿舍',
+      location: '小变电站',
+      containers: [{ id: 'storage_locker', count: 1 }],
+      outdoor: [{ kind: 'card', chance: 0.3, qualityWeights: { blue: 0.3, purple: 0.3, gold: 0.3, red: 0.1 } }],
+    },
+    {
+      id: 'underground-passage',
+      name: '地下通道',
+      card: '地下通道钥匙',
+      location: '地道',
+      containers: [],
+      outdoor: [],
+      passage: ['行政西楼', '行政东楼'],
+    },
+  ],
+
   extraction: [
     {
       id: 'west-normal',
@@ -348,6 +525,15 @@ const DS_RULES = {
     { id: 'genius', name: '天才少年', desc: '单局成功战胜四只敌方小队' },
     { id: 'clear-map', name: '清图啦！', desc: '单局成功战胜五只敌方小队' },
     { id: 'extract-all', name: '我撤撤撤', desc: '在所有的撤离点都成功撤离一次' },
+    { id: 'trap-boss', name: '你掉进陷阱了！', desc: '首次被 BOSS 赛伊德击杀' },
+    { id: 'trap-three', name: '好吃，爱吃，多吃！', desc: '单局累计触发三次陷阱触发事件' },
+    { id: 'detect-fail', name: '躲猫猫结束了！', desc: '对局中因触发探测事件而导致撤离失败' },
+    { id: 'premium-rat', name: '感恩的心！', desc: '对局触发极品鼠鼠事件' },
+    { id: 'bad-rat', name: '人心隔肚皮', desc: '对局触发坏鼠鼠事件' },
+    { id: 'justice-camp', name: '正义执行！', desc: '触发正义堵撤事件并因堵撤离事件撤离失败' },
+    { id: 'card-five', name: '包租公', desc: '撤离时带出大于等于五张房卡' },
+    { id: 'unlucky-three', name: '倒霉蛋', desc: '连续三把撤离失败' },
+    { id: 'all-red', name: '非红勿扰', desc: '撤离时带出的物资都是红色品质物资' },
   ],
 };
 

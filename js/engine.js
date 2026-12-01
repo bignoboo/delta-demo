@@ -9,6 +9,9 @@ const RULES = typeof DS_RULES !== 'undefined' ? DS_RULES : require('./rules.js')
 const ITEM_BY_NAME = DATA.ITEM_BY_NAME;
 const RED_ITEMS = DATA.RED_ITEMS;
 const GOLD_ITEMS = DATA.GOLD_ITEMS;
+const BLUE_ITEMS = DATA.BLUE_ITEMS || DATA.ITEMS.filter((item) => item.quality === 'blue');
+const CARD_ITEMS = DATA.CARD_ITEMS || DATA.ITEMS.filter((item) => item.category === '房卡');
+const COLLECTIBLE_RED = RED_ITEMS.filter((item) => item.category !== '房卡');
 const SAVE_KEY = 'delta-sim-save-v3';
 
 let uidSeq = 0;
@@ -426,6 +429,7 @@ function defaultProfile() {
     createdAt: Date.now(),
     cash: RULES.economy.startAssets,
     stash: { bag: [], safe: [] },
+    keyPouch: [],
     collection: [],
     achievements: {},
     stats: {
@@ -436,8 +440,36 @@ function defaultProfile() {
       redsBroughtOut: 0,
       extractionPoints: [],
       bestExtractionValue: 0,
+      consecutiveFailures: 0,
     },
   };
+}
+
+function makeKeyCard(name, durability) {
+  const def = ITEM_BY_NAME[name];
+  if (!def || def.category !== '房卡') return null;
+  const max = RULES.keyCard.durability;
+  const raw = Number(durability);
+  if (Number.isFinite(raw) && raw <= 0) return null;
+  return {
+    name,
+    durability: Number.isFinite(raw) && raw > 0 ? Math.min(max, raw) : max,
+  };
+}
+
+function normalizedKeyPouch(profile) {
+  const seen = new Set();
+  const source = Array.isArray(profile.keyPouch) ? profile.keyPouch : [];
+  const result = [];
+  for (const entry of source) {
+    const name = typeof entry === 'string' ? entry : entry && entry.name;
+    if (!name || seen.has(name)) continue;
+    const card = makeKeyCard(name, typeof entry === 'object' ? entry.durability : undefined);
+    if (!card) continue;
+    seen.add(name);
+    result.push(card);
+  }
+  return result;
 }
 
 function normalizedProfile(profile) {
@@ -447,11 +479,16 @@ function normalizedProfile(profile) {
     ...fresh,
     ...profile,
     stash: { bag: [], safe: [], ...(profile.stash || {}) },
+    keyPouch: normalizedKeyPouch(profile),
     collection: Array.isArray(profile.collection) ? profile.collection.slice() : [],
     achievements: Object.fromEntries(
       Object.entries(profile.achievements || {}).filter(([id]) => knownAchievements.has(id))
     ),
-    stats: { ...fresh.stats, ...(profile.stats || {}) },
+    stats: {
+      ...fresh.stats,
+      ...(profile.stats || {}),
+      consecutiveFailures: Number(profile.stats?.consecutiveFailures) || 0,
+    },
   };
   merged.stash.bag = merged.stash.bag.filter((name) => ITEM_BY_NAME[name]);
   merged.stash.safe = merged.stash.safe.filter((name) => ITEM_BY_NAME[name]);
@@ -481,6 +518,189 @@ function stashCount(profile) {
   return profile.stash.bag.length + profile.stash.safe.length;
 }
 
+function keyCardDef(name) {
+  const def = ITEM_BY_NAME[name];
+  return def && def.category === '房卡' ? def : null;
+}
+
+function keyPouchCards(profile) {
+  return (profile.keyPouch || [])
+    .map((card) => {
+      const def = keyCardDef(card.name);
+      return def ? { ...def, durability: card.durability } : null;
+    })
+    .filter(Boolean);
+}
+
+function availableKeyCards(profile) {
+  const owned = new Set((profile.keyPouch || []).map((card) => card.name));
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => keyCardDef(name) && !owned.has(name));
+  return [...new Set(names)].map((name) => keyCardDef(name));
+}
+
+function depositKeyCard(profile, name) {
+  const def = keyCardDef(name);
+  if (!def) return { ok: false, message: '这不是房卡' };
+  if (profile.keyPouch.some((card) => card.name === name)) {
+    return { ok: false, message: '钥匙包里已经有这张房卡了' };
+  }
+  let index = profile.stash.bag.indexOf(name);
+  let place = 'bag';
+  if (index < 0) {
+    index = profile.stash.safe.indexOf(name);
+    place = 'safe';
+  }
+  if (index < 0) return { ok: false, message: '仓库里没有这张房卡' };
+  profile.stash[place].splice(index, 1);
+  const card = makeKeyCard(name);
+  profile.keyPouch.push(card);
+  return { ok: true, card, message: `${name} 已存入钥匙包` };
+}
+
+function keyRoomDefs(locId) {
+  return RULES.keyRooms.filter((room) => room.location === locId);
+}
+
+function keyRoomForCard(name) {
+  return RULES.keyRooms.find((room) => room.card === name) || null;
+}
+
+function initKeyRooms(state, loc) {
+  if (Array.isArray(state.keyRooms)) return state.keyRooms;
+  state.keyRooms = keyRoomDefs(loc.id).map((room) => ({
+    id: room.id,
+    name: room.name,
+    card: room.card,
+    opened: state.mode === 'empty' || (state.mode === 'residual' && chance(0.8)),
+    looted: false,
+  }));
+  return state.keyRooms;
+}
+
+function keyRoomActionFor(run, locId) {
+  const state = run.locations[locId];
+  if (!state) return null;
+  const rooms = state.keyRooms || [];
+  return rooms.length ? { label: '开卡', rooms } : null;
+}
+
+function consumeKeyCard(run, profile, name) {
+  const runCard = (run.keys || []).find((card) => card.name === name);
+  if (!runCard) return { ok: false, message: '本局没有携带这张房卡' };
+  const next = Math.max(0, Number(runCard.durability) - RULES.keyCard.useCost);
+  runCard.durability = next;
+  const profileCard = (profile.keyPouch || []).find((card) => card.name === name);
+  if (profileCard) profileCard.durability = next;
+  let destroyed = false;
+  if (next <= 0) {
+    destroyed = true;
+    run.keys = run.keys.filter((card) => card.name !== name);
+    profile.keyPouch = profile.keyPouch.filter((card) => card.name !== name);
+  }
+  return { ok: true, durability: next, destroyed };
+}
+
+function pickQualityFromWeights(weights) {
+  const entry = weightedPick(
+    Object.entries(weights || {}).map(([quality, weight]) => ({ quality, weight }))
+  );
+  return entry ? entry.quality : null;
+}
+
+function pickItemForQuality(entries, quality) {
+  const pool = entries.filter((item) => item.quality === quality);
+  if (pool.length) return pick(pool);
+  const fallback = ['purple', 'blue', 'gold', 'red'].find((candidate) =>
+    entries.some((item) => item.quality === candidate)
+  );
+  return fallback ? pick(entries.filter((item) => item.quality === fallback)) : null;
+}
+
+function rollKeyRoomOutdoor(spec) {
+  if (!spec) return null;
+  if (spec.kind === 'heart') {
+    return chance(spec.chance) ? makeItem('非洲之心') : null;
+  }
+  if (spec.kind === 'card') {
+    if (!chance(spec.chance)) return null;
+    const quality = pickQualityFromWeights(spec.qualityWeights);
+    const entry = pickItemForQuality(CARD_ITEMS, quality);
+    return entry ? makeItem(entry.name) : null;
+  }
+  const entries = DATA.ITEMS.filter((item) => spec.categories.includes(item.category) && item.category !== '房卡');
+  if (!entries.length) return null;
+  const quality = pickQualityFromWeights(spec.qualityWeights);
+  const entry = pickItemForQuality(entries, quality);
+  return entry ? makeItem(entry.name) : null;
+}
+
+function addKeyRoomLoot(run, state, room) {
+  if (room.looted) return [];
+  const created = [];
+  for (const entry of room.def.containers || []) {
+    const def = DATA.CONTAINERS[entry.id];
+    if (!def) continue;
+    const box = makeContainerInstance(entry.id, {
+      count: entry.count || 1,
+      name: `${room.name} · ${def.name}`,
+    });
+    state.containers.push(box);
+    created.push(box);
+  }
+  const outdoorItems = (room.def.outdoor || [])
+    .map((spec) => rollKeyRoomOutdoor(spec))
+    .filter(Boolean);
+  if (outdoorItems.length) {
+    const box = {
+      key: uid('keyroom'),
+      containerId: 'keyroom_outdoor',
+      name: `${room.name} · 露天物资`,
+      poolId: null,
+      tier: 'keyroom',
+      count: 1,
+      taskOnly: false,
+      opened: true,
+      items: outdoorItems,
+      empty: false,
+    };
+    state.containers.push(box);
+    created.push(box);
+  }
+  room.looted = true;
+  return created;
+}
+
+function openKeyRoom(profile, run, locId, roomId) {
+  const state = ensureLocation(run, locId);
+  initKeyRooms(state, DATA.LOCATION_BY_ID[locId]);
+  const room = state.keyRooms.find((entry) => entry.id === roomId);
+  if (!room) return { ok: false, message: '没有这个钥匙房' };
+  if (room.opened) return { ok: false, message: '这个钥匙房已经被打开了' };
+  const runCard = (run.keys || []).find((card) => card.name === room.card);
+  if (!runCard) return { ok: false, message: `需要携带「${room.card}」才能开这个房间` };
+  if (runCard.durability <= 0) return { ok: false, message: '这张房卡耐久已耗尽' };
+  const def = RULES.keyRooms.find((entry) => entry.id === roomId);
+  const consumed = consumeKeyCard(run, profile, room.card);
+  if (!consumed.ok) return consumed;
+  room.opened = true;
+  state.keyRooms.find((entry) => entry.id === roomId).opened = true;
+
+  if (def.passage && def.passage.length) {
+    run.passages = Array.isArray(run.passages) ? run.passages : [];
+    for (const target of def.passage) {
+      if (!run.passages.some((entry) => entry.from === locId && entry.to === target)) {
+        run.passages.push({ from: locId, to: target });
+      }
+    }
+    addLog(run, `${room.name}已开启：形成单向通道。`, 'good');
+    return { ok: true, room, type: 'passage', durability: consumed.durability, destroyed: consumed.destroyed };
+  }
+
+  addKeyRoomLoot(run, state, { ...room, def });
+  addLog(run, `${room.name}已开启。`, 'good');
+  return { ok: true, room, type: 'loot', durability: consumed.durability, destroyed: consumed.destroyed };
+}
+
 function refreshMaxAssets(profile) {
   const assets = assetsOf(profile);
   if (assets > profile.stats.maxAssets) profile.stats.maxAssets = assets;
@@ -496,15 +716,40 @@ function normalizeRun(run) {
     return null;
   }
   if (!Array.isArray(run.squads) || !run.task) return null;
+  run.bag.items = run.bag.items.filter((item) => item && ITEM_BY_NAME[item.name]);
+  run.safe.items = run.safe.items.filter((item) => item && ITEM_BY_NAME[item.name]);
   run.visited = Array.isArray(run.visited) ? run.visited : [run.position];
   run.log = Array.isArray(run.log) ? run.log : [];
   run.staging = Array.isArray(run.staging) ? run.staging : [];
+  run.staging = run.staging.filter((item) => item && ITEM_BY_NAME[item.name]);
+  run.keys = Array.isArray(run.keys)
+    ? run.keys.map((card) => makeKeyCard(card.name, card.durability)).filter(Boolean)
+    : [];
+  run.passages = Array.isArray(run.passages) ? run.passages : [];
+  run.trapCount = Number(run.trapCount) || 0;
+  run.detectedLocation = run.detectedLocation || null;
+  run.detectionPending = Boolean(run.detectionPending);
+  run.detectionFailed = Boolean(run.detectionFailed);
+  run.codeRatPending = Boolean(run.codeRatPending);
+  run.badRat = Boolean(run.badRat);
+  run.premiumRat = Boolean(run.premiumRat);
+  run.justiceCamp = Boolean(run.justiceCamp);
+  run.justiceNotice = Boolean(run.justiceNotice);
+  run.justiceFailed = Boolean(run.justiceFailed);
   run.locations = run.locations && typeof run.locations === 'object' ? run.locations : {};
   for (const state of Object.values(run.locations)) {
     if (!state || typeof state !== 'object') continue;
     if (state.outdoor && !state.outdoor.w) {
       const def = ITEM_BY_NAME[state.outdoor.name];
       state.outdoor = def ? makeItem(def.name) : null;
+    }
+    if (state.outdoor && !ITEM_BY_NAME[state.outdoor.name]) state.outdoor = null;
+    if (Array.isArray(state.containers)) {
+      for (const container of state.containers) {
+        if (Array.isArray(container.items)) {
+          container.items = container.items.filter((item) => item && ITEM_BY_NAME[item.name]);
+        }
+      }
     }
   }
     const hasLivingBoss = Object.values(run.locations).some((state) => state && state.boss);
@@ -625,9 +870,12 @@ function rollFreeSpawns() {
   return spawns;
 }
 
-function createRun(loadoutId) {
+function createRun(loadoutId, keyCards) {
   const loadout = RULES.loadouts[loadoutId];
   if (!loadout) throw new Error(`未知入局装备: ${loadoutId}`);
+  const keys = Array.isArray(keyCards)
+    ? keyCards.map((card) => makeKeyCard(card.name || card, card.durability)).filter(Boolean).slice(0, RULES.keyCard.maxEquip)
+    : [];
 
   const side = chance(0.5) ? 'west' : 'east';
   const otherSide = side === 'west' ? 'east' : 'west';
@@ -679,6 +927,18 @@ function createRun(loadoutId) {
     bag: createGrid(loadout.bag[0], loadout.bag[1]),
     safe: createGrid(RULES.safe.w, RULES.safe.h),
     staging: [],
+    keys,
+    passages: [],
+    trapCount: 0,
+    detectedLocation: null,
+    detectionPending: false,
+    detectionFailed: false,
+    codeRatPending: false,
+    badRat: false,
+    premiumRat: false,
+    justiceCamp: false,
+    justiceNotice: false,
+    justiceFailed: false,
     minutes: RULES.time.minutes,
     actions: 0,
     position: startLoc.id,
@@ -723,7 +983,11 @@ function addLog(run, text, tone) {
 /* ------------------------------------------------------------------ */
 
 function ensureLocation(run, locId) {
-  if (run.locations[locId]) return run.locations[locId];
+  if (run.locations[locId]) {
+    const existing = run.locations[locId];
+    initKeyRooms(existing, DATA.LOCATION_BY_ID[locId]);
+    return existing;
+  }
   const loc = DATA.LOCATION_BY_ID[locId];
   if (!loc) throw new Error(`未知点位: ${locId}`);
 
@@ -768,6 +1032,7 @@ function ensureLocation(run, locId) {
     state.outdoor = rollOutdoor(loc, mode);
   }
 
+  initKeyRooms(state, loc);
   run.locations[locId] = state;
   return state;
 }
@@ -937,6 +1202,7 @@ function settleRun(profile, run) {
   if (success) {
     profile.stats.extractions += 1;
     profile.stats.damExtractions += 1;
+    profile.stats.consecutiveFailures = 0;
     if (!profile.stats.extractionPoints.includes(result.extractionId)) {
       profile.stats.extractionPoints.push(result.extractionId);
     }
@@ -944,6 +1210,8 @@ function settleRun(profile, run) {
       profile.stats.bestExtractionValue,
       brought.reduce((sum, item) => sum + item.value, 0)
     );
+  } else {
+    profile.stats.consecutiveFailures = (Number(profile.stats.consecutiveFailures) || 0) + 1;
   }
   // 保险箱物资撤离失败也会带出，大红数量按“实际带出”累计。
   profile.stats.redsBroughtOut += countBigRed(brought);
@@ -1221,24 +1489,48 @@ function checkAi(run, state, mode) {
   return { hit: true, flesh, armorDamage, killed: false, ambush };
 }
 
-function checkRat(run, probability) {
+function checkRat(run, probability, options) {
   if (!chance(probability == null ? RULES.rat.chance : probability) || run.over) return null;
+  const opts = options || {};
+  const label = opts.label || '老六';
   const branch = weightedPick(RULES.rat.branches);
+  if (opts.markBad) run.badRat = true;
   if (branch.type === 'death') {
-    failRun(run, '搜刮时被老六击杀', 'rat');
-    addLog(run, '墙角蹲着的老六先开了枪。', 'bad');
+    failRun(run, opts.reason || `搜刮时被${label}击杀`, opts.source || 'rat');
+    addLog(run, opts.deathLog || `墙角蹲着的${label}先开了枪。`, 'bad');
     return { type: 'death' };
   }
   if (branch.type === 'kill') {
     const flesh = rollRange(branch.flesh);
-    hurt(run, flesh, 0, 'rat');
-    addLog(run, `反杀老六，肉伤 ${flesh}。`, 'warn');
+    hurt(run, flesh, 0, opts.source || 'rat');
+    addLog(run, opts.killLog || `反杀${label}，肉伤 ${flesh}。`, 'warn');
     return { type: 'kill', flesh };
   }
   run.health = 1;
   run.bag.items = [];
-  addLog(run, '被老六打倒，队友把你拖了起来：血量 1，背包清空，保险箱保留。', 'bad');
+  addLog(run, opts.rescueLog || `被${label}打倒，队友把你拖了起来：血量 1，背包清空，保险箱保留。`, 'bad');
   return { type: 'rescue' };
+}
+
+function rollEntryEvent(run, locId) {
+  const loc = DATA.LOCATION_BY_ID[locId];
+  const candidates = [{ type: 'trap' }, { type: 'code' }];
+  const squad = run.squads.find((entry) => entry.alive && entry.locationId === locId);
+  if (squad) {
+    candidates.push({ type: 'clash', squad });
+    candidates.push({ type: 'sneak', squad });
+  } else {
+    const adjacent = run.squads.find(
+      (entry) => entry.alive && loc.adj.includes(entry.locationId)
+    );
+    if (adjacent) candidates.push({ type: 'tail', squad: adjacent });
+  }
+  if (!chance(RULES.entryEvents.chance)) return { type: null };
+  return pick(candidates);
+}
+
+function isCoreLocation(locId) {
+  return RULES.coreArea.locations.includes(locId);
 }
 
 function rollEncounter(run, locId) {
@@ -1418,12 +1710,23 @@ const ACHIEVEMENT_CHECKS = {
   rich: ({ profile }) => assetsOf(profile) > 10000000,
   richer: ({ profile }) => assetsOf(profile) > 100000000,
   collector: ({ profile }) =>
-    RED_ITEMS.every((item) => profile.collection.includes(item.name)),
+    COLLECTIBLE_RED.every((item) => profile.collection.includes(item.name)),
   'human-defeat': ({ success, result }) => !success && result.source === 'ai',
   genius: ({ run }) => run.squadKills >= 4,
   'clear-map': ({ run }) => run.squadKills >= 5,
   'extract-all': ({ profile }) =>
     RULES.extraction.every((point) => profile.stats.extractionPoints.includes(point.id)),
+  'trap-boss': ({ success, result }) => !success && result.source === 'boss',
+  'trap-three': ({ run }) => (run.trapCount || 0) >= 3,
+  'detect-fail': ({ success, run }) => !success && Boolean(run.detectionFailed),
+  'premium-rat': ({ run }) => Boolean(run.premiumRat),
+  'bad-rat': ({ run }) => Boolean(run.badRat),
+  'justice-camp': ({ success, run }) => !success && Boolean(run.justiceFailed),
+  'card-five': ({ success, brought }) =>
+    success && brought.filter((item) => ITEM_BY_NAME[item.name]?.category === '房卡').length >= 5,
+  'unlucky-three': ({ profile }) => profile.stats.consecutiveFailures >= 3,
+  'all-red': ({ success, brought }) =>
+    success && brought.length > 0 && brought.every((item) => item.quality === 'red'),
 };
 
 function checkAchievements(profile, context) {
@@ -1453,7 +1756,7 @@ function checkAchievements(profile, context) {
 function collectibleRedItems(profile) {
   const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
     const item = ITEM_BY_NAME[name];
-    return item && item.quality === 'red' && !profile.collection.includes(name);
+    return item && item.quality === 'red' && item.category !== '房卡' && !profile.collection.includes(name);
   });
   return [...new Set(names)];
 }
@@ -1461,7 +1764,7 @@ function collectibleRedItems(profile) {
 function moveToCollection(profile, names) {
   const allowed = names.filter((name) => {
     const item = ITEM_BY_NAME[name];
-    return item && item.quality === 'red' && !profile.collection.includes(name);
+    return item && item.quality === 'red' && item.category !== '房卡' && !profile.collection.includes(name);
   });
   profile.collection.push(...allowed);
   for (const name of allowed) {
@@ -1501,6 +1804,22 @@ function sellAll(profile) {
     run: { squadKills: 0 },
   });
   return { count: names.length, total, names, unlocked };
+}
+
+function sellStashItem(profile, name) {
+  const def = ITEM_BY_NAME[name];
+  if (!def) return { ok: false, message: '没有这件物资' };
+  let index = profile.stash.bag.indexOf(name);
+  let place = 'bag';
+  if (index < 0) {
+    index = profile.stash.safe.indexOf(name);
+    place = 'safe';
+  }
+  if (index < 0) return { ok: false, message: '仓库里没有这件物资' };
+  profile.stash[place].splice(index, 1);
+  profile.cash += def.value;
+  refreshMaxAssets(profile);
+  return { ok: true, name, value: def.value };
 }
 
 function bankruptcy(profile) {
@@ -1632,6 +1951,23 @@ const Engine = {
   killSquad,
   clearAi,
   checkAi,
+  RED_ITEMS,
+  GOLD_ITEMS,
+  BLUE_ITEMS,
+  CARD_ITEMS,
+  COLLECTIBLE_RED,
+  makeKeyCard,
+  keyPouchCards,
+  availableKeyCards,
+  depositKeyCard,
+  keyRoomDefs,
+  keyRoomForCard,
+  keyRoomActionFor,
+  initKeyRooms,
+  consumeKeyCard,
+  openKeyRoom,
+  rollEntryEvent,
+  isCoreLocation,
   checkRat,
   rollEncounter,
   nearbySquads,
@@ -1654,6 +1990,7 @@ const Engine = {
   collectibleRedItems,
   moveToCollection,
   sellAll,
+  sellStashItem,
   bankruptcy,
   bagValue,
   safeValue,

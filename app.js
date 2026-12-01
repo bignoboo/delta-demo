@@ -8,7 +8,8 @@
 // 短名：避免与 engine.js 的全局 DATA / RULES 重复声明。
 const R = Engine.RULES;
 const D = Engine.DATA;
-const RED_LIST = D.RED_ITEMS;
+const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡');
+const CARD_LIST = D.CARD_ITEMS || D.ITEMS.filter((item) => item.category === '房卡');
 const ITEM_DEFS = D.ITEM_BY_NAME;
 
 const appEl = document.getElementById('app');
@@ -22,6 +23,7 @@ const app = {
   run: null,
   overlay: null,
   selectedLoadout: 'standard',
+  selectedKeys: [],
   lastResult: null,
   saveExists: false,
   drag: null,
@@ -260,6 +262,7 @@ function hubScreen() {
       <div class="hub-grid">
         ${hubCard('交易行', 'MARKET', '卖出带出的物资，或领取破产补偿', `${stashCount} 件待售 · ${money(stash)}`, 'to-market', 'market')}
         ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length} 件`, 'to-collection', 'vault')}
+        ${hubCard('钥匙包', 'KEY POUCH', '存入房卡，入局时最多携带四张', `${profile.keyPouch.length} 张房卡`, 'to-keypouch', 'vault')}
         ${hubCard('成就', 'ACHIEVEMENTS', '每一局都在往全成就靠近', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements', 'trophy')}
         ${hubCard('记录', 'RECORDS', '最高资产、带出大红数与撤离率', `撤离率 ${record.rate.toFixed(0)}%`, 'to-records', 'chart')}
       </div>
@@ -304,6 +307,8 @@ function selectScreen() {
   const profile = app.profile;
   const loadout = R.loadouts[app.selectedLoadout];
   const remaining = profile.cash - loadout.cost;
+  const keyCards = Engine.keyPouchCards(profile);
+  const selectedKeys = app.selectedKeys.filter((name) => keyCards.some((card) => card.name === name)).slice(0, R.keyCard.maxEquip);
   return `<section class="screen screen--select">
     <header class="topbar">
       <button class="ghost-btn" data-action="back">← 返回</button>
@@ -350,6 +355,28 @@ function selectScreen() {
         ${loadoutCard('knife')}
         ${loadoutCard('standard')}
         ${loadoutCard('assault')}
+      </div>
+
+      <div class="key-select-block">
+        <div class="section-head section-head--tight">
+          <span class="eyebrow">KEY POUCH</span>
+          <h2>钥匙包</h2>
+          <p>最多携带 ${R.keyCard.maxEquip} 张房卡，已选 ${selectedKeys.length}/${R.keyCard.maxEquip}。房卡耐久 ${R.keyCard.durability}，每开一次房扣 ${R.keyCard.useCost}。</p>
+        </div>
+        ${keyCards.length
+          ? `<div class="key-select-grid">${keyCards.map((card) => {
+            const selected = selectedKeys.includes(card.name);
+            const room = Engine.keyRoomForCard(card.name);
+            return `<button class="key-card ${selected ? 'is-selected' : ''}" data-action="toggle-key" data-name="${esc(card.name)}">
+              <span class="key-card__art">${itemArt(card, 'key-card__image')}</span>
+              <span class="key-card__copy">
+                <strong>${esc(card.name)}</strong>
+                <small>${esc(room?.location || '未知点位')} · 耐久 ${card.durability}/${R.keyCard.durability}</small>
+              </span>
+              <i class="key-card__check" aria-hidden="true">${selected ? '✓' : '+'}</i>
+            </button>`;
+          }).join('')}</div>`
+          : '<p class="empty-line">钥匙包里还没有房卡。带出房卡后到特勤处存入。</p>'}
       </div>
 
       <div class="start-bar">
@@ -402,6 +429,10 @@ function matchScreen() {
   const taskAction = Engine.taskActionFor(run, run.position);
   const gateAction = Engine.gateActionFor(run, run.position);
   const bossAction = Engine.bossActionFor(run, run.position);
+  const keyAction = Engine.keyRoomActionFor(run, run.position);
+  const passages = (run.passages || []).filter((entry) => entry.from === run.position);
+  const detected = run.detectedLocation === run.position;
+  const coreArea = Engine.isCoreLocation(run.position);
   const canLoot = Engine.hasLoot(locState);
   const unopened = locState.containers.filter((container) => !container.opened);
   const safeType = run.safeSpawns[run.position];
@@ -418,6 +449,12 @@ function matchScreen() {
   if (locState.ai) tags.push('人机活动');
   if (locState.boss) tags.push('BOSS 赛伊德');
   if (squadHere) tags.push('敌方小队');
+  if (coreArea) tags.push('核心区');
+  if (keyAction) tags.push('钥匙房');
+  if (detected) tags.push('已被探测 · 伏击不可用');
+  if (run.detectionPending) tags.push('已被探测 · 行动有风险');
+  if (run.justiceCamp) tags.push('乌鲁鲁的封锁');
+  if (passages.length) tags.push('单向通道');
   if (extraction) tags.push(extractionState.allowed ? '撤离点 · 可用' : '撤离点 · 条件未满足');
 
   const healthPercent = Math.max(0, Math.min(100, (run.health / run.healthMax) * 100));
@@ -475,6 +512,12 @@ function matchScreen() {
           <div class="gate-row"><span>背包</span><strong>${money(Engine.bagValue(run))}</strong></div>
           <div class="gate-row"><span>保险箱</span><strong>${money(Engine.safeValue(run))}</strong></div>
         </div>
+
+        <div class="mini-panel">
+          <span class="mini-panel__label">钥匙包 · ${run.keys.length}/${R.keyCard.maxEquip}</span>
+          <strong>${run.keys.length ? run.keys.map((card) => `${esc(card.name)}（${card.durability}）`).join('、') : '未携带房卡'}</strong>
+          <small>${run.keys.length ? '开卡时消耗耐久' : '在特勤处钥匙包中选择'}</small>
+        </div>
       </aside>
 
       <main class="match-center">
@@ -497,9 +540,9 @@ function matchScreen() {
         </div>
 
         <div class="action-grid">
-          <button class="action-btn" data-action="ambush">
+          <button class="action-btn" data-action="ambush" ${detected ? 'disabled' : ''}>
             <span class="action-btn__icon">${icon('eye')}</span>
-            <span class="action-btn__copy"><strong>伏击</strong><small>蹲最近落地点 · 等一队人</small></span>
+            <span class="action-btn__copy"><strong>伏击</strong><small>${detected ? '已被探测 · 暂不可用' : '蹲最近落地点 · 等一队人'}</small></span>
           </button>
           <button class="action-btn" data-action="search" ${canLoot ? '' : 'disabled'}>
             <span class="action-btn__icon">${icon('bag')}</span>
@@ -519,7 +562,9 @@ function matchScreen() {
           ${taskAction ? `<button class="context-btn" data-action="task">${esc(taskAction.label)}</button>` : ''}
           ${gateAction ? `<button class="context-btn" data-action="gate">${esc(gateAction.label)}</button>` : ''}
           ${bossAction ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
-          ${!taskAction && !gateAction && !bossAction ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : ''}
+          ${keyAction ? `<button class="context-btn" data-action="keyroom">${esc(keyAction.label)}</button>` : ''}
+          ${passages.map((entry) => `<button class="context-btn" data-action="passage" data-id="${esc(entry.to)}">通道 → ${esc(D.LOCATION_BY_ID[entry.to]?.name || entry.to)}</button>`).join('')}
+          ${!taskAction && !gateAction && !bossAction && !keyAction && !passages.length ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : ''}
         </div>
 
         <div class="adj-block">
@@ -540,7 +585,7 @@ function matchScreen() {
             <div><strong>搜刮</strong><span>搜刮前、完成搜刮后各 10% 老六；人机会在点位里打冷枪。</span></div>
             <div><strong>撤离</strong><span>撤离不受相邻限制，但每个撤离点的条件必须满足。</span></div>
             <div><strong>损失</strong><span>撤离失败只带出保险箱，背包物资全部丢失。</span></div>
-            <div><strong>时间</strong><span>伏击/搜刮/前进每 2 次选择消耗 1 分钟；撤离固定消耗 3 分钟。</span></div>
+            <div><strong>时间</strong><span>伏击/搜刮/前进每次选择消耗 1 分钟；撤离固定消耗 3 分钟。</span></div>
           </div>
         </div>
       </main>
@@ -681,6 +726,64 @@ function collectionScreen() {
         <button class="primary-btn" data-action="collect-all" ${candidates.length ? '' : 'disabled'}>
           <span class="primary-btn__copy"><strong>一键放入</strong><small>${candidates.length ? `${candidates.length} 件可放入` : '没有可放入的红色物资'}</small></span>
         </button>
+        <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
+      </div>
+    </main>
+  </section>`;
+}
+
+function keyPouchScreen() {
+  const profile = app.profile;
+  const stored = Engine.keyPouchCards(profile);
+  const available = Engine.availableKeyCards(profile);
+  return `<section class="screen screen--keypouch">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>钥匙包</strong><small>KEY POUCH</small></div></div>
+      <div class="wallet"><span>已存入</span><strong>${stored.length} 张</strong></div>
+    </header>
+
+    <main class="keypouch-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">KEY POUCH</span>
+        <h1>钥匙包</h1>
+        <p>存入后的房卡不能取出，也不能卖出。入局时最多携带 ${R.keyCard.maxEquip} 张；每开一次钥匙房消耗 ${R.keyCard.useCost} 点耐久，耐久归零销毁。</p>
+      </div>
+
+      <div class="keypouch-grid">
+        <section class="panel">
+          <header class="panel-head"><div><strong>已存入房卡</strong><small>${stored.length} 张</small></div></header>
+          <div class="keypouch-list">
+            ${stored.length ? stored.map((card) => {
+              const room = Engine.keyRoomForCard(card.name);
+              return `<div class="keypouch-row q-${card.quality}">
+                ${itemThumb(card)}
+                <div><strong>${esc(card.name)}</strong><small>${esc(room?.location || '未知点位')} · 耐久 ${card.durability}/${R.keyCard.durability}</small></div>
+                <span>${esc(room?.name || '钥匙房')}</span>
+              </div>`;
+            }).join('') : '<p class="empty-line">还没有房卡。带出房卡后可以在右侧存入。</p>'}
+          </div>
+        </section>
+
+        <section class="panel">
+          <header class="panel-head"><div><strong>仓库中的房卡</strong><small>${available.length} 种可存入</small></div></header>
+          <div class="keypouch-list">
+            ${available.length ? available.map((card) => {
+              const room = Engine.keyRoomForCard(card.name);
+              return `<div class="keypouch-row q-${card.quality}">
+                ${itemThumb(card)}
+                <div><strong>${esc(card.name)}</strong><small>${esc(room?.location || '未知点位')} · 价值 ${money(card.value)}</small></div>
+                <div class="keypouch-row__actions">
+                  <button class="btn btn--small" data-action="deposit-key" data-name="${esc(card.name)}">存入</button>
+                  <button class="btn btn--small btn--ghost" data-action="sell-key" data-name="${esc(card.name)}">卖出</button>
+                </div>
+              </div>`;
+            }).join('') : '<p class="empty-line">仓库里没有可存入的房卡。</p>'}
+          </div>
+        </section>
+      </div>
+
+      <div class="footer-actions">
         <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
       </div>
     </main>
@@ -1248,6 +1351,33 @@ function finishSearch() {
     if (left) toast(`待整理区 ${left} 件物资已清空。`, 'warn');
     Engine.clearStaging(run);
     app.overlay = null;
+
+    if (run.codeRatPending) {
+      run.codeRatPending = false;
+      if (Engine.chance(R.entryEvents.codeBadRatChance)) {
+        run.badRat = true;
+        const bad = Engine.checkRat(run, 1, {
+          label: '坏鼠鼠',
+          reason: '被坏鼠鼠背刺',
+          deathLog: '你被坏鼠鼠背刺了。',
+          killLog: '你反手打死了坏鼠鼠。',
+          rescueLog: '你被坏鼠鼠背刺，队友把你拖了起来：血量 1，背包清空。',
+        });
+        if (run.over) {
+          endRun();
+          return;
+        }
+        if (bad?.type === 'kill') toast('你反手打死了坏鼠鼠。', 'warn');
+        if (bad?.type === 'rescue') toast('你被坏鼠鼠背刺，队友救起：血量 1，背包清空。', 'bad');
+      }
+    }
+
+    if (Engine.chance(R.detection.postSearchChance)) {
+      run.detectionPending = true;
+      Engine.addLog(run, '你已被探测到：下次前进/撤离会被盯上。', 'bad');
+      toast('你已被探测到：下次前进或撤离会被盯上。', 'bad');
+    }
+
     const rat = Engine.checkRat(run, R.rat.postChance);
     if (run.over) {
       endRun();
@@ -1256,6 +1386,19 @@ function finishSearch() {
     if (rat?.type === 'kill') toast(`搜刮后反杀老六：肉伤 ${rat.flesh}`, 'warn');
     if (rat?.type === 'rescue') toast('搜刮后被老六打倒，队友救起：血量 1，背包清空。', 'bad');
     persist();
+
+    if (run.justiceNotice) {
+      run.justiceNotice = false;
+      persist();
+      dialog({
+        kicker: 'EVENT / 乌鲁鲁',
+        title: '你惊动了乌鲁鲁！',
+        body: '<p>由于你痛杀鼠鼠，你惊动了乌鲁鲁！本局选择撤离时，100% 会遭遇堵撤离点。</p>',
+        closable: false,
+        actions: [{ label: '继续', tone: 'btn--primary', onClick: () => { app.overlay = null; render(); } }],
+      });
+      return;
+    }
     render();
   };
   if (left) {
@@ -1763,7 +1906,7 @@ function currentLocState() {
   return Engine.ensureLocation(app.run, app.run.position);
 }
 
-function openAiCounter(locState) {
+function openAiCounter(locState, options) {
   const run = app.run;
   if (!run) return;
   const loadout = R.ai.counterLoadout[run.situation] || 'standard';
@@ -1774,6 +1917,7 @@ function openAiCounter(locState) {
     aiState: locState,
     lootLoadout: loadout,
     locId: run.position,
+    detectionFight: Boolean(options && options.detection),
     title: '反伏击',
     kicker: 'COUNTER AMBUSH',
     intro: '人机把你逼进了死角，只能应战。',
@@ -1822,6 +1966,141 @@ function openAdvance() {
   });
 }
 
+function openCodeEvent() {
+  dialog({
+    kicker: 'EVENT / 暗号',
+    title: '新年快乐！',
+    body: '<p>你突然听到一声“新年快乐！”，仔细一看，是一只鼠鼠在眼前蹦蹦跳跳。</p>',
+    closable: false,
+    actions: [
+      { label: '回应暗号', tone: 'btn--primary', onClick: openCodeResponse },
+      { label: '痛下杀手', tone: 'btn--danger', onClick: () => openCodeLoot('kill') },
+    ],
+  });
+}
+
+function openCodeResponse() {
+  dialog({
+    kicker: 'EVENT / 回应暗号',
+    title: '鼠鼠的背包',
+    body: '<p>你回应暗号后，鼠鼠脱下背包让你检查。它蹲在一边，眼巴巴地看着你。</p>',
+    closable: false,
+    actions: [
+      { label: '搜刮', tone: 'btn--primary', onClick: () => openCodeLoot('search') },
+      { label: '放他离开', tone: 'btn--ghost', onClick: openCodeRelease },
+    ],
+  });
+}
+
+function openCodeLoot(kind) {
+  const run = app.run;
+  if (!run) return;
+  const state = currentLocState();
+  const box = Engine.makeEnemyContainer('knife', '鼠鼠的背包');
+  state.containers.push(box);
+  if (kind === 'search') {
+    run.codeRatPending = true;
+    Engine.addLog(run, '你开始翻鼠鼠的背包。', 'dim');
+  } else {
+    run.justiceCamp = true;
+    run.justiceNotice = true;
+    Engine.addLog(run, '你痛下杀手，鼠鼠倒下了。', 'bad');
+  }
+  persist();
+  openLoot(run.position);
+}
+
+function openCodeRelease() {
+  const run = app.run;
+  if (!run) return;
+  if (Engine.chance(R.entryEvents.codePremiumChance)) {
+    run.premiumRat = true;
+    const heart = D.ITEM_BY_NAME['非洲之心'];
+    const pool = D.RED_ITEMS.filter((item) => item.category !== '房卡' && item.name !== '非洲之心');
+    const roll = Math.random();
+    let candidates = [];
+    if (roll < 0.1 && heart) {
+      candidates = [heart];
+    } else if (roll < 0.4) {
+      candidates = pool.filter((item) => item.w === 2 && item.h === 2);
+    } else if (roll < 0.7) {
+      candidates = pool.filter((item) => (item.w === 2 && item.h === 3) || (item.w === 3 && item.h === 2));
+    } else {
+      candidates = pool.filter((item) => (item.w === 3 && item.h === 3) || (item.w === 3 && item.h === 4));
+    }
+    const def = candidates.length ? Engine.pick(candidates) : (heart || Engine.pick(D.RED_ITEMS));
+    const item = Engine.makeItem(def.name);
+    run.staging.push(item);
+    Engine.addLog(run, '鼠鼠感激地献上大礼，待整理区多了一件红色物资。', 'good');
+    persist();
+    openLoot(run.position);
+    toast('极品鼠鼠！待整理区出现了红色物资。', 'good');
+    return;
+  }
+  Engine.addLog(run, '鼠鼠朝你拜了拜，钻进草丛不见了。', 'dim');
+  persist();
+  render();
+  toast('鼠鼠离开了。', 'dim');
+}
+
+function handleEntryDetection(state) {
+  const run = app.run;
+  if (!run || !Engine.chance(R.detection.entryChance)) return false;
+  run.detectedLocation = run.position;
+  Engine.addLog(run, '你已被探测到，伏击选项不可用。', 'bad');
+  toast('你已被探测到，伏击选项不可用。', 'bad');
+  if (Engine.chance(R.detection.counterChance)) {
+    persist();
+    openAiCounter(state, { detection: true });
+    return true;
+  }
+  return false;
+}
+
+function handleEntryEvent(event, state) {
+  const run = app.run;
+  if (!run) return;
+  if (!event || !event.type) {
+    Engine.addLog(run, '这一路没有遇到人。', 'dim');
+    persist();
+    render();
+    return;
+  }
+  if (event.type === 'trap') {
+    run.trapCount = (run.trapCount || 0) + 1;
+    Engine.hurt(run, R.entryEvents.trapDamage, 0, 'trap');
+    Engine.addLog(run, `你踩到了牧羊人的声波陷阱，肉伤 ${R.entryEvents.trapDamage}。`, 'bad');
+    if (run.over) {
+      endRun();
+      return;
+    }
+    if (Engine.chance(R.entryEvents.trapCounterChance)) {
+      persist();
+      openAiCounter(state);
+      return;
+    }
+    persist();
+    render();
+    toast('你被陷阱炸伤，但没有引来敌人。', 'warn');
+    return;
+  }
+  if (event.type === 'code') {
+    openCodeEvent();
+    return;
+  }
+  if (event.type === 'clash' || event.type === 'sneak') {
+    startEncounterFight(event.type, event.squad, run.position);
+    persist();
+    return;
+  }
+  if (event.type === 'tail') {
+    app.overlay = { type: 'tail', squad: event.squad };
+    renderOverlay();
+    persist();
+    return;
+  }
+}
+
 function doMove(locId) {  const run = app.run;
   if (!run || run.over) return;
   const current = D.LOCATION_BY_ID[run.position];
@@ -1841,6 +2120,16 @@ function doMove(locId) {  const run = app.run;
     openAiCounter(state);
     return;
   }
+  if (run.detectionPending) {
+    run.detectionPending = false;
+    if (Engine.chance(R.detection.moveCounterChance)) {
+      persist();
+      openAiCounter(state, { detection: true });
+      return;
+    }
+    toast('探测信号消散了，你趁机转移。', 'warn');
+  }
+  if (run.detectedLocation === run.position) run.detectedLocation = null;
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -1849,17 +2138,9 @@ function doMove(locId) {  const run = app.run;
   persist();
   render();
 
-  const encounter = Engine.rollEncounter(run, locId);
-  if (encounter.type === 'clash' || encounter.type === 'sneak') {
-    startEncounterFight(encounter.type, encounter.squad, locId);
-  } else if (encounter.type === 'tail') {
-    app.overlay = { type: 'tail', squad: encounter.squad };
-    renderOverlay();
-  } else {
-    Engine.addLog(run, '这一路没有遇到人。', 'dim');
-    persist();
-    render();
-  }
+  if (handleEntryDetection(targetState)) return;
+  const event = Engine.rollEntryEvent(run, locId);
+  handleEntryEvent(event, targetState);
 }
 
 function doSearch() {
@@ -1902,6 +2183,10 @@ function doSearch() {
 function doAmbush() {
   const run = app.run;
   if (!run || run.over) return;
+  if (run.detectedLocation === run.position) {
+    toast('你已被探测到，伏击选项不可用。', 'bad');
+    return;
+  }
   if (!Engine.tick(run)) {
     endRun();
     return;
@@ -1926,6 +2211,76 @@ function doAmbush() {
   Engine.addLog(run, nearby.length ? '你在最近落地点附近蹲了下来。' : '你蹲了很久，最近落地点没有队伍经过。', 'dim');
   persist();
   render();
+}
+
+function doKeyRoom() {
+  const run = app.run;
+  if (!run || run.over) return;
+  const state = currentLocState();
+  const rooms = state.keyRooms || [];
+  if (!rooms.length) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  const openRoom = (roomId) => {
+    const result = Engine.openKeyRoom(app.profile, run, run.position, roomId);
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    if (result.destroyed) toast(`${result.room.card} 耐久耗尽，已销毁。`, 'warn');
+    if (result.type === 'passage') {
+      render();
+      toast('地下通道已开启：单向通往行政西楼或行政东楼。', 'good');
+      return;
+    }
+    openLoot(run.position);
+    toast(`${result.room.name} 已开启。`, 'good');
+  };
+  dialog({
+    kicker: 'KEY ROOM / 开卡',
+    title: '选择要开启的钥匙房',
+    body: `<p>每个钥匙房需要对应房卡。房卡每次开启消耗 ${R.keyCard.useCost} 点耐久，耐久归零销毁。</p>`,
+    closable: false,
+    actions: [
+      ...rooms.map((room) => {
+        const card = (run.keys || []).find((entry) => entry.name === room.card);
+        const label = room.opened
+          ? `${room.name} · 已被开启`
+          : card
+            ? `${room.name} · ${room.card}（${card.durability}）`
+            : `${room.name} · 缺少房卡`;
+        return {
+          label,
+          tone: room.opened || !card ? 'btn--ghost' : 'btn--primary',
+          onClick: () => openRoom(room.id),
+        };
+      }),
+      { label: '取消', tone: 'btn--ghost' },
+    ],
+  });
+}
+
+function doPassage(targetId) {
+  const run = app.run;
+  if (!run || run.over) return;
+  const passage = (run.passages || []).find((entry) => entry.from === run.position && entry.to === targetId);
+  if (!passage) return;
+  if (!Engine.tick(run)) {
+    endRun();
+    return;
+  }
+  if (run.detectedLocation === run.position) run.detectedLocation = null;
+  run.position = targetId;
+  if (!run.visited.includes(targetId)) run.visited.push(targetId);
+  const state = Engine.ensureLocation(run, targetId);
+  state.visited = true;
+  Engine.addLog(run, `通过单向通道抵达 ${D.LOCATION_BY_ID[targetId].name}。`, 'good');
+  persist();
+  render();
+  toast(`已通过通道抵达 ${D.LOCATION_BY_ID[targetId].name}。`, 'good');
 }
 
 function doExtractList() {
@@ -1954,6 +2309,18 @@ function startExtractionAttempt(pointId, options) {
     endRun();
     return;
   }
+  if (run.justiceCamp) {
+    run.detectionPending = false;
+    openExtractionCamp(point, { justice: true });
+    return;
+  }
+  if (run.detectionPending) {
+    run.detectionPending = false;
+    if (Engine.chance(R.detection.extractCampChance)) {
+      openExtractionCamp(point, { detection: true });
+      return;
+    }
+  }
   const skipCamp = Boolean(options && options.skipCamp) || run.extractClear === point.id;
   if (!skipCamp && Engine.chance(R.extractionCamp.chance)) {
     openExtractionCamp(point);
@@ -1972,9 +2339,10 @@ function startExtractionAttempt(pointId, options) {
   completeExtraction(point);
 }
 
-function openExtractionCamp(point) {
+function openExtractionCamp(point, options) {
   const run = app.run;
   if (!run) return;
+  const opts = options || {};
   const loadout = R.ai.counterLoadout[run.situation] || 'standard';
   Engine.addLog(run, `撤离点「${point.name}」有人堵截。`, 'bad');
   startFight({
@@ -1984,9 +2352,15 @@ function openExtractionCamp(point) {
     lootLoadout: loadout,
     locId: run.position,
     extractPointId: point.id,
+    detectionCamp: Boolean(opts.detection),
+    justiceCamp: Boolean(opts.justice),
     title: '堵撤离点',
     kicker: 'EXTRACTION / BLOCKED',
-    intro: `你刚靠近${point.name}，枪口就从掩体后抬了起来。对方堵住了撤离路线，只能强行突围。`,
+    intro: opts.justice
+      ? `乌鲁鲁的人堵住了${point.name}。你惊动了他们，只能强行突围。`
+      : opts.detection
+        ? `你的行踪暴露了，${point.name}已经有人架好了枪。`
+        : `你刚靠近${point.name}，枪口就从掩体后抬了起来。对方堵住了撤离路线，只能强行突围。`,
     opponentName: '堵撤离点的队伍',
   });
   persist();
@@ -2157,7 +2531,11 @@ function handleFightRoll() {
       run.extractClear = payload.extractPointId;
       Engine.addLog(run, '堵撤离点的队伍已被击退，撤离路线打通。', 'good');
     }
+    if (payload.justiceCamp) run.justiceCamp = false;
     if (payload.onWinNext) payload.onWinNext();
+  } else if (result.outcome === 'lose') {
+    if (payload.detectionCamp || payload.detectionFight) run.detectionFailed = true;
+    if (payload.justiceCamp) run.justiceFailed = true;
   }
   // 输了就不要再把“已结束的对局”写进存档，避免重开后卡在结果里。
   if (!run.over) persist();
@@ -2357,6 +2735,7 @@ const screens = {
   match: matchScreen,
   result: resultScreen,
   collection: collectionScreen,
+  keypouch: keyPouchScreen,
   market: marketScreen,
   achievements: achievementsScreen,
   records: recordsScreen,
@@ -2402,6 +2781,7 @@ function promptNewGame() {
       app.run = null;
       app.lastResult = null;
       app.selectedLoadout = 'standard';
+      app.selectedKeys = [];
       app.saveExists = true;
       Engine.writeSave(app.profile, null);
       toast('新的行动记录已开始。', 'good');
@@ -2436,7 +2816,10 @@ function startRun() {
   }
   app.profile.cash -= loadout.cost;
   Engine.refreshMaxAssets(app.profile);
-  app.run = Engine.createRun(loadout.id);
+  const keyCards = app.profile.keyPouch
+    .filter((card) => app.selectedKeys.includes(card.name))
+    .slice(0, R.keyCard.maxEquip);
+  app.run = Engine.createRun(loadout.id, keyCards);
   Engine.ensureLocation(app.run, app.run.position).visited = true;
   app.saveExists = true;
   persist();
@@ -2523,8 +2906,34 @@ const actions = {
   'to-select': () => go('select'),
   'to-market': () => go('market'),
   'to-collection': () => go('collection'),
+  'to-keypouch': () => go('keypouch'),
   'to-achievements': () => go('achievements'),
   'to-records': () => go('records'),
+  'deposit-key': (element) => {
+    const result = Engine.depositKeyCard(app.profile, element.dataset.name);
+    persist();
+    render();
+    toast(result.message, result.ok ? 'good' : 'bad');
+  },
+  'sell-key': (element) => {
+    const result = Engine.sellStashItem(app.profile, element.dataset.name);
+    persist();
+    render();
+    toast(result.ok ? `已卖出 ${result.name}，获得 ${money(result.value)}。` : result.message, result.ok ? 'good' : 'bad');
+  },
+  'toggle-key': (element) => {
+    const name = element.dataset.name;
+    const index = app.selectedKeys.indexOf(name);
+    if (index >= 0) {
+      app.selectedKeys.splice(index, 1);
+    } else if (app.selectedKeys.length < R.keyCard.maxEquip) {
+      app.selectedKeys.push(name);
+    } else {
+      toast(`最多携带 ${R.keyCard.maxEquip} 张房卡。`, 'bad');
+      return;
+    }
+    render();
+  },
   'back': goBack,
   'close-overlay': closeOverlayAction,
   'pick-loadout': (element) => {
@@ -2563,6 +2972,8 @@ const actions = {
   'task': doTaskAction,
   'gate': doGateAction,
   'boss': doBossAction,
+  'keyroom': doKeyRoom,
+  'passage': (element) => doPassage(element.dataset.id),
   'extract-point': (element) => doExtractPoint(element.dataset.id),
   'loot-open': (element) => {
     const run = app.run;
@@ -2571,6 +2982,26 @@ const actions = {
     const locState = Engine.ensureLocation(run, overlay.locId);
     const container = locState.containers.find((entry) => entry.key === element.dataset.key);
     if (!container || container.opened) return;
+    if (Engine.isCoreLocation(overlay.locId)) {
+      const coreRoll = Math.random();
+      if (coreRoll < R.coreArea.containerCounterChance) {
+        persist();
+        openAiCounter(locState);
+        return;
+      }
+      if (coreRoll < R.coreArea.containerCounterChance + R.coreArea.containerRatChance) {
+        const rat = Engine.checkRat(run, 1);
+        if (run.over) {
+          endRun();
+          return;
+        }
+        persist();
+        renderOverlay();
+        if (rat?.type === 'kill') toast(`反杀老六：肉伤 ${rat.flesh}`, 'warn');
+        if (rat?.type === 'rescue') toast('被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+        return;
+      }
+    }
     const opened = Engine.openContainer(run, locState, container.key);
     if (!opened) return;
     if (opened.taskOnly) {

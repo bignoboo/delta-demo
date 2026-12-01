@@ -556,7 +556,7 @@
       "category": "家具物品",
       "quality": "gold",
       "w": 1,
-      "h": 2,
+      "h": 1,
       "value": 60000,
       "image": "assets/items/item_061.png"
     },
@@ -1101,31 +1101,121 @@
       "image": "assets/items/item_121.png"
     },
     {
-      "name": "红房卡",
+      "name": "东楼经理室",
       "category": "房卡",
       "quality": "red",
       "w": 1,
       "h": 1,
-      "value": 2000000,
+      "value": 4290000,
       "image": "assets/items/item_122.png"
     },
     {
-      "name": "金房卡",
+      "name": "变电站技术室",
+      "category": "房卡",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 3630000,
+      "image": "assets/items/item_122.png"
+    },
+    {
+      "name": "西楼调控房",
       "category": "房卡",
       "quality": "gold",
       "w": 1,
       "h": 1,
-      "value": 500000,
+      "value": 540000,
       "image": "assets/items/item_123.png"
     },
     {
-      "name": "紫房卡",
+      "name": "西楼监视室",
+      "category": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 330000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "设备领用室",
+      "category": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 280000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "售票办公室",
       "category": "房卡",
       "quality": "purple",
       "w": 1,
       "h": 1,
-      "value": 300000,
-      "image": "assets/items/item_124.png"
+      "value": 470000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "军营保管室",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 410000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "水泥厂宿舍201",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 360000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "中心贵宾室",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 320000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "水泥厂办公室",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 360000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "地下通道钥匙",
+      "category": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 210000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "西楼医务室",
+      "category": "房卡",
+      "quality": "blue",
+      "w": 1,
+      "h": 1,
+      "value": 110000,
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "变电站宿舍",
+      "category": "房卡",
+      "quality": "blue",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "image": "assets/items/item_123.png"
     }
   ]
 }
