@@ -3244,6 +3244,22 @@ ul {
   cursor: grabbing;
 }
 
+.inv-item,
+.staging-item {
+  touch-action: none;
+  -webkit-touch-callout: none;
+}
+
+.touch-drag-ghost {
+  position: fixed;
+  z-index: 9999;
+  margin: 0;
+  pointer-events: none;
+  opacity: 0.9;
+  transform: translate(-50%, -50%) scale(0.96);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+
 .inv-item.is-dragging,
 .staging-item.is-dragging {
   opacity: 0.35;

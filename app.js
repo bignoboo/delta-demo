@@ -33,6 +33,8 @@ const app = {
   lastResult: null,
   saveExists: false,
   drag: null,
+  touchPending: null,
+  touchDrag: null,
   suppressClick: false,
 };
 
@@ -1499,7 +1501,7 @@ function clearDropTargets() {
   overlayEl.querySelectorAll('.inv-grid.is-drop-target, [data-staging-drop].is-drop-target').forEach((target) => {
     target.classList.remove('is-drop-target');
   });
-  overlayEl.querySelectorAll('.inv-item.is-dragging').forEach((item) => {
+  overlayEl.querySelectorAll('.inv-item.is-dragging, .staging-item.is-dragging').forEach((item) => {
     item.classList.remove('is-dragging');
   });
 }
@@ -1590,6 +1592,146 @@ document.addEventListener('dragend', () => {
   window.setTimeout(() => {
     app.suppressClick = false;
   }, 180);
+});
+
+/* 移动端没有可用的 HTML5 拖放，用 pointer 事件补一套触摸拖拽。 */
+function touchDropTargetAt(clientX, clientY) {
+  const element = document.elementFromPoint(clientX, clientY);
+  if (!element) return { grid: null, lane: null };
+  return {
+    grid: element.closest('.inv-grid'),
+    lane: element.closest('[data-staging-drop]'),
+  };
+}
+
+function highlightTouchTarget(grid, lane) {
+  overlayEl.querySelectorAll('.inv-grid.is-drop-target, [data-staging-drop].is-drop-target').forEach((target) => {
+    target.classList.remove('is-drop-target');
+  });
+  if (grid) grid.classList.add('is-drop-target');
+  else if (lane) lane.classList.add('is-drop-target');
+}
+
+function removeTouchGhost() {
+  if (app.touchDrag?.ghost) app.touchDrag.ghost.remove();
+  if (app.touchDrag?.item) app.touchDrag.item.classList.remove('is-dragging');
+  clearDropTargets();
+}
+
+function beginTouchDrag(item, event) {
+  const rect = item.getBoundingClientRect();
+  const ghost = item.cloneNode(true);
+  ghost.classList.add('touch-drag-ghost');
+  ghost.removeAttribute('data-drag-source');
+  ghost.removeAttribute('data-uid');
+  ghost.setAttribute('aria-hidden', 'true');
+  ghost.style.width = `${rect.width}px`;
+  ghost.style.height = `${rect.height}px`;
+  ghost.style.left = `${event.clientX}px`;
+  ghost.style.top = `${event.clientY}px`;
+  document.body.appendChild(ghost);
+  item.classList.add('is-dragging');
+  app.touchDrag = {
+    source: item.dataset.dragSource,
+    uid: item.dataset.uid,
+    pointerId: event.pointerId,
+    ghost,
+    item,
+  };
+  app.suppressClick = true;
+}
+
+function finishTouchDrag(event, cancelled) {
+  const drag = app.touchDrag;
+  if (!drag) {
+    app.touchPending = null;
+    return;
+  }
+  const run = app.run;
+  const target = cancelled ? { grid: null, lane: null } : touchDropTargetAt(event.clientX, event.clientY);
+  if (drag.ghost) drag.ghost.remove();
+  if (drag.item) drag.item.classList.remove('is-dragging');
+  clearDropTargets();
+  app.touchDrag = null;
+  app.touchPending = null;
+  app.suppressClick = true;
+  window.setTimeout(() => {
+    app.suppressClick = false;
+  }, 240);
+  if (!run || cancelled) return;
+
+  let result = null;
+  if (target.grid) {
+    const cols = Number(target.grid.dataset.cols) || run.bag.w;
+    const rows = Number(target.grid.dataset.rows) || run.bag.h;
+    const rect = target.grid.getBoundingClientRect();
+    const x = Math.floor((event.clientX - rect.left) / (rect.width / cols));
+    const y = Math.floor((event.clientY - rect.top) / (rect.height / rows));
+    result = Engine.moveInventoryItem(run, drag.source, target.grid.dataset.grid, drag.uid, x, y);
+  } else if (target.lane && drag.source !== 'staging') {
+    result = Engine.moveInventoryItem(run, drag.source, 'staging', drag.uid);
+  }
+
+  if (!result) return;
+  if (!result.ok) {
+    toast(result.message, 'bad');
+    return;
+  }
+  persist();
+  renderOverlay();
+  toast(result.message, 'good');
+}
+
+document.addEventListener('pointerdown', (event) => {
+  if (event.pointerType === 'mouse' || event.isPrimary === false) return;
+  const overlay = app.overlay;
+  if (!overlay || (overlay.type !== 'bag' && overlay.type !== 'staging')) return;
+  const item = event.target.closest('[data-drag-source]');
+  if (!item || event.target.closest('button')) return;
+  app.touchPending = {
+    item,
+    pointerId: event.pointerId,
+    startX: event.clientX,
+    startY: event.clientY,
+  };
+});
+
+document.addEventListener('pointermove', (event) => {
+  const pending = app.touchPending;
+  if (!pending || pending.pointerId !== event.pointerId) return;
+  if (!app.touchDrag) {
+    const distance = Math.hypot(event.clientX - pending.startX, event.clientY - pending.startY);
+    if (distance < 7) return;
+    event.preventDefault();
+    beginTouchDrag(pending.item, event);
+  } else {
+    event.preventDefault();
+  }
+  const drag = app.touchDrag;
+  if (!drag) return;
+  drag.ghost.style.left = `${event.clientX}px`;
+  drag.ghost.style.top = `${event.clientY}px`;
+  const target = touchDropTargetAt(event.clientX, event.clientY);
+  if (target.lane && drag.source === 'staging') {
+    highlightTouchTarget(null, null);
+    return;
+  }
+  highlightTouchTarget(target.grid, target.lane);
+}, { passive: false });
+
+document.addEventListener('pointerup', (event) => {
+  if (!app.touchPending || app.touchPending.pointerId !== event.pointerId) return;
+  if (app.touchDrag) {
+    event.preventDefault();
+    finishTouchDrag(event, false);
+  } else {
+    app.touchPending = null;
+  }
+});
+
+document.addEventListener('pointercancel', (event) => {
+  if (!app.touchPending || app.touchPending.pointerId !== event.pointerId) return;
+  finishTouchDrag(event, true);
 });
 
 function discardItemDialog(source, itemUid) {
@@ -1690,7 +1832,7 @@ function bagOverlayHtml() {
       ${gridHtml(run.safe, 'safe')}
     </div>
   </div>
-  <p class="overlay-note">拖动背包/保险箱里的物资可以换位或互换容器内容；形状或容量不足会拒绝。点击物资可以翻转、移动或丢弃。${fromLoot ? '返回后会回到搜刮页面。' : ''}</p>`;
+  <p class="overlay-note">拖动背包/保险箱里的物资可以换位或互换容器内容；PC 用鼠标拖动，移动端按住物资拖动。形状或容量不足会拒绝。点击物资可以翻转、移动或丢弃。${fromLoot ? '返回后会回到搜刮页面。' : ''}</p>`;
   return panelHtml({
     kicker: 'INVENTORY / 背包',
     title: '背包与保险箱',
