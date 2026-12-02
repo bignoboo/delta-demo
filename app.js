@@ -12,6 +12,11 @@ const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡');
 const CARD_LIST = D.CARD_ITEMS || D.ITEMS.filter((item) => item.category === '房卡');
 const ITEM_DEFS = D.ITEM_BY_NAME;
 const UPDATES = typeof DS_UPDATES !== 'undefined' ? DS_UPDATES : [];
+const MINI_ART = {
+  knife: './assets/minigame/跑刀装.jpg',
+  standard: './assets/minigame/常规装.jpg',
+  assault: './assets/minigame/猛攻装.jpg',
+};
 
 const appEl = document.getElementById('app');
 const overlayEl = document.getElementById('overlay-root');
@@ -179,7 +184,7 @@ function homeScreen() {
           <small>三角洲模拟器 · 战术行动终端</small>
         </div>
       </div>
-      <div class="home-head__meta"><span>ZONE-01 · 零号大坝</span><span>BUILD 2026.11</span></div>
+      <div class="home-head__meta"><span>ZONE-01 · 零号大坝</span><span>BUILD 2026.12</span></div>
     </header>
 
     <main class="home-main">
@@ -434,6 +439,7 @@ function matchScreen() {
   const keyAction = Engine.keyRoomActionFor(run, run.position);
   const passages = (run.passages || []).filter((entry) => entry.from === run.position);
   const detected = run.detectedLocation === run.position;
+  const avoidLock = Boolean(run.avoidLock);
   const coreArea = Engine.isCoreLocation(run.position);
   const canLoot = Engine.hasLoot(locState);
   const unopened = locState.containers.filter((container) => !container.opened);
@@ -456,6 +462,7 @@ function matchScreen() {
   if (detected) tags.push('已被探测 · 伏击不可用');
   if (run.detectionPending) tags.push('已被探测 · 行动有风险');
   if (run.justiceCamp) tags.push('乌鲁鲁的封锁');
+  if (avoidLock) tags.push('避其锋芒 · 仅可前进/撤离');
   if (passages.length) tags.push('单向通道');
   if (extraction) tags.push(extractionState.allowed ? '撤离点 · 可用' : '撤离点 · 条件未满足');
 
@@ -542,13 +549,13 @@ function matchScreen() {
         </div>
 
         <div class="action-grid">
-          <button class="action-btn" data-action="ambush" ${detected ? 'disabled' : ''}>
+          <button class="action-btn" data-action="ambush" ${detected || avoidLock ? 'disabled' : ''}>
             <span class="action-btn__icon">${icon('eye')}</span>
-            <span class="action-btn__copy"><strong>伏击</strong><small>${detected ? '已被探测 · 暂不可用' : '蹲最近落地点 · 等一队人'}</small></span>
+            <span class="action-btn__copy"><strong>伏击</strong><small>${avoidLock ? '避其锋芒 · 不可用' : detected ? '已被探测 · 暂不可用' : '蹲最近落地点 · 等一队人'}</small></span>
           </button>
-          <button class="action-btn" data-action="search" ${canLoot ? '' : 'disabled'}>
+          <button class="action-btn" data-action="search" ${canLoot && !avoidLock ? '' : 'disabled'}>
             <span class="action-btn__icon">${icon('bag')}</span>
-            <span class="action-btn__copy"><strong>搜刮</strong><small>${canLoot ? '开容器 · 10% 老六' : '这里已经空了'}</small></span>
+            <span class="action-btn__copy"><strong>搜刮</strong><small>${avoidLock ? '避其锋芒 · 不可用' : canLoot ? '开容器 · 老六风险' : '这里已经空了'}</small></span>
           </button>
           <button class="action-btn" data-action="advance" ${loc.adj.length ? '' : 'disabled'}>
             <span class="action-btn__icon">${icon('foot')}</span>
@@ -561,12 +568,12 @@ function matchScreen() {
         </div>
 
         <div class="context-actions">
-          ${taskAction ? `<button class="context-btn" data-action="task">${esc(taskAction.label)}</button>` : ''}
-          ${gateAction ? `<button class="context-btn" data-action="gate">${esc(gateAction.label)}</button>` : ''}
-          ${bossAction ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
-          ${keyAction ? `<button class="context-btn" data-action="keyroom">${esc(keyAction.label)}</button>` : ''}
+          ${taskAction && !avoidLock ? `<button class="context-btn" data-action="task">${esc(taskAction.label)}</button>` : ''}
+          ${gateAction && !avoidLock ? `<button class="context-btn" data-action="gate">${esc(gateAction.label)}</button>` : ''}
+          ${bossAction && !avoidLock ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
+          ${keyAction && !avoidLock ? `<button class="context-btn" data-action="keyroom">${esc(keyAction.label)}</button>` : ''}
           ${passages.map((entry) => `<button class="context-btn" data-action="passage" data-id="${esc(entry.to)}">通道 → ${esc(D.LOCATION_BY_ID[entry.to]?.name || entry.to)}</button>`).join('')}
-          ${!taskAction && !gateAction && !bossAction && !keyAction && !passages.length ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : ''}
+          ${avoidLock ? '<span class="context-hint">已避其锋芒：只能前进、走通道或撤离。</span>' : (!taskAction && !gateAction && !bossAction && !keyAction && !passages.length ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : '')}
         </div>
 
         <div class="adj-block">
@@ -1391,19 +1398,12 @@ function finishSearch() {
       run.codeRatPending = null;
       if (Engine.chance(R.entryEvents.codeBadRatChance)) {
         run.badRat = true;
-        const bad = Engine.checkRat(run, 1, {
-          label: '坏鼠鼠',
-          reason: '被坏鼠鼠背刺',
-          deathLog: '你被坏鼠鼠背刺了。',
-          killLog: '你反手打死了坏鼠鼠。',
-          rescueLog: '你被坏鼠鼠背刺，队友把你拖了起来：血量 1，背包清空。',
+        const bad = Engine.rollRatEncounter(run, 1, { label: '坏鼠鼠', loadout: 'knife' });
+        startRatFight(bad, {
+          intro: '你被坏鼠鼠背刺了。对方抽出短刀扑了上来。',
+          failReason: '被坏鼠鼠背刺',
         });
-        if (run.over) {
-          endRun();
-          return;
-        }
-        if (bad?.type === 'kill') toast('你反手打死了坏鼠鼠。', 'warn');
-        if (bad?.type === 'rescue') toast('你被坏鼠鼠背刺，队友救起：血量 1，背包清空。', 'bad');
+        return;
       }
     } else if (run.codeRatPending) {
       run.codeRatPending = null;
@@ -1415,13 +1415,11 @@ function finishSearch() {
       toast('你已被探测到：下次前进或撤离会被盯上。', 'bad');
     }
 
-    const rat = Engine.checkRat(run, R.rat.postChance);
-    if (run.over) {
-      endRun();
+    const rat = Engine.rollRatEncounter(run, R.rat.postChance);
+    if (rat) {
+      startRatFight(rat, { intro: '搜刮完转身时，墙角有人先开了枪。' });
       return;
     }
-    if (rat?.type === 'kill') toast(`搜刮后反杀老六：肉伤 ${rat.flesh}`, 'warn');
-    if (rat?.type === 'rescue') toast('搜刮后被老六打倒，队友救起：血量 1，背包清空。', 'bad');
     persist();
 
     if (run.justiceNotice) {
@@ -1769,13 +1767,17 @@ function extractOverlayHtml() {
   if (!run) return '';
   const list = Engine.extractionList(run);
   const body = `<div class="extract-list">
-    ${list.map((point) => `<button class="extract-row ${point.allowed ? '' : 'is-locked'}" data-action="extract-point" data-id="${point.id}" ${point.allowed ? '' : 'disabled'}>
+    ${list.map((point) => {
+      const blocked = Boolean(run.avoidLock && run.avoidExtraction === point.id);
+      const allowed = point.allowed && !blocked;
+      return `<button class="extract-row ${allowed ? '' : 'is-locked'}" data-action="extract-point" data-id="${point.id}" ${allowed ? '' : 'disabled'}>
       <div class="extract-row__copy">
         <strong>${point.name}</strong>
-        <small>${point.condition}</small>
+        <small>${blocked ? '刚刚被人堵过，换一个撤离点' : point.condition}</small>
       </div>
-      <span class="extract-row__state">${point.allowed ? (point.type === 'drop' ? '需丢包' : '可用') : point.reason}</span>
-    </button>`).join('')}
+      <span class="extract-row__state">${blocked ? '已被堵 · 换点' : allowed ? (point.type === 'drop' ? '需丢包' : '可用') : point.reason}</span>
+    </button>`;
+    }).join('')}
   </div>
   <p class="overlay-note">撤离不受相邻点位限制，但必定消耗 3 分钟；剩余时间不足 3 分钟时视为撤离失败。若选择丢包撤离，背包内全部物资会被丢弃。</p>`;
   return panelHtml({
@@ -1791,22 +1793,37 @@ function extractOverlayHtml() {
 /* 弹层：战斗 / 伏击 / 尾随                                             */
 /* ------------------------------------------------------------------ */
 
-function fightOdds(kind, matchup) {
-  return R.fightTables[kind]?.[matchup] || { win: 0, lose: 0, pause: 0 };
+function miniClass(loadoutId) {
+  return R.miniGame.classes[loadoutId] || R.miniGame.classes.standard;
 }
 
-function fightResultHtml(overlay) {
+function enemyLoadoutOf(payload) {
+  return payload.enemyLoadout || payload.lootLoadout || (payload.squad && payload.squad.loadout) || 'standard';
+}
+
+function miniBarsHtml(prefix, health, healthMax, armor, armorMax) {
+  return `<div class="mg-bars">
+    <div class="mg-bar mg-bar--hp"><span>HP</span><i><b id="mg-${prefix}-hp-bar"></b></i><em id="mg-${prefix}-hp">${health}</em></div>
+    <div class="mg-bar mg-bar--armor"><span>甲</span><i><b id="mg-${prefix}-armor-bar"></b></i><em id="mg-${prefix}-armor">${armor}</em></div>
+  </div>`;
+}
+
+function miniResultHtml(overlay) {
+  const run = app.run;
   const result = overlay.result;
-  if (!result) return '';
-  if (result.outcome === 'win') {
-    return `<p class="fight-result is-win">敌方全部倒地。</p>
-      <div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armorDamage}</strong></span></div>`;
-  }
-  if (result.outcome === 'pause') {
-    return `<p class="fight-result is-pause">双方脱离接触。</p>
-      <div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armorDamage}</strong></span></div>`;
-  }
-  return '<p class="fight-result is-lose">你被击倒，本局行动结束。</p>';
+  if (!run || !result) return '';
+  const outcomeText = result.outcome === 'win' ? '战斗胜利' : result.outcome === 'pause' ? '点到为止' : '战斗失败';
+  const outcomeClass = result.outcome === 'win' ? 'is-win' : result.outcome === 'pause' ? 'is-pause' : 'is-lose';
+  return `<p class="fight-result ${outcomeClass}">${outcomeText}</p>
+    <div class="mg-result-grid">
+      <div><span>你 · 交火结束时</span><strong>${result.playerHealth} 血 / ${result.playerArmor} 甲</strong><small>上限 ${result.playerHealthMax} / ${result.playerArmorMax}</small></div>
+      <div><span>敌方 · ${esc(result.enemyName)}</span><strong>${result.enemyHealth} 血 / ${result.enemyArmor} 甲</strong><small>上限 ${result.enemyHealthMax} / ${result.enemyArmorMax}</small></div>
+    </div>
+    <p class="overlay-note">${result.outcome === 'win'
+      ? '敌方血量清零。战后整备已按原有血包/甲修规则执行。'
+      : result.outcome === 'pause'
+        ? '时间耗尽，双方均未倒下。继续会先整备，再以当前血甲重新交火；避其锋芒后只能前进或撤离。'
+        : '己方血量清零，本局行动结束。'}</p>`;
 }
 
 function fightOverlayHtml() {
@@ -1814,62 +1831,54 @@ function fightOverlayHtml() {
   const overlay = app.overlay;
   if (!run || !overlay) return '';
   const payload = overlay.payload;
-  const odds = fightOdds(payload.kind, payload.matchup);
-  const oddsRows = [
-    { label: '胜', value: odds.win, tone: 'is-win' },
-    { label: '负', value: odds.lose, tone: 'is-lose' },
-  ];
-  if (odds.pause) oddsRows.push({ label: '点到为止', value: odds.pause, tone: 'is-pause' });
+  const enemyId = enemyLoadoutOf(payload);
+  const enemy = R.loadouts[enemyId] || R.loadouts.standard;
+  const playerClass = miniClass(run.loadoutId);
+  const enemyClass = miniClass(enemyId);
+  const enemyHealth = overlay.enemyState ? overlay.enemyState.health : enemy.health;
+  const enemyArmor = overlay.enemyState ? overlay.enemyState.armor : enemy.armor;
 
-  const readyBody = `<p class="fight-intro">${payload.intro}</p>
-    <div class="fight-versus">
-      <div><span>你</span><strong>${R.loadouts[run.loadoutId].name}</strong><small>${run.health} 血 / ${run.armor} 甲</small></div>
-      <span class="vs">VS</span>
-      <div><span>敌方</span><strong>${payload.opponentName}</strong><small>${payload.kind === 'ambush' ? '被蹲守' : '已接触'}</small></div>
-    </div>
-    <div class="odds-grid">
-      ${oddsRows.map((row) => `<div class="odds ${row.tone}"><span>${row.label}</span><strong>${Math.round(row.value * 100)}%</strong></div>`).join('')}
-    </div>
-    <p class="overlay-note">获胜伤害不会超过当前血量 + 护甲；负则直接撤离失败。</p>`;
-
-  const resultBody = `${fightResultHtml(overlay)}
-    <div class="fight-versus">
-      <div><span>当前状态</span><strong>${run.health} 血 / ${run.armor} 甲</strong><small>护甲上限 ${run.armorMax}</small></div>
-      <span class="vs">·</span>
-      <div><span>战果</span><strong>${overlay.result?.outcome === 'win' ? '击败' : overlay.result?.outcome === 'pause' ? '脱离' : '失败'}</strong><small>本局小队击杀 ${run.squadKills}</small></div>
-    </div>`;
-
-  const body = overlay.phase === 'ready' ? readyBody : resultBody;
   const actions = [];
-  if (overlay.phase === 'ready') {
-    actions.push({ label: '开火', tone: 'btn--primary', action: 'fight-roll' });
-    if (payload.optional) actions.push({ label: '放弃', tone: 'btn--ghost', action: 'fight-leave' });
-  } else if (overlay.result?.outcome === 'win') {
-    if (payload.extractPointId) {
-      actions.push({ label: '继续撤离', tone: 'btn--primary', action: 'fight-extract' });
+  if (overlay.phase === 'result') {
+    if (overlay.result?.outcome === 'win') {
+      if (payload.extractPointId) actions.push({ label: '继续撤离', tone: 'btn--primary', action: 'fight-extract' });
+      if (payload.lootLoadout) actions.push({ label: '搜刮战利品', tone: payload.extractPointId ? 'btn--ghost' : 'btn--primary', action: 'fight-loot' });
+      actions.push({ label: payload.returnToLoot ? '返回搜刮' : '离开该点', tone: 'btn--ghost', action: 'fight-leave' });
+    } else if (overlay.result?.outcome === 'pause') {
+      actions.push({ label: '继续', tone: 'btn--primary', action: 'fight-continue' });
+      actions.push({ label: '避其锋芒', tone: 'btn--ghost', action: 'fight-avoid' });
+    } else {
+      actions.push({ label: '确认', tone: 'btn--primary', action: 'fight-lose-ok' });
     }
-    if (payload.lootLoadout) {
-      actions.push({
-        label: '搜刮战利品',
-        tone: payload.extractPointId ? 'btn--ghost' : 'btn--primary',
-        action: 'fight-loot',
-      });
-    }
-    actions.push({ label: '离开该点', tone: 'btn--ghost', action: 'fight-leave' });
-  } else if (overlay.result?.outcome === 'pause') {
-    actions.push({ label: '继续打', tone: 'btn--danger', action: 'fight-continue' });
-    actions.push({ label: '离开该点', tone: 'btn--ghost', action: 'fight-leave' });
-  } else {
-    actions.push({ label: '确认', tone: 'btn--primary', action: 'fight-lose-ok' });
   }
 
+  const body = overlay.phase === 'game'
+    ? `<div class="mg-arena" id="mg-arena" data-player="${esc(run.loadoutId)}" data-enemy="${esc(enemyId)}">
+        <div class="mg-entity mg-entity--enemy" id="mg-enemy" style="--mg-size:${enemyClass.iconSize}px">
+          ${miniBarsHtml('enemy', enemyHealth, enemy.health, enemyArmor, enemy.armor)}
+          <div class="mg-icon"><img src="${esc(MINI_ART[enemyId])}" alt="${esc(enemy.name)}"></div>
+          <span class="mg-name">${esc(payload.opponentName || enemy.name)}</span>
+        </div>
+        <div class="mg-entity mg-entity--player" id="mg-player" style="--mg-size:${playerClass.iconSize}px">
+          ${miniBarsHtml('player', run.health, run.healthMax, run.armor, run.armorMax)}
+          <div class="mg-icon"><img src="${esc(MINI_ART[run.loadoutId])}" alt="${esc(R.loadouts[run.loadoutId].name)}"></div>
+          <span class="mg-name">${esc(R.loadouts[run.loadoutId].name)}</span>
+        </div>
+        <div class="mg-bullets" id="mg-bullets"></div>
+        <span class="mg-timer" id="mg-timer">${R.miniGame.timeLimit}</span>
+        <span class="mg-arena__hint">自动交火 · 装甲优先承伤</span>
+      </div>
+      <div class="mg-foot">${esc(payload.intro)}</div>`
+    : miniResultHtml(overlay);
+
   return `<div class="overlay">
-    <div class="overlay__panel ${payload.mandatory ? 'is-mandatory' : ''}" role="dialog" aria-modal="true">
-      <header class="overlay__head">
-        <div><span class="eyebrow">${payload.kicker}</span><h2>${payload.title}</h2></div>
+    <div class="overlay__panel overlay__panel--fight is-mandatory" role="dialog" aria-modal="true">
+      <header class="mg-head">
+        <div><span class="eyebrow">${esc(payload.kicker)}</span><h2>${esc(payload.title)}</h2></div>
+        ${overlay.phase === 'game' ? '<span class="mg-head__time">剩余时间 <strong id="mg-timer-head">' + R.miniGame.timeLimit + '</strong>s</span>' : ''}
       </header>
       <div class="overlay__body">${body}</div>
-      <footer class="overlay__actions">${actions.map((action) => `<button class="btn ${action.tone}" data-action="${action.action}">${action.label}</button>`).join('')}</footer>
+      ${actions.length ? `<footer class="overlay__actions">${actions.map((action) => `<button class="btn ${action.tone}" data-action="${action.action}">${action.label}</button>`).join('')}</footer>` : ''}
     </div>
   </div>`;
 }
@@ -1933,9 +1942,302 @@ function persist() {
   Engine.writeSave(app.profile, app.run);
 }
 
+function stopMiniGame() {
+  const mini = app.overlay && app.overlay.mini;
+  if (!mini) return;
+  mini.running = false;
+  if (mini.raf) window.cancelAnimationFrame(mini.raf);
+}
+
 function startFight(payload) {
-  app.overlay = { type: 'fight', phase: 'ready', result: null, payload };
+  stopMiniGame();
+  app.overlay = { type: 'fight', phase: 'game', result: null, payload, mini: null, enemyState: null };
   renderOverlay();
+  window.requestAnimationFrame(() => startMiniGame());
+}
+
+function startMiniGame() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!run || !overlay || overlay.type !== 'fight' || overlay.phase !== 'game') return;
+  const arena = document.getElementById('mg-arena');
+  if (!arena) return;
+  const enemyId = enemyLoadoutOf(overlay.payload);
+  const enemyDef = R.loadouts[enemyId] || R.loadouts.standard;
+  if (!overlay.enemyState) {
+    overlay.enemyState = {
+      loadoutId: enemyId,
+      health: enemyDef.health,
+      maxHealth: enemyDef.health,
+      armor: enemyDef.armor,
+      maxArmor: enemyDef.armor,
+    };
+  }
+  const playerEl = document.getElementById('mg-player');
+  const enemyEl = document.getElementById('mg-enemy');
+  if (!playerEl || !enemyEl) return;
+  const width = arena.clientWidth;
+  const height = arena.clientHeight;
+  if (!width || !height) return;
+  const playerClass = miniClass(run.loadoutId);
+  const enemyClass = miniClass(enemyId);
+  const mini = {
+    width,
+    height,
+    time: R.miniGame.timeLimit,
+    last: performance.now(),
+    nextPlayerFire: performance.now() + playerClass.fireInterval,
+    nextEnemyFire: performance.now() + enemyClass.fireInterval,
+    bullets: [],
+    running: true,
+    player: {
+      x: width * 0.36,
+      y: height * R.miniGame.playerY,
+      dir: 1,
+      size: playerClass.iconSize,
+      speed: playerClass.speed,
+      fireInterval: playerClass.fireInterval,
+      bulletSpeed: playerClass.bulletSpeed,
+      bulletSize: playerClass.bulletSize,
+      damage: playerClass.damage,
+      el: playerEl,
+    },
+    enemy: {
+      x: width * 0.64,
+      y: height * R.miniGame.enemyY,
+      dir: -1,
+      size: enemyClass.iconSize,
+      speed: enemyClass.speed,
+      fireInterval: enemyClass.fireInterval,
+      bulletSpeed: enemyClass.bulletSpeed,
+      bulletSize: enemyClass.bulletSize,
+      damage: enemyClass.damage,
+      el: enemyEl,
+    },
+  };
+  overlay.mini = mini;
+  playerEl.style.width = `${playerClass.iconSize}px`;
+  enemyEl.style.width = `${enemyClass.iconSize}px`;
+  const loop = (now) => {
+    if (!mini.running) return;
+    const current = app.overlay;
+    if (!current || current !== overlay || current.phase !== 'game') return;
+    const dt = Math.min(0.05, (now - mini.last) / 1000);
+    mini.last = now;
+    mini.time -= dt;
+
+    for (const entity of [mini.player, mini.enemy]) {
+      entity.x += entity.dir * entity.speed * dt;
+      const half = entity.size / 2;
+      if (entity.x < half) {
+        entity.x = half;
+        entity.dir = 1;
+      } else if (entity.x > mini.width - half) {
+        entity.x = mini.width - half;
+        entity.dir = -1;
+      }
+    }
+
+    if (now >= mini.nextPlayerFire) {
+      mini.nextPlayerFire = now + mini.player.fireInterval;
+      spawnMiniBullet(mini, 'player');
+    }
+    if (now >= mini.nextEnemyFire) {
+      mini.nextEnemyFire = now + mini.enemy.fireInterval;
+      spawnMiniBullet(mini, 'enemy');
+    }
+
+    for (let index = mini.bullets.length - 1; index >= 0; index -= 1) {
+      const bullet = mini.bullets[index];
+      bullet.y += bullet.vy * dt;
+      bullet.el.style.left = `${bullet.x - bullet.size / 2}px`;
+      bullet.el.style.top = `${bullet.y - bullet.size / 2}px`;
+      let removed = false;
+      if (bullet.owner === 'player') {
+        if (
+          bullet.x + bullet.size / 2 >= mini.enemy.x - mini.enemy.size / 2 &&
+          bullet.x - bullet.size / 2 <= mini.enemy.x + mini.enemy.size / 2 &&
+          bullet.y - bullet.size / 2 <= mini.enemy.y + mini.enemy.size * 0.38 &&
+          bullet.y + bullet.size / 2 >= mini.enemy.y - mini.enemy.size * 0.38
+        ) {
+          damageMiniEnemy(mini, bullet.damage);
+          removed = true;
+        }
+      } else if (
+        bullet.x + bullet.size / 2 >= mini.player.x - mini.player.size / 2 &&
+        bullet.x - bullet.size / 2 <= mini.player.x + mini.player.size / 2 &&
+        bullet.y + bullet.size / 2 >= mini.player.y - mini.player.size * 0.38 &&
+        bullet.y - bullet.size / 2 <= mini.player.y + mini.player.size * 0.38
+      ) {
+        damageMiniPlayer(run, mini, bullet.damage);
+        removed = true;
+      }
+      if (bullet.y < -30 || bullet.y > mini.height + 30) removed = true;
+      if (removed) {
+        bullet.el.remove();
+        mini.bullets.splice(index, 1);
+      }
+    }
+
+    updateMiniHud(run, overlay, mini);
+    if (mini.enemy && overlay.enemyState.health <= 0) {
+      finishMiniGame('win');
+      return;
+    }
+    if (run.health <= 0) {
+      finishMiniGame('lose');
+      return;
+    }
+    if (mini.time <= 0) {
+      finishMiniGame('pause');
+      return;
+    }
+    mini.raf = window.requestAnimationFrame(loop);
+  };
+  updateMiniHud(run, overlay, mini);
+  mini.raf = window.requestAnimationFrame(loop);
+}
+
+function spawnMiniBullet(mini, owner) {
+  const entity = owner === 'player' ? mini.player : mini.enemy;
+  const size = entity.bulletSize;
+  const el = document.createElement('i');
+  el.className = `mg-bullet mg-bullet--${owner}`;
+  el.style.width = `${size}px`;
+  el.style.height = `${size * 1.8}px`;
+  el.style.left = `${entity.x - size / 2}px`;
+  el.style.top = `${entity.y + (owner === 'player' ? -entity.size / 2 : entity.size / 2)}px`;
+  const arena = document.getElementById('mg-arena');
+  if (arena) arena.appendChild(el);
+  mini.bullets.push({
+    owner,
+    x: entity.x,
+    y: entity.y + (owner === 'player' ? -entity.size / 2 : entity.size / 2),
+    vy: owner === 'player' ? -entity.bulletSpeed : entity.bulletSpeed,
+    size: size * 1.4,
+    damage: entity.damage,
+    el,
+  });
+}
+
+function damageMiniEnemy(mini, damage) {
+  const state = app.overlay.enemyState;
+  const armorLoss = Math.min(state.armor, damage);
+  state.armor -= armorLoss;
+  state.health = Math.max(0, state.health - (damage - armorLoss));
+  if (mini.enemy.el) {
+    mini.enemy.el.classList.add('is-hit');
+    window.setTimeout(() => mini.enemy.el && mini.enemy.el.classList.remove('is-hit'), 90);
+  }
+}
+
+function damageMiniPlayer(run, mini, damage) {
+  const armorLoss = Math.min(run.armor, damage);
+  run.armor = Math.max(0, run.armor - armorLoss);
+  run.health = Math.max(0, run.health - (damage - armorLoss));
+  if (mini.player.el) {
+    mini.player.el.classList.add('is-hit');
+    window.setTimeout(() => mini.player.el && mini.player.el.classList.remove('is-hit'), 90);
+  }
+}
+
+function updateMiniHud(run, overlay, mini) {
+  const setBar = (prefix, value, max, barId, textId) => {
+    const bar = document.getElementById(barId);
+    const text = document.getElementById(textId);
+    if (bar) bar.style.width = `${max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}%`;
+    if (text) text.textContent = String(Math.max(0, Math.round(value)));
+  };
+  const enemy = overlay.enemyState;
+  setBar('player', run.health, run.healthMax, 'mg-player-hp-bar', 'mg-player-hp');
+  setBar('player', run.armor, run.armorMax, 'mg-player-armor-bar', 'mg-player-armor');
+  setBar('enemy', enemy.health, enemy.maxHealth, 'mg-enemy-hp-bar', 'mg-enemy-hp');
+  setBar('enemy', enemy.armor, enemy.maxArmor, 'mg-enemy-armor-bar', 'mg-enemy-armor');
+  const timer = document.getElementById('mg-timer');
+  if (timer) timer.textContent = String(Math.max(0, Math.ceil(mini.time)));
+  const headTimer = document.getElementById('mg-timer-head');
+  if (headTimer) headTimer.textContent = String(Math.max(0, Math.ceil(mini.time)));
+  if (mini.player.el) {
+    mini.player.el.style.left = `${mini.player.x}px`;
+    mini.player.el.style.top = `${mini.player.y}px`;
+  }
+  if (mini.enemy.el) {
+    mini.enemy.el.style.left = `${mini.enemy.x}px`;
+    mini.enemy.el.style.top = `${mini.enemy.y}px`;
+  }
+}
+
+function finishMiniGame(outcome) {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!run || !overlay || overlay.type !== 'fight' || overlay.phase !== 'game') return;
+  stopMiniGame();
+  const payload = overlay.payload;
+  const enemyId = enemyLoadoutOf(payload);
+  const enemyDef = R.loadouts[enemyId] || R.loadouts.standard;
+  const enemyState = overlay.enemyState;
+  const result = {
+    outcome,
+    playerHealth: run.health,
+    playerArmor: run.armor,
+    playerHealthMax: run.healthMax,
+    playerArmorMax: run.armorMax,
+    enemyName: payload.opponentName || enemyDef.name,
+    enemyHealth: enemyState.health,
+    enemyArmor: enemyState.armor,
+    enemyHealthMax: enemyState.maxHealth,
+    enemyArmorMax: enemyState.maxArmor,
+    enemyLoadout: enemyId,
+  };
+  overlay.result = result;
+  overlay.phase = 'result';
+  if (outcome === 'win') {
+    if (payload.squad) Engine.killSquad(run, payload.squad);
+    if (payload.aiState) Engine.clearAi(run, payload.aiState);
+    Engine.recover(run);
+    if (payload.lootLoadout) {
+      const state = Engine.ensureLocation(run, payload.locId || run.position);
+      const box = Engine.makeEnemyContainer(payload.lootLoadout);
+      state.containers.push(box);
+      payload.enemyBoxKey = box.key;
+    }
+    if (payload.extractPointId) {
+      run.extractClear = payload.extractPointId;
+      Engine.addLog(run, '堵撤离点的队伍已被击退，撤离路线打通。', 'good');
+    }
+    if (payload.justiceCamp) run.justiceCamp = false;
+    if (payload.onWinNext) payload.onWinNext();
+  } else if (outcome === 'lose') {
+    run.health = 0;
+    if (payload.detectionCamp || payload.detectionFight) run.detectionFailed = true;
+    if (payload.justiceCamp) run.justiceFailed = true;
+    const source = payload.failSource || (payload.kind === 'rat' ? 'rat' : 'combat');
+    const reason = payload.failReason || (payload.kind === 'rat' ? '被老六击杀' : '交火落败');
+    Engine.failRun(run, reason, source);
+  }
+  if (!run.over) persist();
+  renderOverlay();
+}
+
+function startRatFight(encounter, options) {
+  const run = app.run;
+  if (!run || !encounter) return;
+  const opts = options || {};
+  const enemyLoadout = encounter.enemyLoadout || 'knife';
+  startFight({
+    kind: 'rat',
+    matchup: Engine.matchupOf(run.loadoutId, enemyLoadout),
+    mandatory: true,
+    lootLoadout: enemyLoadout,
+    locId: run.position,
+    title: encounter.label || '老六',
+    kicker: 'RAT / 遭遇',
+    intro: opts.intro || `墙角有人先开了枪。对方是${R.loadouts[enemyLoadout].name}。`,
+    opponentName: R.loadouts[enemyLoadout].name,
+    failReason: opts.failReason || `被${encounter.label || '老六'}击杀`,
+    returnToLoot: Boolean(opts.returnToLoot),
+    onWinNext: opts.onWinNext,
+  });
 }
 
 function currentLocState() {
@@ -2146,6 +2448,13 @@ function handleEntryEvent(event, state) {
   }
 }
 
+function canActAfterAvoid() {
+  const run = app.run;
+  if (!run || !run.avoidLock) return true;
+  toast('已避其锋芒：该点位只能前进、走通道或撤离。', 'bad');
+  return false;
+}
+
 function handleCoreActionEvent(state) {
   const run = app.run;
   if (!run || run.over) return false;
@@ -2156,14 +2465,11 @@ function handleCoreActionEvent(state) {
     openAiCounter(state);
     return false;
   }
-  const rat = Engine.checkRat(run, 1);
-  if (run.over) {
-    endRun();
+  const rat = Engine.rollRatEncounter(run, 1);
+  if (rat) {
+    startRatFight(rat, { intro: '核心区里有人先开了枪。' });
     return false;
   }
-  persist();
-  if (rat?.type === 'kill') toast(`核心区反杀老六：肉伤 ${rat.flesh}`, 'warn');
-  if (rat?.type === 'rescue') toast('核心区被老六打倒，队友救起：血量 1，背包清空。', 'bad');
   return true;
 }
 
@@ -2198,6 +2504,8 @@ function doMove(locId) {  const run = app.run;
   }
   if (run.detectedLocation === run.position) run.detectedLocation = null;
   if (run.codeRatPending === run.position) run.codeRatPending = null;
+  run.avoidLock = false;
+  run.avoidExtraction = null;
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -2213,7 +2521,7 @@ function doMove(locId) {  const run = app.run;
 
 function doSearch() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   const state = currentLocState();
   if (!Engine.hasLoot(state)) {
     toast('这里没有可搜刮的物资了。', 'bad');
@@ -2234,14 +2542,10 @@ function doSearch() {
     openAiCounter(state);
     return;
   }
-  const rat = Engine.checkRat(run);
-  if (run.over) {
-    endRun();
-    return;
-  }
+  const rat = Engine.rollRatEncounter(run, R.rat.chance);
   if (rat) {
-    if (rat.type === 'kill') toast(`反杀老六：肉伤 ${rat.flesh}`, 'warn');
-    if (rat.type === 'rescue') toast('被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+    startRatFight(rat);
+    return;
   }
   Engine.addLog(run, '开始搜刮。', 'dim');
   persist();
@@ -2251,7 +2555,7 @@ function doSearch() {
 
 function doAmbush() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   if (run.detectedLocation === run.position) {
     toast('你已被探测到，伏击选项不可用。', 'bad');
     return;
@@ -2284,7 +2588,7 @@ function doAmbush() {
 
 function doKeyRoom() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   const state = currentLocState();
   const rooms = state.keyRooms || [];
   if (!rooms.length) return;
@@ -2343,6 +2647,8 @@ function doPassage(targetId) {
   }
   if (run.detectedLocation === run.position) run.detectedLocation = null;
   if (run.codeRatPending === run.position) run.codeRatPending = null;
+  run.avoidLock = false;
+  run.avoidExtraction = null;
   run.position = targetId;
   if (!run.visited.includes(targetId)) run.visited.push(targetId);
   const state = Engine.ensureLocation(run, targetId);
@@ -2372,6 +2678,10 @@ function startExtractionAttempt(pointId, options) {
   const status = Engine.extractionStatus(run, point);
   if (!status.allowed) {
     toast(status.reason, 'bad');
+    return;
+  }
+  if (run.avoidLock && run.avoidExtraction === point.id) {
+    toast('该撤离点刚刚被人堵过，请选择其他撤离点。', 'bad');
     return;
   }
   if (!Engine.canSpendExtractionTime(run)) {
@@ -2451,7 +2761,7 @@ function completeExtraction(point) {
 
 function doTaskAction() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   const action = Engine.taskActionFor(run, run.position);
   if (!action) return;
   if (!Engine.tick(run)) {
@@ -2494,24 +2804,17 @@ function doTaskAction() {
       persist();
       return;
     }
-    const branch = Engine.weightedPick(R.rat.branches);
-    if (branch.type === 'death') {
-      Engine.failRun(run, '任务步骤被老六击杀', 'rat');
-      endRun();
+    const rat = Engine.rollRatEncounter(run, 1);
+    if (rat) {
+      startRatFight(rat, {
+        intro: '任务步骤进行到一半，墙角有人先开了枪。',
+        failReason: '任务步骤被老六击杀',
+        onWinNext: () => {
+          Engine.applyTaskStep(run, run.position);
+          persist();
+        },
+      });
       return;
-    }
-    if (branch.type === 'kill') {
-      const flesh = Engine.rollRange(branch.flesh);
-      Engine.hurt(run, flesh, 0, 'rat');
-      if (run.over) {
-        endRun();
-        return;
-      }
-      Engine.addLog(run, `任务途中反杀老六，肉伤 ${flesh}。`, 'warn');
-    } else {
-      run.health = 1;
-      run.bag.items = [];
-      Engine.addLog(run, '任务途中被老六打倒，队友救起：血量 1，背包清空。', 'bad');
     }
   }
   Engine.applyTaskStep(run, run.position);
@@ -2521,7 +2824,7 @@ function doTaskAction() {
 
 function doGateAction() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   const action = Engine.gateActionFor(run, run.position);
   if (!action) return;
   if (!Engine.tick(run)) {
@@ -2546,7 +2849,7 @@ function doGateAction() {
 
 function doBossAction() {
   const run = app.run;
-  if (!run || run.over) return;
+  if (!run || run.over || !canActAfterAvoid()) return;
   const state = currentLocState();
   if (!state || !state.boss) return;
   if (!Engine.tick(run)) {
@@ -2578,40 +2881,6 @@ function doBossAction() {
 /* 战斗 / 伏击 / 尾随 处理                                              */
 /* ------------------------------------------------------------------ */
 
-function handleFightRoll() {
-  const overlay = app.overlay;
-  const run = app.run;
-  if (!run || !overlay || overlay.type !== 'fight' || overlay.phase !== 'ready') return;
-  const payload = overlay.payload;
-  const result = Engine.fightRoll(run, payload.kind, payload.matchup);
-  overlay.result = result;
-  overlay.phase = 'result';
-
-  if (result.outcome === 'win') {
-    if (payload.squad) Engine.killSquad(run, payload.squad);
-    if (payload.aiState) Engine.clearAi(run, payload.aiState);
-    Engine.recover(run);
-    if (payload.lootLoadout) {
-      const locState = Engine.ensureLocation(run, payload.locId);
-      const box = Engine.makeEnemyContainer(payload.lootLoadout);
-      locState.containers.push(box);
-      payload.enemyBoxKey = box.key;
-    }
-    if (payload.extractPointId) {
-      run.extractClear = payload.extractPointId;
-      Engine.addLog(run, '堵撤离点的队伍已被击退，撤离路线打通。', 'good');
-    }
-    if (payload.justiceCamp) run.justiceCamp = false;
-    if (payload.onWinNext) payload.onWinNext();
-  } else if (result.outcome === 'lose') {
-    if (payload.detectionCamp || payload.detectionFight) run.detectionFailed = true;
-    if (payload.justiceCamp) run.justiceFailed = true;
-  }
-  // 输了就不要再把“已结束的对局”写进存档，避免重开后卡在结果里。
-  if (!run.over) persist();
-  render();
-}
-
 function handleFightExtract() {
   const run = app.run;
   const overlay = app.overlay;
@@ -2627,23 +2896,38 @@ function handleFightContinue() {
   const run = app.run;
   const overlay = app.overlay;
   if (!run || !overlay || overlay.type !== 'fight') return;
-  if (!Engine.tick(run)) {
-    endRun();
-    return;
-  }
-  overlay.phase = 'ready';
+  if (overlay.phase !== 'result' || overlay.result?.outcome !== 'pause') return;
+  Engine.recover(run);
+  Engine.addLog(run, '脱离接触，原地整备后再次交火。', 'dim');
+  overlay.phase = 'game';
   overlay.result = null;
   persist();
   renderOverlay();
+  window.requestAnimationFrame(() => startMiniGame());
+}
+
+function handleFightAvoid() {
+  const run = app.run;
+  const overlay = app.overlay;
+  if (!run || !overlay || overlay.type !== 'fight') return;
+  if (overlay.phase !== 'result' || overlay.result?.outcome !== 'pause') return;
+  const blocked = overlay.payload.extractPointId || null;
+  run.avoidLock = true;
+  run.avoidExtraction = blocked;
+  app.overlay = null;
+  persist();
+  render();
+  toast(blocked ? '已避其锋芒：该撤离点不可用，请选择其他撤离点，或先前进。' : '已避其锋芒：该点位只能前进或撤离。', 'warn');
 }
 
 function handleFightLeave() {
   const run = app.run;
   const overlay = app.overlay;
   if (!run || !overlay || overlay.type !== 'fight') return;
-  if (overlay.result && overlay.result.outcome === 'pause') {
-    Engine.recover(run);
-    Engine.addLog(run, '脱离接触，原地整备。', 'dim');
+  if (overlay.payload.returnToLoot) {
+    openLoot(overlay.payload.locId || run.position);
+    persist();
+    return;
   }
   app.overlay = null;
   persist();
@@ -3055,16 +3339,12 @@ const actions = {
     const container = locState.containers.find((entry) => entry.key === element.dataset.key);
     if (!container || container.opened) return;
     if (container.keyRoom) {
-      const rat = Engine.checkRat(run, R.keyRoom.containerRatChance);
+      const rat = Engine.rollRatEncounter(run, R.keyRoom.containerRatChance);
       if (rat) {
-        if (run.over) {
-          endRun();
-          return;
-        }
-        persist();
-        renderOverlay();
-        if (rat.type === 'kill') toast(`开容器时反杀老六：肉伤 ${rat.flesh}`, 'warn');
-        if (rat.type === 'rescue') toast('开容器时被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+        startRatFight(rat, {
+          intro: '钥匙房里有人先开了枪。',
+          returnToLoot: true,
+        });
         return;
       }
     }
@@ -3119,9 +3399,9 @@ const actions = {
   },
   'loot-take-all': takeAllLoot,
   'dialog': (element) => handleDialogAction(Number(element.dataset.index)),
-  'fight-roll': handleFightRoll,
   'fight-extract': handleFightExtract,
   'fight-continue': handleFightContinue,
+  'fight-avoid': handleFightAvoid,
   'fight-leave': handleFightLeave,
   'fight-loot': handleFightLoot,
   'fight-lose-ok': handleFightLoseOk,

@@ -740,6 +740,8 @@ function normalizeRun(run) {
   run.justiceCamp = Boolean(run.justiceCamp);
   run.justiceNotice = Boolean(run.justiceNotice);
   run.justiceFailed = Boolean(run.justiceFailed);
+  run.avoidLock = Boolean(run.avoidLock);
+  run.avoidExtraction = run.avoidExtraction || null;
   run.locations = run.locations && typeof run.locations === 'object' ? run.locations : {};
   for (const state of Object.values(run.locations)) {
     if (!state || typeof state !== 'object') continue;
@@ -944,6 +946,8 @@ function createRun(loadoutId, keyCards) {
     justiceCamp: false,
     justiceNotice: false,
     justiceFailed: false,
+    avoidLock: false,
+    avoidExtraction: null,
     minutes: RULES.time.minutes,
     actions: 0,
     position: startLoc.id,
@@ -1523,6 +1527,18 @@ function checkRat(run, probability, options) {
   return { type: 'rescue' };
 }
 
+function rollRatEncounter(run, probability, options) {
+  if (!run || run.over) return null;
+  if (!chance(probability == null ? RULES.rat.chance : probability)) return null;
+  const opts = options || {};
+  const enemyLoadout = opts.loadout || (chance(0.5) ? 'knife' : 'standard');
+  return {
+    type: 'rat',
+    label: opts.label || '老六',
+    enemyLoadout,
+  };
+}
+
 function rollEntryEvent(run, locId) {
   const loc = DATA.LOCATION_BY_ID[locId];
   const candidates = [{ type: 'trap' }, { type: 'code' }];
@@ -1988,6 +2004,7 @@ const Engine = {
   isCoreLocation,
   rollCoreActionEvent,
   checkRat,
+  rollRatEncounter,
   rollEncounter,
   nearbySquads,
   ambushChance,

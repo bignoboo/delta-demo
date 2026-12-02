@@ -124,6 +124,12 @@ assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金
 assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
 assert(RULES.coreArea.actionEventChance === 0.1, '核心区行动 10% 事件');
 assert(RULES.coreArea.actionEventSplit.counter === 0.5, '核心区事件反伏击/老六各半');
+assert(RULES.miniGame.classes.knife.iconSize < RULES.miniGame.classes.standard.iconSize, '跑刀图标小于常规');
+assert(RULES.miniGame.classes.standard.iconSize < RULES.miniGame.classes.assault.iconSize, '常规图标小于猛攻');
+const ratRollRun = Engine.createRun('standard');
+ratRollRun.position = '行政西楼';
+const ratEncounter = withRandom(0, () => Engine.rollRatEncounter(ratRollRun, 1));
+assert(ratEncounter && ratEncounter.enemyLoadout === 'knife', '老六可随机到跑刀装');
 const coreEventRun = Engine.createRun('standard');
 coreEventRun.position = '行政西楼';
 assert(withRandom(0, () => Engine.rollCoreActionEvent(coreEventRun)) === 'counter', '核心区行动事件可触发');

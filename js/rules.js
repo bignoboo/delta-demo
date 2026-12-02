@@ -79,6 +79,39 @@ const DS_RULES = {
 
   safe: { w: 3, h: 3 },
 
+  // 12.2：战斗改为自动交火小游戏。数值只影响手感，胜负由实时血甲决定。
+  miniGame: {
+    timeLimit: 22,
+    playerY: 0.8,
+    enemyY: 0.18,
+    classes: {
+      knife: {
+        speed: 70,
+        fireInterval: 360,
+        bulletSpeed: 330,
+        bulletSize: 4,
+        iconSize: 62,
+        damage: 10,
+      },
+      standard: {
+        speed: 105,
+        fireInterval: 260,
+        bulletSpeed: 410,
+        bulletSize: 6,
+        iconSize: 82,
+        damage: 12,
+      },
+      assault: {
+        speed: 140,
+        fireInterval: 180,
+        bulletSpeed: 500,
+        bulletSize: 8,
+        iconSize: 104,
+        damage: 15,
+      },
+    },
+  },
+
   loadouts: {
     knife: {
       id: 'knife',

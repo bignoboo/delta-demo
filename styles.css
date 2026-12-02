@@ -3658,6 +3658,258 @@ ul {
 }
 
 /* ---------------------------------------------------------
+   战斗小游戏
+   --------------------------------------------------------- */
+
+.overlay__panel--fight {
+  width: min(860px, 100%);
+  border-color: rgba(255, 91, 72, 0.4);
+}
+
+.mg-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 91, 72, 0.28);
+  background: linear-gradient(90deg, rgba(255, 91, 72, 0.14), rgba(18, 10, 8, 0.96) 70%);
+}
+
+.mg-head h2 {
+  margin-top: 3px;
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: clamp(24px, 3vw, 34px);
+  letter-spacing: 0.02em;
+}
+
+.mg-head__time {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.mg-head__time strong {
+  color: var(--danger);
+  font-size: 18px;
+}
+
+.mg-arena {
+  position: relative;
+  height: 520px;
+  margin: 4px 0 0;
+  overflow: hidden;
+  border: 1px solid rgba(184, 255, 61, 0.16);
+  background-color: #070c09;
+  background-image:
+    linear-gradient(rgba(184, 255, 61, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(184, 255, 61, 0.045) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.mg-arena::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at 50% 62%, rgba(184, 255, 61, 0.07), transparent 45%);
+  pointer-events: none;
+}
+
+.mg-entity {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  will-change: left, top;
+}
+
+.mg-icon {
+  width: var(--mg-size);
+  height: var(--mg-size);
+  overflow: hidden;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: rgba(5, 10, 7, 0.95);
+  box-shadow: 0 0 18px rgba(184, 255, 61, 0.22);
+}
+
+.mg-entity--enemy .mg-icon {
+  border-color: var(--danger);
+  box-shadow: 0 0 18px rgba(255, 91, 72, 0.25);
+}
+
+.mg-icon img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.mg-name {
+  max-width: calc(var(--mg-size) + 40px);
+  color: var(--muted-bright);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  line-height: 1.2;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.mg-bars {
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  width: calc(var(--mg-size) + 36px);
+  transform: translateX(-50%);
+}
+
+.mg-bar {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 28px;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.mg-bar i {
+  display: block;
+  height: 4px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.mg-bar b {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent);
+  transition: width 0.1s linear;
+}
+
+.mg-bar--armor b {
+  background: var(--cyan);
+}
+
+.mg-bar em {
+  color: var(--muted-bright);
+  font-style: normal;
+  text-align: right;
+}
+
+.mg-bullets {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.mg-bullet {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+}
+
+.mg-bullet--player {
+  background: var(--accent);
+  box-shadow: 0 0 8px rgba(184, 255, 61, 0.9);
+}
+
+.mg-bullet--enemy {
+  background: var(--danger);
+  box-shadow: 0 0 8px rgba(255, 91, 72, 0.9);
+}
+
+.mg-entity.is-hit .mg-icon {
+  filter: brightness(1.8);
+  transform: scale(0.96);
+}
+
+.mg-timer {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  z-index: 3;
+  color: var(--danger);
+  font-family: var(--font-mono);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.mg-arena__hint {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: rgba(255, 255, 255, 0.32);
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.1em;
+  white-space: nowrap;
+}
+
+.mg-foot {
+  padding: 10px 2px 2px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.mg-result-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 10px 0 0;
+}
+
+.mg-result-grid > div {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  background: rgba(6, 12, 9, 0.8);
+}
+
+.mg-result-grid span,
+.mg-result-grid small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.mg-result-grid strong {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 13px;
+}
+
+@media (max-width: 760px) {
+  .mg-arena {
+    height: 420px;
+  }
+
+  .mg-head {
+    padding: 12px 14px;
+  }
+
+  .mg-result-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------------------------------------------------------
    更新公告
    --------------------------------------------------------- */
 
