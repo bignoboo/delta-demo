@@ -126,6 +126,7 @@ assert(RULES.coreArea.actionEventChance === 0.1, '核心区行动 10% 事件');
 assert(RULES.coreArea.actionEventSplit.counter === 0.5, '核心区事件反伏击/老六各半');
 assert(RULES.miniGame.classes.knife.iconSize < RULES.miniGame.classes.standard.iconSize, '跑刀图标小于常规');
 assert(RULES.miniGame.classes.standard.iconSize < RULES.miniGame.classes.assault.iconSize, '常规图标小于猛攻');
+assert(RULES.miniGame.enemySpeedMultiplier > 1, '敌方移速已整体加快');
 const ratRollRun = Engine.createRun('standard');
 ratRollRun.position = '行政西楼';
 const ratEncounter = withRandom(0, () => Engine.rollRatEncounter(ratRollRun, 1));

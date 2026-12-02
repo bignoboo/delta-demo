@@ -1866,7 +1866,7 @@ function fightOverlayHtml() {
         </div>
         <div class="mg-bullets" id="mg-bullets"></div>
         <span class="mg-timer" id="mg-timer">${R.miniGame.timeLimit}</span>
-        <span class="mg-arena__hint">自动交火 · 装甲优先承伤</span>
+        <span class="mg-arena__hint">拖动移动 · 自动开火 · 装甲优先承伤</span>
       </div>
       <div class="mg-foot">${esc(payload.intro)}</div>`
     : miniResultHtml(overlay);
@@ -1990,12 +1990,12 @@ function startMiniGame() {
     nextEnemyFire: performance.now() + enemyClass.fireInterval,
     bullets: [],
     running: true,
+    dragging: false,
+    pointerId: null,
     player: {
       x: width * 0.36,
       y: height * R.miniGame.playerY,
-      dir: 1,
       size: playerClass.iconSize,
-      speed: playerClass.speed,
       fireInterval: playerClass.fireInterval,
       bulletSpeed: playerClass.bulletSpeed,
       bulletSize: playerClass.bulletSize,
@@ -2007,7 +2007,7 @@ function startMiniGame() {
       y: height * R.miniGame.enemyY,
       dir: -1,
       size: enemyClass.iconSize,
-      speed: enemyClass.speed,
+      speed: enemyClass.speed * R.miniGame.enemySpeedMultiplier,
       fireInterval: enemyClass.fireInterval,
       bulletSpeed: enemyClass.bulletSpeed,
       bulletSize: enemyClass.bulletSize,
@@ -2018,6 +2018,47 @@ function startMiniGame() {
   overlay.mini = mini;
   playerEl.style.width = `${playerClass.iconSize}px`;
   enemyEl.style.width = `${enemyClass.iconSize}px`;
+  playerEl.style.left = `${mini.player.x}px`;
+  playerEl.style.top = `${mini.player.y}px`;
+  enemyEl.style.left = `${mini.enemy.x}px`;
+  enemyEl.style.top = `${mini.enemy.y}px`;
+  const movePlayerTo = (clientX) => {
+    const rect = arena.getBoundingClientRect();
+    const half = mini.player.size / 2;
+    mini.player.x = Math.max(half, Math.min(width - half, clientX - rect.left));
+  };
+  const onPointerDown = (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    event.preventDefault();
+    mini.dragging = true;
+    mini.pointerId = event.pointerId;
+    arena.classList.add('is-dragging');
+    if (arena.setPointerCapture) {
+      try {
+        arena.setPointerCapture(event.pointerId);
+      } catch (error) {
+        // 合成事件没有活动指针时 setPointerCapture 会抛错，忽略即可。
+      }
+    }
+    movePlayerTo(event.clientX);
+  };
+  const onPointerMove = (event) => {
+    if (!mini.dragging || (mini.pointerId != null && event.pointerId !== mini.pointerId)) return;
+    event.preventDefault();
+    movePlayerTo(event.clientX);
+  };
+  const onPointerUp = (event) => {
+    if (mini.pointerId != null && event.pointerId !== mini.pointerId) return;
+    mini.dragging = false;
+    arena.classList.remove('is-dragging');
+    if (arena.hasPointerCapture && arena.hasPointerCapture(event.pointerId)) {
+      arena.releasePointerCapture(event.pointerId);
+    }
+  };
+  arena.addEventListener('pointerdown', onPointerDown, { passive: false });
+  arena.addEventListener('pointermove', onPointerMove, { passive: false });
+  arena.addEventListener('pointerup', onPointerUp);
+  arena.addEventListener('pointercancel', onPointerUp);
   const loop = (now) => {
     if (!mini.running) return;
     const current = app.overlay;
@@ -2026,16 +2067,15 @@ function startMiniGame() {
     mini.last = now;
     mini.time -= dt;
 
-    for (const entity of [mini.player, mini.enemy]) {
-      entity.x += entity.dir * entity.speed * dt;
-      const half = entity.size / 2;
-      if (entity.x < half) {
-        entity.x = half;
-        entity.dir = 1;
-      } else if (entity.x > mini.width - half) {
-        entity.x = mini.width - half;
-        entity.dir = -1;
-      }
+    const enemy = mini.enemy;
+    enemy.x += enemy.dir * enemy.speed * dt;
+    const half = enemy.size / 2;
+    if (enemy.x < half) {
+      enemy.x = half;
+      enemy.dir = 1;
+    } else if (enemy.x > mini.width - half) {
+      enemy.x = mini.width - half;
+      enemy.dir = -1;
     }
 
     if (now >= mini.nextPlayerFire) {

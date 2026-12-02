@@ -84,6 +84,8 @@ const DS_RULES = {
     timeLimit: 22,
     playerY: 0.8,
     enemyY: 0.18,
+    // 12.3：己方改为手动拖动，只有敌方自动横向移动；这里整体加快敌方。
+    enemySpeedMultiplier: 1.5,
     classes: {
       knife: {
         speed: 70,

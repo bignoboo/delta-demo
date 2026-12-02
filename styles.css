@@ -3707,6 +3707,14 @@ ul {
     linear-gradient(rgba(184, 255, 61, 0.045) 1px, transparent 1px),
     linear-gradient(90deg, rgba(184, 255, 61, 0.045) 1px, transparent 1px);
   background-size: 36px 36px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.mg-arena.is-dragging {
+  cursor: grabbing;
 }
 
 .mg-arena::before {
