@@ -8,7 +8,8 @@
     "工艺藏品",
     "资料情报",
     "能源材料",
-    "房卡"
+    "房卡",
+    "限定藏品"
   ],
   "items": [
     {
@@ -1216,6 +1217,326 @@
       "h": 1,
       "value": 30000,
       "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "红鲤王",
+      "category": "限定藏品",
+      "subCat": "活动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 280000,
+      "image": "assets/items/item_125.png"
+    },
+    {
+      "name": "黄金鸟蛋",
+      "category": "限定藏品",
+      "subCat": "活动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 100000,
+      "image": "assets/items/item_126.png"
+    },
+    {
+      "name": "炫彩鸟蛋",
+      "category": "限定藏品",
+      "subCat": "活动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 200000,
+      "image": "assets/items/item_127.png"
+    },
+    {
+      "name": "吴彦祖之镜",
+      "category": "限定藏品",
+      "subCat": "活动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 100000,
+      "image": "assets/items/item_128.png"
+    },
+    {
+      "name": "炫彩足球",
+      "category": "限定藏品",
+      "subCat": "活动藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 660000,
+      "image": "assets/items/item_129.png"
+    },
+    {
+      "name": "炫彩麦小蛋",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_130.png"
+    },
+    {
+      "name": "炫彩威小龙",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_131.png"
+    },
+    {
+      "name": "炫彩克小圈",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_132.png"
+    },
+    {
+      "name": "炫彩兰小登",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_133.png"
+    },
+    {
+      "name": "炫彩拉小宅",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_134.png"
+    },
+    {
+      "name": "炫彩乌小蛋",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_135.png"
+    },
+    {
+      "name": "炫彩露小娜",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_136.png"
+    },
+    {
+      "name": "炫彩花小蝶",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_137.png"
+    },
+    {
+      "name": "炫彩佐小娅",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_138.png"
+    },
+    {
+      "name": "手弩赤小枭",
+      "category": "限定藏品",
+      "subCat": "限定手办",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_139.png"
+    },
+    {
+      "name": "至纯源石",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 100000,
+      "image": "assets/items/item_140.png"
+    },
+    {
+      "name": "阿米娅手办",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_141.png"
+    },
+    {
+      "name": "巨兽机甲模型",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_142.png"
+    },
+    {
+      "name": "比利狼手办",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_143.png"
+    },
+    {
+      "name": "六级弹",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 660000,
+      "image": "assets/items/item_144.png"
+    },
+    {
+      "name": "盾蜂手办",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_145.png"
+    },
+    {
+      "name": "守夜人手办源石",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_146.png"
+    },
+    {
+      "name": "无人机",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 1,
+      "value": 300000,
+      "image": "assets/items/item_147.png"
+    },
+    {
+      "name": "劳拉手办",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_148.png"
+    },
+    {
+      "name": "肯小桶",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_149.png"
+    },
+    {
+      "name": "白里出红瓶",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 880000,
+      "image": "assets/items/item_150.png"
+    },
+    {
+      "name": "岁岁鸭",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 580000,
+      "image": "assets/items/item_151.png"
+    },
+    {
+      "name": "鸡缸杯",
+      "category": "限定藏品",
+      "subCat": "联动藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 180000,
+      "image": "assets/items/item_152.png"
+    },
+    {
+      "name": "阿萨拉极品平安果",
+      "category": "限定藏品",
+      "subCat": "节日藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 200000,
+      "image": "assets/items/item_153.png"
+    },
+    {
+      "name": "马上起飞",
+      "category": "限定藏品",
+      "subCat": "节日藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 1000000,
+      "image": "assets/items/item_154.png"
+    },
+    {
+      "name": "马上转运",
+      "category": "限定藏品",
+      "subCat": "节日藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 500000,
+      "image": "assets/items/item_155.png"
+    },
+    {
+      "name": "乙巳玄武",
+      "category": "限定藏品",
+      "subCat": "节日藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 1000000,
+      "image": "assets/items/item_156.png"
     }
   ]
 }

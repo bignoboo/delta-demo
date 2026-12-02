@@ -11,7 +11,10 @@ const RED_ITEMS = DATA.RED_ITEMS;
 const GOLD_ITEMS = DATA.GOLD_ITEMS;
 const BLUE_ITEMS = DATA.BLUE_ITEMS || DATA.ITEMS.filter((item) => item.quality === 'blue');
 const CARD_ITEMS = DATA.CARD_ITEMS || DATA.ITEMS.filter((item) => item.category === '房卡');
-const COLLECTIBLE_RED = RED_ITEMS.filter((item) => item.category !== '房卡');
+const COLLECTIBLE_RED = RED_ITEMS.filter((item) =>
+  item.category !== '房卡' && item.category !== '限定藏品'
+);
+const LIMITED_ITEMS = DATA.LIMITED_ITEMS || [];
 const SAVE_KEY = 'delta-sim-save-v3';
 
 let uidSeq = 0;
@@ -429,6 +432,7 @@ function defaultProfile() {
     createdAt: Date.now(),
     cash: RULES.economy.startAssets,
     stash: { bag: [], safe: [] },
+    warehouse: [],
     keyPouch: [],
     collection: [],
     achievements: {},
@@ -441,6 +445,9 @@ function defaultProfile() {
       extractionPoints: [],
       bestExtractionValue: 0,
       consecutiveFailures: 0,
+      spentTotal: 0,
+      slotPlays: 0,
+      slotWins: 0,
     },
   };
 }
@@ -479,6 +486,7 @@ function normalizedProfile(profile) {
     ...fresh,
     ...profile,
     stash: { bag: [], safe: [], ...(profile.stash || {}) },
+    warehouse: Array.isArray(profile.warehouse) ? profile.warehouse.slice() : [],
     keyPouch: normalizedKeyPouch(profile),
     collection: Array.isArray(profile.collection) ? profile.collection.slice() : [],
     achievements: Object.fromEntries(
@@ -492,6 +500,7 @@ function normalizedProfile(profile) {
   };
   merged.stash.bag = merged.stash.bag.filter((name) => ITEM_BY_NAME[name]);
   merged.stash.safe = merged.stash.safe.filter((name) => ITEM_BY_NAME[name]);
+  merged.warehouse = merged.warehouse.filter((name) => ITEM_BY_NAME[name]);
   merged.collection = merged.collection.filter((name) => ITEM_BY_NAME[name]);
   merged.stats.extractionPoints = Array.isArray(merged.stats.extractionPoints)
     ? merged.stats.extractionPoints
@@ -506,6 +515,50 @@ function stashValue(profile) {
 
 function collectionValue(profile) {
   return profile.collection.reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
+}
+
+function warehouseValue(profile) {
+  return (profile.warehouse || []).reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
+}
+
+function warehouseCount(profile) {
+  return (profile.warehouse || []).length;
+}
+
+function depositStashToWarehouse(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe];
+  profile.warehouse.push(...names);
+  profile.stash.bag = [];
+  profile.stash.safe = [];
+  return names;
+}
+
+function sellWarehouseItem(profile, name) {
+  const index = (profile.warehouse || []).indexOf(name);
+  if (index < 0) return { ok: false, message: '仓库里没有这件物资' };
+  const def = ITEM_BY_NAME[name];
+  if (!def) return { ok: false, message: '没有这件物资' };
+  profile.warehouse.splice(index, 1);
+  profile.cash += def.value;
+  profile.stats.spentTotal = Number(profile.stats.spentTotal) || 0;
+  refreshMaxAssets(profile);
+  return { ok: true, name, value: def.value };
+}
+
+function warehouseToCollection(profile, name) {
+  const index = (profile.warehouse || []).indexOf(name);
+  if (index < 0) return { ok: false, message: '仓库里没有这件物资' };
+  const def = ITEM_BY_NAME[name];
+  if (!def || def.quality !== 'red' || def.category === '房卡') {
+    return { ok: false, message: '只有红色藏品可以放入收藏室' };
+  }
+  if (profile.collection.includes(name)) {
+    return { ok: false, message: '收藏室已经有这件藏品了' };
+  }
+  profile.warehouse.splice(index, 1);
+  profile.collection.push(name);
+  refreshMaxAssets(profile);
+  return { ok: true, name };
 }
 
 function assetsOf(profile) {
@@ -742,6 +795,20 @@ function normalizeRun(run) {
   run.justiceFailed = Boolean(run.justiceFailed);
   run.avoidLock = Boolean(run.avoidLock);
   run.avoidExtraction = run.avoidExtraction || null;
+  run.activityEvent = run.activityEvent && typeof run.activityEvent === 'object'
+    ? {
+      ...run.activityEvent,
+      points: Array.isArray(run.activityEvent.points) ? run.activityEvent.points : [],
+      used: Array.isArray(run.activityEvent.used) ? run.activityEvent.used : [],
+    }
+    : null;
+  run.ravenItem = run.ravenItem && ITEM_BY_NAME[run.ravenItem.name]
+    ? makeItem(run.ravenItem.name)
+    : null;
+  run.ravenUsed = Array.isArray(run.ravenUsed) ? run.ravenUsed : [];
+  run.airdropUsed = Array.isArray(run.airdropUsed) ? run.airdropUsed : [];
+  run.ravenLimited = Boolean(run.ravenLimited);
+  run.ravenGone = Boolean(run.ravenGone);
   run.locations = run.locations && typeof run.locations === 'object' ? run.locations : {};
   for (const state of Object.values(run.locations)) {
     if (!state || typeof state !== 'object') continue;
@@ -876,6 +943,42 @@ function rollFreeSpawns() {
   return spawns;
 }
 
+function createActivityEvent(run) {
+  const types = RULES.activityEvents.types;
+  const type = pick(types);
+  const event = {
+    type,
+    subtype: null,
+    points: [],
+    used: [],
+    notice: true,
+  };
+  if (type === 'festival') event.subtype = pick(RULES.activityEvents.festivalTypes);
+  if (type === 'raven' || type === 'airdrop') {
+    const candidates = DATA.LOCATIONS
+      .filter((loc) => !loc.extraction && loc.id !== run.position)
+      .map((loc) => loc.id);
+    event.points = shuffle(candidates).slice(0, RULES.activityEvents.points);
+  }
+  return event;
+}
+
+function activityEventLabel(event) {
+  if (!event) return '';
+  if (event.type === 'raven') return '渡鸦路灯事件';
+  if (event.type === 'airdrop') return '空投物资事件';
+  if (event.type === 'figurine') return '手办事件';
+  if (event.type === 'collab') return '联动事件';
+  if (event.type === 'festival') {
+    return {
+      christmas: '平安夜节日事件',
+      snake: '金蛇衔财事件',
+      horse: '马到亨通事件',
+    }[event.subtype] || '特殊节日事件';
+  }
+  return '随机活动事件';
+}
+
 function createRun(loadoutId, keyCards) {
   const loadout = RULES.loadouts[loadoutId];
   if (!loadout) throw new Error(`未知入局装备: ${loadoutId}`);
@@ -948,6 +1051,12 @@ function createRun(loadoutId, keyCards) {
     justiceFailed: false,
     avoidLock: false,
     avoidExtraction: null,
+    activityEvent: null,
+    ravenItem: null,
+    ravenUsed: [],
+    airdropUsed: [],
+    ravenLimited: false,
+    ravenGone: false,
     minutes: RULES.time.minutes,
     actions: 0,
     position: startLoc.id,
@@ -979,6 +1088,8 @@ function createRun(loadoutId, keyCards) {
   addLog(run, `落地：${playerSite.name}（${side === 'west' ? '西区' : '东区'}）`, 'info');
   addLog(run, situation.line, 'warn');
   addLog(run, `本局标杆任务：${taskType.name}。`, 'info');
+  run.activityEvent = createActivityEvent(run);
+  addLog(run, `本局活动事件：${activityEventLabel(run.activityEvent)}。`, 'info');
   return run;
 }
 
@@ -1046,9 +1157,25 @@ function ensureLocation(run, locId) {
   return state;
 }
 
-function rollItemFromEntries(entries, tier) {
+function sizeBucketOf(item) {
+  const cells = item.w * item.h;
+  if (cells < 6) return 'small';
+  if (cells < 9) return 'medium';
+  return 'large';
+}
+
+function rollItemFromEntries(entries, tier, options) {
   if (!entries || !entries.length) return null;
-  const qualityWeights = RULES.loot.qualityWeights[tier] || RULES.loot.qualityWeights.low;
+  const opts = options || {};
+  const heart = entries.find((entry) => entry.name === '非洲之心');
+  if (heart && chance(opts.heartChance == null ? RULES.loot.heartChance : opts.heartChance)) {
+    return heart;
+  }
+  entries = entries.filter((entry) => entry.name !== '非洲之心');
+  if (!entries.length) return null;
+  const qualityWeights = opts.qualityWeights
+    || RULES.loot.qualityWeights[tier]
+    || RULES.loot.qualityWeights.low;
   const qualityRoll = weightedPick(
     Object.entries(qualityWeights).map(([quality, weight]) => ({ quality, weight }))
   );
@@ -1061,20 +1188,31 @@ function rollItemFromEntries(entries, tier) {
   }
   if (!quality) return pick(entries);
 
-  const pool = entries.filter((entry) => entry.quality === quality);
-  if (quality === 'red') {
-    const heart = pool.find((entry) => entry.name === '非洲之心');
-    if (heart && chance(RULES.loot.heartChance)) return heart;
-    const nonHearts = pool.filter((entry) => entry.name !== '非洲之心');
-    return pick(nonHearts.length ? nonHearts : pool);
+  const qualityPool = entries.filter((entry) => entry.quality === quality);
+  let sizePool = qualityPool;
+  if (opts.maxCells) {
+    sizePool = qualityPool.filter((entry) => entry.w * entry.h <= opts.maxCells);
+    if (!sizePool.length) sizePool = entries.filter((entry) => entry.w * entry.h <= opts.maxCells);
+    if (!sizePool.length) return null;
+  } else {
+    const sizeRoll = weightedPick(
+      Object.entries(RULES.loot.sizeWeights).map(([bucket, weight]) => ({ bucket, weight }))
+    );
+    const bucket = sizeRoll ? sizeRoll.bucket : 'small';
+    const bucketPool = qualityPool.filter((entry) => sizeBucketOf(entry) === bucket);
+    if (bucketPool.length) sizePool = bucketPool;
   }
+  const pool = sizePool.length ? sizePool : qualityPool;
   return pick(pool);
 }
 
 function rollOutdoor(loc, mode) {
   const tier = mode === 'unsearched' ? 'high' : 'low';
   if (loc.outdoor.redOnly) {
-    const entry = rollItemFromEntries(RED_ITEMS, tier);
+    const entry = rollItemFromEntries(
+      RED_ITEMS.filter((item) => item.category !== '限定藏品'),
+      tier
+    );
     return entry ? makeItem(entry.name) : null;
   }
 
@@ -1101,6 +1239,11 @@ function rollContainerItemsOnce(instance) {
   const tier = instance.tier === 'high' ? 'high' : 'low';
   const [minCount, maxCount] = RULES.loot.containerCount || [2, 4];
   const count = randomInt(minCount, maxCount);
+  const rollOptions = instance.containerId === 'gold_pile'
+    ? { qualityWeights: RULES.loot.taskQualityWeights, maxCells: 5 }
+    : instance.taskTable
+      ? { qualityWeights: RULES.loot.taskQualityWeights }
+      : null;
   const items = [];
   for (let i = 0; i < count; i += 1) {
     let entry = null;
@@ -1108,7 +1251,7 @@ function rollContainerItemsOnce(instance) {
       const quality = pickQualityFromWeights(RULES.loot.cardQualityWeights);
       entry = pickItemForQuality(CARD_ITEMS, quality);
     }
-    if (!entry) entry = rollItemFromEntries(pool.entries, tier);
+    if (!entry) entry = rollItemFromEntries(pool.entries, tier, rollOptions);
     if (entry) items.push(makeItem(entry.name));
   }
   return items;
@@ -1123,7 +1266,8 @@ function isBigRedItem(item) {
 function rollEnemyItems(loadoutId) {
   const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
   const count = randomInt(config.count[0], config.count[1]);
-  const redPool = RED_ITEMS.filter((item) => item.name !== '非洲之心'
+  const redPool = RED_ITEMS.filter((item) => item.category !== '限定藏品'
+    && item.name !== '非洲之心'
     && (!config.banBigRed || !isBigRedItem(item)));
   const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold');
   const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple');
@@ -1137,6 +1281,72 @@ function rollEnemyItems(loadoutId) {
     if (entry) items.push(makeItem(entry.name));
   }
   return items;
+}
+
+function rollAirdropItems(run) {
+  const craft = DATA.ITEMS.filter((item) => item.category === '工艺藏品');
+  const gold = craft.filter((item) => item.quality === 'gold');
+  const red = craft.filter((item) => item.quality === 'red'
+    && item.name !== '非洲之心'
+    && item.w * item.h <= RULES.loot.airdropRedMaxCells);
+  const items = [];
+  const count = randomInt(2, 4);
+  for (let i = 0; i < count; i += 1) {
+    if (chance(RULES.loot.airdropWeights.red) && red.length) items.push(makeItem(pick(red).name));
+    else if (gold.length) items.push(makeItem(pick(gold).name));
+  }
+  if (chance(RULES.loot.airdropExtraChance)) {
+    const activity = LIMITED_ITEMS.filter((item) => item.subCat === '活动藏品');
+    if (activity.length) items.push(makeItem(pick(activity).name));
+  }
+  return items;
+}
+
+function eventExtraItems(run, instance) {
+  const event = run && run.activityEvent;
+  if (!event) return [];
+  const extras = [];
+  if (event.type === 'festival') {
+    if (event.subtype === 'christmas') {
+      const cfg = RULES.activityEvents.festivalExtra.christmas;
+      if (instance.containerId === cfg.container && chance(cfg.chance)) extras.push(makeItem(cfg.item));
+    } else if (event.subtype === 'snake') {
+      const cfg = RULES.activityEvents.festivalExtra.snake;
+      if (instance.containerId === cfg.container && chance(cfg.chance)) extras.push(makeItem(cfg.item));
+    } else if (event.subtype === 'horse') {
+      for (const cfg of RULES.activityEvents.festivalExtra.horse) {
+        if (instance.containerId === cfg.container && chance(cfg.chance)) extras.push(makeItem(cfg.item));
+      }
+    }
+  } else if ((event.type === 'figurine' || event.type === 'collab')
+    && ['tool_box', 'express_box'].includes(instance.containerId)) {
+    const chanceValue = event.type === 'figurine'
+      ? RULES.activityEvents.figurineChance
+      : RULES.activityEvents.collabChance;
+    if (chance(chanceValue)) {
+      const sub = event.type === 'figurine' ? '限定手办' : '联动藏品';
+      const pool = LIMITED_ITEMS.filter((item) => item.subCat === sub);
+      if (pool.length) extras.push(makeItem(pick(pool).name));
+    }
+  }
+  return extras;
+}
+
+function makeAirdropContainer() {
+  return {
+    key: uid('airdrop'),
+    containerId: 'airdrop',
+    name: '空投物资',
+    poolId: null,
+    tier: 'airdrop',
+    count: 1,
+    taskOnly: false,
+    taskTable: false,
+    keyRoom: false,
+    opened: false,
+    items: [],
+    empty: false,
+  };
 }
 
 function rollCombatDamage(run, ranges) {
@@ -1285,6 +1495,7 @@ function makeContainerInstance(containerId, options) {
     tier: def.tier,
     count: opts.count || 1,
     taskOnly: Boolean(opts.taskOnly),
+    taskTable: Boolean(opts.taskTable),
     keyRoom: Boolean(opts.keyRoom),
     opened: false,
     items: [],
@@ -1324,12 +1535,14 @@ function isTaskBoxAvailable(run, locId) {
 function unlockTaskBox(run, locId) {
   const state = ensureLocation(run, locId);
   if (state.containers.some((container) => container.taskOnly)) return;
-  const name = run.task.type === 'wall' ? '小保险箱 ×15' : '金币堆 ×15';
+  const goldPile = run.task.type === 'hard';
+  const name = goldPile ? '金币堆 ×15' : '小保险箱 ×15';
   state.containers.push(
-    makeContainerInstance('small_safe', {
+    makeContainerInstance(goldPile ? 'gold_pile' : 'small_safe', {
       name,
       count: RULES.task.boxCount,
       taskOnly: true,
+      taskTable: true,
     })
   );
   addLog(run, `${name} 已解锁。`, 'good');
@@ -1355,7 +1568,7 @@ function rollContainerItems(instance) {
 }
 
 function makeEnemyContainer(loadoutId, name) {
-  const nameMap = { knife: '敌方物资_跑刀装', normal: '敌方物资_常规装', assault: '敌方物资_猛攻装' };
+  const nameMap = { knife: '敌方物资_跑刀装', normal: '敌方物资_常规装', assault: '敌方物资_猛攻装', standard: '敌方物资_常规装' };
   return {
     key: uid('enemy'),
     containerId: 'enemy_loot',
@@ -1371,11 +1584,39 @@ function makeEnemyContainer(loadoutId, name) {
   };
 }
 
+function makeEnemyBackpack(loadoutId, name) {
+  const cap = RULES.enemyBackpack[loadoutId] || RULES.enemyBackpack.normal;
+  const grid = createGrid(cap.w, cap.h);
+  for (const item of rollEnemyItems(loadoutId)) {
+    if (!tryPlaceItem(grid, item)) break;
+  }
+  return {
+    key: uid('enemybag'),
+    containerId: 'enemy_backpack',
+    name: name || `敌方背包：${cap.w}×${cap.h}`,
+    width: cap.w,
+    height: cap.h,
+    capacityLabel: `${cap.w}×${cap.h}`,
+    poolId: null,
+    tier: 'enemy',
+    count: 1,
+    taskOnly: false,
+    opened: true,
+    enemyBackpack: true,
+    items: grid.items,
+    empty: false,
+    loadoutId,
+  };
+}
+
 function openContainer(run, state, key) {
   const instance = state.containers.find((container) => container.key === key);
   if (!instance || instance.opened) return null;
   instance.opened = true;
-  instance.items = rollContainerItems(instance);
+  instance.items = instance.containerId === 'airdrop'
+    ? rollAirdropItems(run)
+    : rollContainerItems(instance);
+  instance.items.push(...eventExtraItems(run, instance));
   if (instance.taskOnly && !run.task.done) {
     run.task.done = true;
     addLog(run, `标杆任务「${run.task.name}」完成。`, 'good');
@@ -1781,6 +2022,14 @@ const ACHIEVEMENT_CHECKS = {
   'all-red': ({ success, brought }) =>
     success && brought.length > 0 && brought.every((item) => item.quality === 'red'),
   'knife-code-kill': ({ run }) => Boolean(run.knifeCodeKill),
+  'raven-limited': ({ run }) => Boolean(run.ravenLimited),
+  'raven-gone': ({ run }) => Boolean(run.ravenGone),
+  'limited-out': ({ success, brought }) =>
+    success && brought.some((item) => ITEM_BY_NAME[item.name]?.category === '限定藏品'),
+  'slot-play': ({ slotPlayed }) => Boolean(slotPlayed),
+  'slot-win': ({ slotWon }) => Boolean(slotWon),
+  'spend-1e': ({ profile }) => (Number(profile.stats.spentTotal) || 0) >= 100000000,
+  'slot-pad': ({ slotPad }) => Boolean(slotPad),
 };
 
 function checkAchievements(profile, context) {
@@ -1810,7 +2059,15 @@ function checkAchievements(profile, context) {
 function collectibleRedItems(profile) {
   const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
     const item = ITEM_BY_NAME[name];
-    return item && item.quality === 'red' && item.category !== '房卡' && !profile.collection.includes(name);
+    return item && item.quality === 'red' && item.category !== '房卡' && item.category !== '限定藏品' && !profile.collection.includes(name);
+  });
+  return [...new Set(names)];
+}
+
+function collectibleLimitedItems(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.category === '限定藏品' && !profile.collection.includes(name);
   });
   return [...new Set(names)];
 }
@@ -1874,6 +2131,93 @@ function sellStashItem(profile, name) {
   profile.cash += def.value;
   refreshMaxAssets(profile);
   return { ok: true, name, value: def.value };
+}
+
+function ravenLevelOf(item) {
+  if (!item) return 0;
+  if (item.category === '限定藏品') return 7;
+  const cells = item.w * item.h;
+  if (item.quality === 'purple') return cells < 6 ? 1 : 2;
+  if (item.quality === 'gold') return cells < 6 ? 3 : 4;
+  if (item.quality === 'red') return cells < 6 ? 5 : 6;
+  return 0;
+}
+
+function ravenVariant(level) {
+  const def = RULES.raven.levels.find((entry) => entry.id === level);
+  if (!def) return null;
+  let pool = LIMITED_ITEMS;
+  if (!def.limited) {
+    pool = DATA.ITEMS.filter((item) => {
+      if (item.category === '限定藏品' || item.category === '房卡') return false;
+      if (item.quality !== def.quality) return false;
+      const cells = item.w * item.h;
+      if (def.maxCells && cells > def.maxCells) return false;
+      if (def.minCells && cells < def.minCells) return false;
+      return true;
+    });
+  }
+  return pool.length ? pick(pool) : null;
+}
+
+function ravenGamble(item) {
+  const level = ravenLevelOf(item);
+  if (!level) return { ok: false, message: '这件物资无法开赌' };
+  if (level === 7) return { ok: false, message: '限定藏品已是最上级' };
+  const table = RULES.raven.outcomes[level];
+  const roll = Math.random();
+  let outcome = 'up';
+  if (roll < (table.up || 0)) outcome = 'up';
+  else if (roll < (table.up || 0) + (table.down || 0)) outcome = 'down';
+  else if (roll < (table.up || 0) + (table.down || 0) + (table.gone || 0)) outcome = 'gone';
+  if (outcome === 'gone') {
+    return { ok: true, outcome, message: '等我回来！' };
+  }
+  const targetLevel = outcome === 'up' ? level + 1 : level - 1;
+  const variant = ravenVariant(targetLevel);
+  if (!variant) return { ok: true, outcome: 'none', message: '没有合适的升级物资' };
+  return {
+    ok: true,
+    outcome,
+    message: outcome === 'up' ? '啊！啊！恭喜发财！' : '没心肝，倒霉蛋！',
+    item: makeItem(variant.name),
+  };
+}
+
+function spinSlot(profile) {  if (!profile) return { ok: false, message: '档案不存在' };
+  const cost = RULES.slot.cost;
+  if (profile.cash < cost) {
+    return { ok: false, code: 'insufficient', message: `游玩需要 ${cost} 哈夫币。` };
+  }
+  profile.cash -= cost;
+  profile.stats.spentTotal = (Number(profile.stats.spentTotal) || 0) + cost;
+  profile.stats.slotPlays = (Number(profile.stats.slotPlays) || 0) + 1;
+  const reels = Array.from({ length: RULES.slot.reels }, () => randomInt(1, RULES.slot.symbols));
+  const win = reels.every((value) => value === reels[0]);
+  const playsForCheck = profile.stats.slotPlays;
+  let prize = null;
+  if (win) {
+    const pool = LIMITED_ITEMS;
+    if (pool.length) {
+      prize = pick(pool);
+      profile.warehouse.push(prize.name);
+    }
+    profile.stats.slotWins = (Number(profile.stats.slotWins) || 0) + 1;
+    profile.stats.slotPlays = 0;
+  }
+  const unlocked = checkAchievements(profile, {
+    profile,
+    slotPlayed: true,
+    slotWon: win,
+    slotPad: playsForCheck > 20,
+    success: false,
+    result: {},
+    brought: [],
+    totalValue: 0,
+    run: { squadKills: 0 },
+  });
+  refreshMaxAssets(profile);
+  return { ok: true, cost, reels, win, prize, plays: profile.stats.slotPlays, unlocked };
 }
 
 function bankruptcy(profile) {
@@ -1973,6 +2317,11 @@ const Engine = {
   normalizedProfile,
   stashValue,
   collectionValue,
+  warehouseValue,
+  warehouseCount,
+  depositStashToWarehouse,
+  sellWarehouseItem,
+  warehouseToCollection,
   assetsOf,
   stashCount,
   refreshMaxAssets,
@@ -1992,6 +2341,10 @@ const Engine = {
   rollContainerItems,
   rollEnemyItems,
   makeEnemyContainer,
+  makeEnemyBackpack,
+  rollAirdropItems,
+  makeAirdropContainer,
+  eventExtraItems,
   openContainer,
   tick,
   hurt,
@@ -2010,6 +2363,12 @@ const Engine = {
   BLUE_ITEMS,
   CARD_ITEMS,
   COLLECTIBLE_RED,
+  LIMITED_ITEMS,
+  ravenLevelOf,
+  ravenVariant,
+  ravenGamble,
+  spinSlot,
+  activityEventLabel,
   makeKeyCard,
   keyPouchCards,
   availableKeyCards,
@@ -2045,6 +2404,7 @@ const Engine = {
   settleRun,
   checkAchievements,
   collectibleRedItems,
+  collectibleLimitedItems,
   moveToCollection,
   sellAll,
   sellStashItem,

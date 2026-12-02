@@ -3,7 +3,7 @@
 /* 由 tools/item-catalog-v4.json 生成 js/data.js。
  * 运行：node tools/build-v4-data.js
  *
- * 本次更新把物资统一为 8 个大类，并把容器改为按大类抽取；
+ * 本次更新把物资统一为 9 个大类，并把容器改为按大类抽取；
  * 点位容器来源为「点位搜索容器更新.txt」。
  */
 
@@ -28,7 +28,7 @@ const ITEMS = catalog.items
   w: Number(item.w),
   h: Number(item.h),
   category: item.category,
-  subCat: item.category,
+  subCat: item.subCat || item.category,
   image: item.image ? `./${item.image.replace(/^\.?\//, '')}` : '',
 }));
 
@@ -59,6 +59,8 @@ const CONTAINER_SPECS = [
   { id: 'manhole', name: '井盖', aliases: [], tier: 'low', categories: ['工艺藏品', '电子物品', '资料情报', '能源材料', '医疗道具', '工具材料', '家具物品'], rolls: [2, 4] },
   { id: 'premium_suitcase', name: '高级旅行箱', aliases: ['旅行箱'], tier: 'low', categories: ['工艺藏品', '家具物品'], rolls: [2, 4] },
   { id: 'cement_truck', name: '水泥车', aliases: ['水泥车（可触发）'], tier: 'low', categories: ['工艺藏品', '能源材料', '工具材料'], rolls: [2, 4] },
+  { id: 'gold_pile', name: '金币堆', aliases: ['金币堆 ×15'], tier: 'low', categories: ['工艺藏品'], rolls: [2, 4] },
+  { id: 'airdrop', name: '空投物资', aliases: ['空投'], tier: 'low', categories: ['工艺藏品'], rolls: [2, 4] },
 ];
 
 const ENEMY_CONTAINERS = [
@@ -204,6 +206,7 @@ const DS_DATA = (() => {
     PURPLE_ITEMS: ITEMS.filter((item) => item.quality === 'purple'),
     BLUE_ITEMS: ITEMS.filter((item) => item.quality === 'blue'),
     CARD_ITEMS: ITEMS.filter((item) => item.category === '房卡'),
+    LIMITED_ITEMS: ITEMS.filter((item) => item.category === '限定藏品'),
   };
 })();
 

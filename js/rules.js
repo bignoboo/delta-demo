@@ -318,17 +318,22 @@ const DS_RULES = {
   },
 
   loot: {
-    // 每次抽取先判定品质。高爆：紫30% / 金50% / 红20%。
-    // 低爆：紫40% / 金50% / 红10%。
+    // 每次抽取先判定品质。高爆：紫40% / 金40% / 红20%。
+    // 低爆：紫60% / 金30% / 红10%。
     qualityWeights: {
-      high: { purple: 0.3, gold: 0.5, red: 0.2 },
-      low: { purple: 0.4, gold: 0.5, red: 0.1 },
+      high: { purple: 0.4, gold: 0.4, red: 0.2 },
+      low: { purple: 0.6, gold: 0.3, red: 0.1 },
     },
+    // 先按品质，再按格数分档；非洲之心单独 0.1%。
+    sizeWeights: { small: 0.6, medium: 0.3, large: 0.1 },
+    heartChance: 0.001,
+    taskQualityWeights: { purple: 0.6, gold: 0.3, red: 0.1 },
+    airdropWeights: { purple: 0, gold: 0.9, red: 0.1 },
+    airdropRedMaxCells: 5,
+    airdropExtraChance: 0.1,
     // 实验服额外产出房卡的概率（每件物资独立判定），品质权重与钥匙房房卡一致。
     labCoatCardChance: 0.15,
     cardQualityWeights: { blue: 0.3, purple: 0.3, gold: 0.3, red: 0.1 },
-    // 在「红色品质 + 工艺藏品」已成立的前提下，10% 替换为非洲之心。
-    heartChance: 0.1,
     // 敌方战利品
     // 12.4：所有普通容器单次产出 2-4 件；敌人战利品单独按装备配置。
     containerCount: [2, 4],
@@ -349,6 +354,66 @@ const DS_RULES = {
         banBigRed: false,
       },
     },
+  },
+
+  // 0.7：对局随机活动事件
+  activityEvents: {
+    types: ['raven', 'festival', 'figurine', 'airdrop', 'collab'],
+    festivalTypes: ['christmas', 'snake', 'horse'],
+    points: 2,
+    festivalExtra: {
+      christmas: { container: 'lab_coat', chance: 0.1, item: '阿萨拉极品平安果' },
+      snake: { container: 'travel_bag', chance: 0.05, item: '乙巳玄武' },
+      horse: [
+        { container: 'travel_bag', chance: 0.05, item: '马上转运' },
+        { container: 'travel_bag', chance: 0.05, item: '马上起飞' },
+      ],
+    },
+    figurineChance: 0.05,
+    collabChance: 0.1,
+  },
+
+  // 0.7：渡鸦路灯开赌
+  raven: {
+    levels: [
+      { id: 1, quality: 'purple', maxCells: 5 },
+      { id: 2, quality: 'purple', minCells: 6 },
+      { id: 3, quality: 'gold', maxCells: 5 },
+      { id: 4, quality: 'gold', minCells: 6 },
+      { id: 5, quality: 'red', maxCells: 5 },
+      { id: 6, quality: 'red', minCells: 6 },
+      { id: 7, limited: true },
+    ],
+    outcomes: {
+      1: { up: 0.9, gone: 0.1 },
+      2: { up: 0.8, down: 0.2 },
+      3: { up: 0.6, down: 0.3, gone: 0.1 },
+      4: { up: 0.5, down: 0.4, gone: 0.1 },
+      5: { up: 0.3, down: 0.5, gone: 0.2 },
+      6: { up: 0.3, down: 0.4, gone: 0.3 },
+    },
+  },
+
+  // 0.7：单局龟包
+  turtleBag: {
+    cost: 1000000,
+    w: 5,
+    h: 8,
+  },
+
+  // 0.7：交易行老虎机
+  slot: {
+    cost: 1000000,
+    reels: 3,
+    symbols: 5,
+  },
+
+  // 0.7：敌方固定掉落背包容量
+  enemyBackpack: {
+    knife: { w: 3, h: 4 },
+    normal: { w: 4, h: 5 },
+    standard: { w: 4, h: 5 },
+    assault: { w: 5, h: 6 },
   },
 
   task: {
@@ -379,7 +444,7 @@ const DS_RULES = {
         { id: 'weapon_box', count: 1 },
         { id: 'drawer', count: 1 },
       ],
-      outdoor: [{ kind: 'heart', chance: 0.01 }],
+      outdoor: [{ kind: 'heart', chance: 0.001 }],
     },
     {
       id: 'east-equipment',
@@ -583,6 +648,13 @@ const DS_RULES = {
     { id: 'unlucky-three', name: '倒霉蛋', desc: '连续三把撤离失败' },
     { id: 'all-red', name: '非红勿扰', desc: '撤离时带出的物资都是红色品质物资' },
     { id: 'knife-code-kill', name: '相煎何太急', desc: '跑刀装入局触发暗号事件并选择痛下杀手' },
+    { id: 'raven-limited', name: '土块！', desc: '局内出现渡鸦路灯，并通过开赌获得限定藏品' },
+    { id: 'raven-gone', name: '天下乌鸦一般黑', desc: '局内出现渡鸦路灯，并通过开赌导致物资消失' },
+    { id: 'limited-out', name: '物以稀为贵', desc: '成功带出一件限定藏品' },
+    { id: 'slot-play', name: '劳逸结合', desc: '在交易行游玩老虎机' },
+    { id: 'slot-win', name: '噫，我中了！', desc: '游玩老虎机并获得限定藏品' },
+    { id: 'spend-1e', name: '挥金如土', desc: '累计花费 1 亿哈夫币' },
+    { id: 'slot-pad', name: '还在垫', desc: '中奖前累计游玩次数超过 20 次' },
   ],
 };
 

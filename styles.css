@@ -3674,6 +3674,288 @@ ul {
 }
 
 /* ---------------------------------------------------------
+   0.7：仓库 / 限定藏品 / 龟包 / 老虎机 / 渡鸦
+   --------------------------------------------------------- */
+
+.stash-row.has-sell {
+  grid-template-columns: 38px minmax(0, 1fr) auto auto auto;
+}
+
+.collection-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 14px;
+}
+
+.collection-tab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  background: rgba(7, 13, 10, 0.8);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.collection-tab small {
+  color: var(--muted);
+  font-size: 9px;
+}
+
+.collection-tab.is-active {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: rgba(184, 255, 61, 0.08);
+}
+
+.warehouse-summary {
+  display: flex;
+  gap: 18px;
+  padding: 0 0 12px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.warehouse-panel {
+  padding: 12px;
+}
+
+.warehouse-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+  min-height: 180px;
+}
+
+.warehouse-slot {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  min-height: 76px;
+  padding: 5px 3px;
+  border: 1px solid var(--line);
+  background: rgba(7, 13, 10, 0.82);
+  color: var(--muted-bright);
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.warehouse-slot:hover {
+  border-color: var(--accent);
+}
+
+.warehouse-slot span {
+  width: 100%;
+  overflow: hidden;
+  color: var(--text);
+  font-size: 9px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.warehouse-slot small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.warehouse-slot .item-thumb {
+  width: 42px;
+  height: 42px;
+}
+
+.turtle-block {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin: 12px 0 18px;
+  padding: 14px 16px;
+  border: 1px solid rgba(184, 255, 61, 0.22);
+  background: linear-gradient(90deg, rgba(184, 255, 61, 0.06), rgba(7, 13, 10, 0.9));
+}
+
+.turtle-block > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.turtle-block strong {
+  color: var(--text);
+  font-size: 14px;
+}
+
+.turtle-block small {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.slot-panel {
+  margin-top: 12px;
+  padding: 14px;
+}
+
+.slot-plays {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.slot-machine {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+}
+
+.slot-reels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  max-width: 360px;
+}
+
+.slot-reel {
+  display: block;
+  overflow: hidden;
+  border: 2px solid var(--line-strong);
+  background: #050805;
+  aspect-ratio: 1;
+}
+
+.slot-reel img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.slot-copy p {
+  margin: 0 0 10px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.context-btn--event {
+  border-color: rgba(255, 181, 71, 0.55);
+  color: var(--amber);
+}
+
+.overlay__panel--raven {
+  width: min(900px, 100%);
+}
+
+.raven-drop {
+  padding: 14px;
+  border: 1px dashed rgba(184, 255, 61, 0.35);
+  background: rgba(184, 255, 61, 0.04);
+}
+
+.raven-drop.has-item {
+  border-style: solid;
+}
+
+.raven-drop__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 8px 0;
+}
+
+.raven-drop__item strong {
+  color: var(--text);
+}
+
+.raven-drop__item small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.raven-drop__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.raven-sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.raven-sources > section {
+  max-height: 300px;
+  overflow: auto;
+  padding: 8px;
+  border: 1px solid var(--line);
+  background: rgba(5, 10, 7, 0.7);
+}
+
+.raven-sources header {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.raven-source-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 0;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.06);
+}
+
+.raven-source-row strong {
+  display: block;
+  color: var(--text);
+  font-size: 10px;
+}
+
+.raven-source-row small {
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 8px;
+}
+
+.loot-box--enemybag {
+  border-color: rgba(255, 181, 71, 0.4);
+  background: rgba(255, 181, 71, 0.05);
+}
+
+@media (max-width: 760px) {
+  .warehouse-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .slot-machine {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .raven-sources {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .turtle-block {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* ---------------------------------------------------------
    战斗小游戏
    --------------------------------------------------------- */
 

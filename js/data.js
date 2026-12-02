@@ -13,7 +13,8 @@ const DS_DATA = (() => {
   "工艺藏品",
   "资料情报",
   "能源材料",
-  "房卡"
+  "房卡",
+  "限定藏品"
 ];
   const ITEMS = [
   {
@@ -1734,7 +1735,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1757,7 +1760,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1780,7 +1785,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1803,7 +1810,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1826,7 +1835,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1849,7 +1860,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1872,7 +1885,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1895,7 +1910,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1918,7 +1935,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1941,7 +1960,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1964,7 +1985,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -1987,7 +2010,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2010,7 +2035,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2033,7 +2060,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2056,7 +2085,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2079,7 +2110,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2102,7 +2135,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2125,7 +2160,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2148,7 +2185,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2171,7 +2210,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2194,7 +2235,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2217,7 +2260,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2240,7 +2285,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2263,7 +2310,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2286,7 +2335,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2309,7 +2360,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2332,7 +2385,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2355,7 +2410,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2378,7 +2435,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2401,7 +2460,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2424,7 +2485,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -2447,7 +2510,9 @@ const DS_DATA = (() => {
       "鸟窝",
       "井盖",
       "高级旅行箱",
-      "水泥车"
+      "水泥车",
+      "金币堆",
+      "空投物资"
     ]
   },
   {
@@ -3157,6 +3222,390 @@ const DS_DATA = (() => {
     "category": "房卡",
     "subCat": "房卡",
     "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_135",
+    "name": "红鲤王",
+    "quality": "red",
+    "value": 280000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "活动藏品",
+    "image": "./assets/items/item_125.png",
+    "from": []
+  },
+  {
+    "id": "it_136",
+    "name": "黄金鸟蛋",
+    "quality": "red",
+    "value": 100000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "活动藏品",
+    "image": "./assets/items/item_126.png",
+    "from": []
+  },
+  {
+    "id": "it_137",
+    "name": "炫彩鸟蛋",
+    "quality": "red",
+    "value": 200000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "活动藏品",
+    "image": "./assets/items/item_127.png",
+    "from": []
+  },
+  {
+    "id": "it_138",
+    "name": "吴彦祖之镜",
+    "quality": "red",
+    "value": 100000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "活动藏品",
+    "image": "./assets/items/item_128.png",
+    "from": []
+  },
+  {
+    "id": "it_139",
+    "name": "炫彩足球",
+    "quality": "red",
+    "value": 660000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "活动藏品",
+    "image": "./assets/items/item_129.png",
+    "from": []
+  },
+  {
+    "id": "it_140",
+    "name": "炫彩麦小蛋",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_130.png",
+    "from": []
+  },
+  {
+    "id": "it_141",
+    "name": "炫彩威小龙",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_131.png",
+    "from": []
+  },
+  {
+    "id": "it_142",
+    "name": "炫彩克小圈",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_132.png",
+    "from": []
+  },
+  {
+    "id": "it_143",
+    "name": "炫彩兰小登",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_133.png",
+    "from": []
+  },
+  {
+    "id": "it_144",
+    "name": "炫彩拉小宅",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_134.png",
+    "from": []
+  },
+  {
+    "id": "it_145",
+    "name": "炫彩乌小蛋",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_135.png",
+    "from": []
+  },
+  {
+    "id": "it_146",
+    "name": "炫彩露小娜",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_136.png",
+    "from": []
+  },
+  {
+    "id": "it_147",
+    "name": "炫彩花小蝶",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_137.png",
+    "from": []
+  },
+  {
+    "id": "it_148",
+    "name": "炫彩佐小娅",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_138.png",
+    "from": []
+  },
+  {
+    "id": "it_149",
+    "name": "手弩赤小枭",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "限定手办",
+    "image": "./assets/items/item_139.png",
+    "from": []
+  },
+  {
+    "id": "it_150",
+    "name": "至纯源石",
+    "quality": "red",
+    "value": 100000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_140.png",
+    "from": []
+  },
+  {
+    "id": "it_151",
+    "name": "阿米娅手办",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_141.png",
+    "from": []
+  },
+  {
+    "id": "it_152",
+    "name": "巨兽机甲模型",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_142.png",
+    "from": []
+  },
+  {
+    "id": "it_153",
+    "name": "比利狼手办",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_143.png",
+    "from": []
+  },
+  {
+    "id": "it_154",
+    "name": "六级弹",
+    "quality": "red",
+    "value": 660000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_144.png",
+    "from": []
+  },
+  {
+    "id": "it_155",
+    "name": "盾蜂手办",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_145.png",
+    "from": []
+  },
+  {
+    "id": "it_156",
+    "name": "守夜人手办源石",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_146.png",
+    "from": []
+  },
+  {
+    "id": "it_157",
+    "name": "无人机",
+    "quality": "red",
+    "value": 300000,
+    "w": 2,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_147.png",
+    "from": []
+  },
+  {
+    "id": "it_158",
+    "name": "劳拉手办",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_148.png",
+    "from": []
+  },
+  {
+    "id": "it_159",
+    "name": "肯小桶",
+    "quality": "red",
+    "value": 500000,
+    "w": 1,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_149.png",
+    "from": []
+  },
+  {
+    "id": "it_160",
+    "name": "白里出红瓶",
+    "quality": "red",
+    "value": 880000,
+    "w": 2,
+    "h": 3,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_150.png",
+    "from": []
+  },
+  {
+    "id": "it_161",
+    "name": "岁岁鸭",
+    "quality": "red",
+    "value": 580000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_151.png",
+    "from": []
+  },
+  {
+    "id": "it_162",
+    "name": "鸡缸杯",
+    "quality": "red",
+    "value": 180000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "联动藏品",
+    "image": "./assets/items/item_152.png",
+    "from": []
+  },
+  {
+    "id": "it_163",
+    "name": "阿萨拉极品平安果",
+    "quality": "red",
+    "value": 200000,
+    "w": 1,
+    "h": 1,
+    "category": "限定藏品",
+    "subCat": "节日藏品",
+    "image": "./assets/items/item_153.png",
+    "from": []
+  },
+  {
+    "id": "it_164",
+    "name": "马上起飞",
+    "quality": "red",
+    "value": 1000000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "节日藏品",
+    "image": "./assets/items/item_154.png",
+    "from": []
+  },
+  {
+    "id": "it_165",
+    "name": "马上转运",
+    "quality": "red",
+    "value": 500000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "节日藏品",
+    "image": "./assets/items/item_155.png",
+    "from": []
+  },
+  {
+    "id": "it_166",
+    "name": "乙巳玄武",
+    "quality": "red",
+    "value": 1000000,
+    "w": 2,
+    "h": 2,
+    "category": "限定藏品",
+    "subCat": "节日藏品",
+    "image": "./assets/items/item_156.png",
     "from": []
   }
 ];
@@ -8999,6 +9448,276 @@ const DS_DATA = (() => {
     ],
     "note": "高/低爆率由 rules.js 的品质权重决定，候选为 工艺藏品、能源材料、工具材料。"
   },
+  "pool_gold_pile": {
+    "id": "pool_gold_pile",
+    "name": "金币堆 · 工艺藏品",
+    "entries": [
+      {
+        "name": "非洲之心",
+        "quality": "red"
+      },
+      {
+        "name": "主战坦克模型",
+        "quality": "red"
+      },
+      {
+        "name": "印象派名画",
+        "quality": "red"
+      },
+      {
+        "name": "名窑瓷器",
+        "quality": "red"
+      },
+      {
+        "name": "步战车模型",
+        "quality": "red"
+      },
+      {
+        "name": "雷斯留声机",
+        "quality": "red"
+      },
+      {
+        "name": "半身像",
+        "quality": "red"
+      },
+      {
+        "name": "滑膛枪展品",
+        "quality": "red"
+      },
+      {
+        "name": "黄金鳄鱼头雕像",
+        "quality": "red"
+      },
+      {
+        "name": "黄金瞪羚",
+        "quality": "red"
+      },
+      {
+        "name": "化石",
+        "quality": "red"
+      },
+      {
+        "name": "万足金条",
+        "quality": "red"
+      },
+      {
+        "name": "赛伊德怀表",
+        "quality": "red"
+      },
+      {
+        "name": "名贵机械表",
+        "quality": "red"
+      },
+      {
+        "name": "鎏金卡牌",
+        "quality": "red"
+      },
+      {
+        "name": "本地特色首饰",
+        "quality": "gold"
+      },
+      {
+        "name": "荷美尔陶俑",
+        "quality": "gold"
+      },
+      {
+        "name": "座钟",
+        "quality": "gold"
+      },
+      {
+        "name": "珠宝头冠",
+        "quality": "gold"
+      },
+      {
+        "name": "金枝桂冠",
+        "quality": "gold"
+      },
+      {
+        "name": "功绩勋章",
+        "quality": "gold"
+      },
+      {
+        "name": "阿萨拉特色酒杯",
+        "quality": "gold"
+      },
+      {
+        "name": "金笔",
+        "quality": "gold"
+      },
+      {
+        "name": "发条八音盒",
+        "quality": "gold"
+      },
+      {
+        "name": "海盗金币",
+        "quality": "gold"
+      },
+      {
+        "name": "马赛克灯台",
+        "quality": "purple"
+      },
+      {
+        "name": "仪典匕首",
+        "quality": "purple"
+      },
+      {
+        "name": "阿萨拉风情水壶",
+        "quality": "purple"
+      },
+      {
+        "name": "牛角",
+        "quality": "purple"
+      },
+      {
+        "name": "海盗弯刀",
+        "quality": "purple"
+      },
+      {
+        "name": "图腾箭矢",
+        "quality": "purple"
+      },
+      {
+        "name": "后妃耳环",
+        "quality": "purple"
+      }
+    ],
+    "note": "高/低爆率由 rules.js 的品质权重决定，候选为 工艺藏品。"
+  },
+  "pool_airdrop": {
+    "id": "pool_airdrop",
+    "name": "空投物资 · 工艺藏品",
+    "entries": [
+      {
+        "name": "非洲之心",
+        "quality": "red"
+      },
+      {
+        "name": "主战坦克模型",
+        "quality": "red"
+      },
+      {
+        "name": "印象派名画",
+        "quality": "red"
+      },
+      {
+        "name": "名窑瓷器",
+        "quality": "red"
+      },
+      {
+        "name": "步战车模型",
+        "quality": "red"
+      },
+      {
+        "name": "雷斯留声机",
+        "quality": "red"
+      },
+      {
+        "name": "半身像",
+        "quality": "red"
+      },
+      {
+        "name": "滑膛枪展品",
+        "quality": "red"
+      },
+      {
+        "name": "黄金鳄鱼头雕像",
+        "quality": "red"
+      },
+      {
+        "name": "黄金瞪羚",
+        "quality": "red"
+      },
+      {
+        "name": "化石",
+        "quality": "red"
+      },
+      {
+        "name": "万足金条",
+        "quality": "red"
+      },
+      {
+        "name": "赛伊德怀表",
+        "quality": "red"
+      },
+      {
+        "name": "名贵机械表",
+        "quality": "red"
+      },
+      {
+        "name": "鎏金卡牌",
+        "quality": "red"
+      },
+      {
+        "name": "本地特色首饰",
+        "quality": "gold"
+      },
+      {
+        "name": "荷美尔陶俑",
+        "quality": "gold"
+      },
+      {
+        "name": "座钟",
+        "quality": "gold"
+      },
+      {
+        "name": "珠宝头冠",
+        "quality": "gold"
+      },
+      {
+        "name": "金枝桂冠",
+        "quality": "gold"
+      },
+      {
+        "name": "功绩勋章",
+        "quality": "gold"
+      },
+      {
+        "name": "阿萨拉特色酒杯",
+        "quality": "gold"
+      },
+      {
+        "name": "金笔",
+        "quality": "gold"
+      },
+      {
+        "name": "发条八音盒",
+        "quality": "gold"
+      },
+      {
+        "name": "海盗金币",
+        "quality": "gold"
+      },
+      {
+        "name": "马赛克灯台",
+        "quality": "purple"
+      },
+      {
+        "name": "仪典匕首",
+        "quality": "purple"
+      },
+      {
+        "name": "阿萨拉风情水壶",
+        "quality": "purple"
+      },
+      {
+        "name": "牛角",
+        "quality": "purple"
+      },
+      {
+        "name": "海盗弯刀",
+        "quality": "purple"
+      },
+      {
+        "name": "图腾箭矢",
+        "quality": "purple"
+      },
+      {
+        "name": "后妃耳环",
+        "quality": "purple"
+      }
+    ],
+    "note": "高/低爆率由 rules.js 的品质权重决定，候选为 工艺藏品。"
+  },
   "enemy_loot_knife": {
     "id": "enemy_loot_knife",
     "name": "敌方物资_跑刀装",
@@ -9530,6 +10249,42 @@ const DS_DATA = (() => {
     ],
     "emptyChance": 0,
     "note": "按大类抽取：工艺藏品、能源材料、工具材料"
+  },
+  "gold_pile": {
+    "id": "gold_pile",
+    "name": "金币堆",
+    "aliases": [
+      "金币堆 ×15"
+    ],
+    "poolId": "pool_gold_pile",
+    "tier": "low",
+    "categories": [
+      "工艺藏品"
+    ],
+    "rolls": [
+      2,
+      4
+    ],
+    "emptyChance": 0,
+    "note": "按大类抽取：工艺藏品"
+  },
+  "airdrop": {
+    "id": "airdrop",
+    "name": "空投物资",
+    "aliases": [
+      "空投"
+    ],
+    "poolId": "pool_airdrop",
+    "tier": "low",
+    "categories": [
+      "工艺藏品"
+    ],
+    "rolls": [
+      2,
+      4
+    ],
+    "emptyChance": 0,
+    "note": "按大类抽取：工艺藏品"
   },
   "enemy_loot_knife": {
     "id": "enemy_loot_knife",
@@ -10883,6 +11638,7 @@ const DS_DATA = (() => {
     PURPLE_ITEMS: ITEMS.filter((item) => item.quality === 'purple'),
     BLUE_ITEMS: ITEMS.filter((item) => item.quality === 'blue'),
     CARD_ITEMS: ITEMS.filter((item) => item.category === '房卡'),
+    LIMITED_ITEMS: ITEMS.filter((item) => item.category === '限定藏品'),
   };
 })();
 

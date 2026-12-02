@@ -79,8 +79,8 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 134, `物资数量 ${DATA.ITEMS.length}`);
-assert(DATA.CATEGORIES.length === 8, `类别数量 ${DATA.CATEGORIES.length}`);
+assert(DATA.ITEMS.length === 166, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.CATEGORIES.length === 9, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
 
 const expectedCategoryCounts = {
@@ -92,6 +92,7 @@ const expectedCategoryCounts = {
   资料情报: 11,
   能源材料: 12,
   房卡: 13,
+  限定藏品: 32,
 };
 const categoryCounts = Object.fromEntries(DATA.CATEGORIES.map((category) => [category, 0]));
 for (const item of DATA.ITEMS) {
@@ -116,9 +117,15 @@ const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
 }, {});
 assert(qualityCounts.purple === 33, `purple 数量 ${qualityCounts.purple}`);
 assert(qualityCounts.gold === 50, `gold 数量 ${qualityCounts.gold}`);
-assert(qualityCounts.red === 49, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.red === 81, `red 数量 ${qualityCounts.red}`);
 assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
 assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
+assert(DATA.LIMITED_ITEMS.length === 32, `限定藏品数量 ${DATA.LIMITED_ITEMS.length}`);
+assert(DATA.LIMITED_ITEMS.every((item) => item.quality === 'red'), '限定藏品必须为红色');
+assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '活动藏品').length === 5, '活动藏品数量');
+assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '限定手办').length === 10, '限定手办数量');
+assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '联动藏品').length === 13, '联动藏品数量');
+assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '节日藏品').length === 4, '节日藏品数量');
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
 assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
@@ -749,6 +756,17 @@ Engine.settleRun(knifeCodeProfile, makeTestRun({
   result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' },
 }));
 assert(Boolean(knifeCodeProfile.achievements['knife-code-kill']), '成就：跑刀痛杀鼠鼠');
+const limitedProfile = Engine.defaultProfile();
+const limitedRun = makeTestRun({ result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' } });
+limitedRun.bag.items.push(Engine.makeItem('至纯源石'));
+Engine.settleRun(limitedProfile, limitedRun);
+assert(Boolean(limitedProfile.achievements['limited-out']), '成就：限定藏品带出');
+const ravenProfile = Engine.defaultProfile();
+Engine.settleRun(ravenProfile, makeTestRun({
+  ravenLimited: true,
+  result: { success: true, reason: '', source: 'extract', extractionId: 'east-normal' },
+}));
+assert(Boolean(ravenProfile.achievements['raven-limited']), '成就：渡鸦限定');
 
 // 撤离固定 3 分钟
 const timeRun2 = Engine.createRun('standard');
@@ -784,7 +802,7 @@ assert(
   craftRedEntries.every((entry) => DATA.ITEM_BY_NAME[entry.name].category === '工艺藏品'),
   '工艺藏品红件池混入其他类别'
 );
-const heartRoll = withRandomQueue([0.99, 0], () =>
+const heartRoll = withRandom(0, () =>
   Engine.rollItemFromEntries(craftRedEntries, 'high')
 );
 assert(heartRoll && heartRoll.name === '非洲之心', `非洲之心 stub 命中 ${heartRoll && heartRoll.name}`);
@@ -808,6 +826,46 @@ assert(bossState.containers.some((container) => container.name === '赛伊德物
 const eastBossState = withRandom(0, () => Engine.ensureLocation(bossRun, '行政东楼'));
 assert(eastBossState.boss === false, '同一局行政东楼不应再次生成 BOSS');
 assert(bossRun.bossSpawned === true && bossRun.bossKilled === true, 'BOSS 单局标记异常');
+
+/* ---------- 0.7 仓库 / 背包 / 活动 / 老虎机 ---------- */
+console.log('0.7 功能');
+const warehouseProfile = Engine.defaultProfile();
+warehouseProfile.stash.bag = ['红鲤王'];
+warehouseProfile.warehouse = ['非洲之心', '至纯源石'];
+const deposited = Engine.depositStashToWarehouse(warehouseProfile);
+assert(deposited.length === 1 && warehouseProfile.warehouse.length === 3, '仓库一键放入');
+assert(Engine.warehouseToCollection(warehouseProfile, '至纯源石').ok, '仓库限定藏品可入收藏室');
+assert(!Engine.warehouseToCollection(warehouseProfile, '至纯源石').ok, '收藏室重复藏品应拒绝');
+assert(Engine.sellWarehouseItem(warehouseProfile, '红鲤王').ok, '仓库物资可卖出');
+
+const bagRun = Engine.createRun('standard');
+const enemyBag = Engine.makeEnemyBackpack('assault');
+assert(enemyBag.width === 5 && enemyBag.height === 6, '猛攻敌方背包 5×6');
+assert(enemyBag.items.length > 0, '敌方背包有战利品');
+assert(Engine.createRun('standard').activityEvent.type, '开局有随机活动事件');
+
+const festivalRun = Engine.createRun('standard');
+festivalRun.activityEvent = { type: 'festival', subtype: 'christmas', points: [], used: [] };
+const festivalExtra = withRandom(0, () => Engine.eventExtraItems(festivalRun, { containerId: 'lab_coat' }));
+assert(festivalExtra.some((item) => item.name === '阿萨拉极品平安果'), '平安夜实验服额外掉落');
+
+const airdrop = Engine.makeAirdropContainer();
+assert(airdrop.name === '空投物资' && !airdrop.opened, '空投容器已定义');
+const goldRun = Engine.createRun('standard');
+const goldState = Engine.ensureLocation(goldRun, goldRun.position);
+goldState.containers.push(Engine.makeContainerInstance('gold_pile', { taskTable: true, taskOnly: true }));
+const goldBox = goldState.containers[goldState.containers.length - 1];
+Engine.openContainer(goldRun, goldState, goldBox.key);
+assert(goldBox.items.every((item) => item.w * item.h < 6), '金币堆不会刷 6 格以上物资');
+assert(Engine.ravenLevelOf(Engine.makeItem('非洲之心')) === 5, '渡鸦红小件等级');
+assert(Engine.ravenLevelOf(Engine.makeItem('主战坦克模型')) === 6, '渡鸦红大件等级');
+
+const slotProfile = Engine.defaultProfile();
+slotProfile.cash = 2000000;
+const slotResult = withRandom(0, () => Engine.spinSlot(slotProfile));
+assert(slotResult.ok && slotResult.win, '老虎机三格同图中奖');
+assert(slotResult.prize && slotProfile.warehouse.includes(slotResult.prize.name), '老虎机奖品进入仓库');
+assert(slotProfile.stats.slotWins === 1 && slotProfile.stats.slotPlays === 0, '中奖后次数清零');
 
 /* ---------- 真实成就展示 ---------- */
 console.log('本次随机覆盖到的成就:', [...achievementsSeen].join(', ') || '无');
