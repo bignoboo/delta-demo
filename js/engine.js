@@ -1544,6 +1544,12 @@ function isCoreLocation(locId) {
   return RULES.coreArea.locations.includes(locId);
 }
 
+function rollCoreActionEvent(run) {
+  if (!run || run.over || !isCoreLocation(run.position)) return null;
+  if (!chance(RULES.coreArea.actionEventChance)) return null;
+  return chance(RULES.coreArea.actionEventSplit.counter) ? 'counter' : 'rat';
+}
+
 function rollEncounter(run, locId) {
   const loc = DATA.LOCATION_BY_ID[locId];
   const squad = run.squads.find((entry) => entry.alive && entry.locationId === locId);
@@ -1980,6 +1986,7 @@ const Engine = {
   openKeyRoom,
   rollEntryEvent,
   isCoreLocation,
+  rollCoreActionEvent,
   checkRat,
   rollEncounter,
   nearbySquads,

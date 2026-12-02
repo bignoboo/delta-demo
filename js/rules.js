@@ -21,11 +21,11 @@ const DS_RULES = {
     extractionMinutes: 3,
   },
 
-  // 12.1：核心区每次开容器额外判定反伏击/老六
+  // 12.1：核心区选择搜刮/完成搜刮/前进时额外判定反伏击或老六
   coreArea: {
     locations: ['行政西楼', '行政东楼'],
-    containerCounterChance: 0.2,
-    containerRatChance: 0.1,
+    actionEventChance: 0.1,
+    actionEventSplit: { counter: 0.5, rat: 0.5 },
   },
 
   // 12.1：进入点位时，陷阱/暗号/打架/偷袭/尾随为同级事件，只出一个。
@@ -56,7 +56,7 @@ const DS_RULES = {
 
   keyRoom: {
     // 开启钥匙房后，房间内每个可开启容器额外判定老六
-    containerRatChance: 0.3,
+    containerRatChance: 0.1,
   },
 
   // 免费保险刷新：只刷大保险和电脑，只出现在这 6 个点位。

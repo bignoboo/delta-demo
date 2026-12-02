@@ -1352,6 +1352,8 @@ function finishSearch() {
     Engine.clearStaging(run);
     app.overlay = null;
 
+    if (!handleCoreActionEvent(currentLocState())) return;
+
     if (run.codeRatPending && run.codeRatPending === run.position) {
       run.codeRatPending = null;
       if (Engine.chance(R.entryEvents.codeBadRatChance)) {
@@ -2111,6 +2113,27 @@ function handleEntryEvent(event, state) {
   }
 }
 
+function handleCoreActionEvent(state) {
+  const run = app.run;
+  if (!run || run.over) return false;
+  const event = Engine.rollCoreActionEvent(run);
+  if (!event) return true;
+  if (event === 'counter') {
+    persist();
+    openAiCounter(state);
+    return false;
+  }
+  const rat = Engine.checkRat(run, 1);
+  if (run.over) {
+    endRun();
+    return false;
+  }
+  persist();
+  if (rat?.type === 'kill') toast(`核心区反杀老六：肉伤 ${rat.flesh}`, 'warn');
+  if (rat?.type === 'rescue') toast('核心区被老六打倒，队友救起：血量 1，背包清空。', 'bad');
+  return true;
+}
+
 function doMove(locId) {  const run = app.run;
   if (!run || run.over) return;
   const current = D.LOCATION_BY_ID[run.position];
@@ -2130,6 +2153,7 @@ function doMove(locId) {  const run = app.run;
     openAiCounter(state);
     return;
   }
+  if (!handleCoreActionEvent(state)) return;
   if (run.detectionPending) {
     run.detectionPending = false;
     if (Engine.chance(R.detection.moveCounterChance)) {
@@ -2166,6 +2190,7 @@ function doSearch() {
     endRun();
     return;
   }
+  if (!handleCoreActionEvent(state)) return;
   const ai = Engine.checkAi(run, state, 'search');
   if (run.over) {
     endRun();
@@ -3005,25 +3030,6 @@ const actions = {
         renderOverlay();
         if (rat.type === 'kill') toast(`开容器时反杀老六：肉伤 ${rat.flesh}`, 'warn');
         if (rat.type === 'rescue') toast('开容器时被老六打倒，队友救起：血量 1，背包清空。', 'bad');
-        return;
-      }
-    } else if (Engine.isCoreLocation(overlay.locId)) {
-      const coreRoll = Math.random();
-      if (coreRoll < R.coreArea.containerCounterChance) {
-        persist();
-        openAiCounter(locState);
-        return;
-      }
-      if (coreRoll < R.coreArea.containerCounterChance + R.coreArea.containerRatChance) {
-        const rat = Engine.checkRat(run, 1);
-        if (run.over) {
-          endRun();
-          return;
-        }
-        persist();
-        renderOverlay();
-        if (rat?.type === 'kill') toast(`反杀老六：肉伤 ${rat.flesh}`, 'warn');
-        if (rat?.type === 'rescue') toast('被老六打倒，队友救起：血量 1，背包清空。', 'bad');
         return;
       }
     }

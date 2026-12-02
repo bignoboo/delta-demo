@@ -121,7 +121,13 @@ assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
 assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
-assert(RULES.keyRoom.containerRatChance === 0.3, '钥匙房容器 30% 老六');
+assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
+assert(RULES.coreArea.actionEventChance === 0.1, '核心区行动 10% 事件');
+assert(RULES.coreArea.actionEventSplit.counter === 0.5, '核心区事件反伏击/老六各半');
+const coreEventRun = Engine.createRun('standard');
+coreEventRun.position = '行政西楼';
+assert(withRandom(0, () => Engine.rollCoreActionEvent(coreEventRun)) === 'counter', '核心区行动事件可触发');
+assert(withRandom(0.5, () => Engine.rollCoreActionEvent(coreEventRun)) === null, '核心区行动事件未命中为空');
 assert(RULES.loot.labCoatCardChance === 0.15, '实验服房卡概率已提高');
 const expectedLabCoats = {
   水泥厂: 1,
