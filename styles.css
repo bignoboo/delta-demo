@@ -3658,6 +3658,102 @@ ul {
 }
 
 /* ---------------------------------------------------------
+   更新公告
+   --------------------------------------------------------- */
+
+.updates-main {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 20px;
+  padding: 30px 0 40px;
+}
+
+.updates-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 880px;
+}
+
+.update-card {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-left: 2px solid rgba(184, 255, 61, 0.35);
+  background: rgba(7, 13, 10, 0.9);
+}
+
+.update-card.is-latest {
+  border-left-color: var(--accent);
+  background: linear-gradient(90deg, rgba(184, 255, 61, 0.055), rgba(7, 13, 10, 0.9) 40%);
+}
+
+.update-card__head {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 10px;
+  margin-bottom: 10px;
+  border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+}
+
+.update-card__date {
+  color: var(--accent);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+
+.update-card__tag {
+  margin-left: 8px;
+  padding: 1px 5px;
+  border: 1px solid var(--line-strong);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.update-card.is-latest .update-card__tag {
+  border-color: rgba(184, 255, 61, 0.5);
+  color: var(--accent);
+}
+
+.update-card h2 {
+  color: var(--text);
+  font-family: var(--font-display);
+  font-size: 24px;
+  letter-spacing: 0.02em;
+}
+
+.update-card ul {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding-left: 18px;
+  color: var(--muted-bright);
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.update-card li::marker {
+  color: var(--accent-dim);
+}
+
+@media (max-width: 760px) {
+  .updates-main {
+    padding: 20px 0 30px;
+  }
+
+  .update-card {
+    padding: 14px;
+  }
+
+  .update-card h2 {
+    font-size: 21px;
+  }
+}
+
+/* ---------------------------------------------------------
    响应式
    --------------------------------------------------------- */
 

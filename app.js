@@ -11,6 +11,7 @@ const D = Engine.DATA;
 const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡');
 const CARD_LIST = D.CARD_ITEMS || D.ITEMS.filter((item) => item.category === '房卡');
 const ITEM_DEFS = D.ITEM_BY_NAME;
+const UPDATES = typeof DS_UPDATES !== 'undefined' ? DS_UPDATES : [];
 
 const appEl = document.getElementById('app');
 const overlayEl = document.getElementById('overlay-root');
@@ -199,6 +200,7 @@ function homeScreen() {
         ${menuButton('02', app.saveExists ? (app.run ? '继续对局' : '继续游戏') : '继续游戏', 'CONTINUE', app.saveExists ? (app.run ? '回到上一局未完成的行动' : '进入特勤处') : '暂无存档', 'continue-game', '', !app.saveExists)}
         ${menuButton('03', '成就', 'ACHIEVEMENTS', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements')}
         ${menuButton('04', '记录', 'RECORDS', `最高总金额 ${money(record.maxAssets)}`, 'to-records')}
+        ${menuButton('05', '更新公告', 'PATCH NOTES', UPDATES.length ? `${UPDATES[0].date} · ${UPDATES[0].title}` : '暂无公告', 'to-updates')}
       </nav>
     </main>
 
@@ -893,6 +895,37 @@ function recordsScreen() {
         <div><span>成功撤离</span><strong>${record.extractions}</strong></div>
         <div><span>撤离点覆盖</span><strong>${profile.stats.extractionPoints.length} / 6</strong></div>
         <div><span>最高单局带出</span><strong>${money(profile.stats.bestExtractionValue)}</strong></div>
+      </div>
+    </main>
+  </section>`;
+}
+
+function updatesScreen() {
+  return `<section class="screen screen--updates">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>更新公告</strong><small>PATCH NOTES</small></div></div>
+      <div class="wallet"><span>版本</span><strong>${UPDATES.length ? esc(UPDATES[0].tag) : '—'}</strong></div>
+    </header>
+
+    <main class="updates-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">PATCH NOTES / 行动记录</span>
+        <h1>更新公告</h1>
+        <p>只记录本次改了什么，不罗列具体数值。</p>
+      </div>
+
+      <div class="updates-list">
+        ${UPDATES.length ? UPDATES.map((entry, index) => `<article class="update-card ${index === 0 ? 'is-latest' : ''}">
+          <header class="update-card__head">
+            <div>
+              <span class="update-card__date">${esc(entry.date)}</span>
+              <span class="update-card__tag">${esc(entry.tag)}</span>
+            </div>
+            <h2>${esc(entry.title)}</h2>
+          </header>
+          <ul>${entry.items.map((item) => `<li>${esc(item)}</li>`).join('')}</ul>
+        </article>`).join('') : '<p class="empty-line">暂无更新公告。</p>'}
       </div>
     </main>
   </section>`;
@@ -2776,6 +2809,7 @@ const screens = {
   market: marketScreen,
   achievements: achievementsScreen,
   records: recordsScreen,
+  updates: updatesScreen,
 };
 
 function go(screen, options) {
@@ -2946,6 +2980,7 @@ const actions = {
   'to-keypouch': () => go('keypouch'),
   'to-achievements': () => go('achievements'),
   'to-records': () => go('records'),
+  'to-updates': () => go('updates'),
   'deposit-key': (element) => {
     const result = Engine.depositKeyCard(app.profile, element.dataset.name);
     persist();
