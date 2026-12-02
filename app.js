@@ -1985,6 +1985,9 @@ function startMiniGame() {
   if (!width || !height) return;
   const playerClass = miniClass(run.loadoutId);
   const enemyClass = miniClass(enemyId);
+  const enemySpeedMultiplier = enemyId === 'assault'
+    ? R.miniGame.assaultEnemySpeedMultiplier
+    : R.miniGame.enemySpeedMultiplier;
   const mini = {
     width,
     height,
@@ -2011,7 +2014,7 @@ function startMiniGame() {
       y: height * R.miniGame.enemyY,
       dir: -1,
       size: enemyClass.iconSize,
-      speed: enemyClass.speed * R.miniGame.enemySpeedMultiplier,
+      speed: enemyClass.speed * enemySpeedMultiplier,
       fireInterval: enemyClass.fireInterval,
       bulletSpeed: enemyClass.bulletSpeed * R.miniGame.enemyBulletSpeedMultiplier,
       bulletSize: enemyClass.bulletSize,

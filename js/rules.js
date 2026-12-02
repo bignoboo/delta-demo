@@ -86,6 +86,8 @@ const DS_RULES = {
     enemyY: 0.18,
     // 12.3：己方改为手动拖动，只有敌方自动横向移动；这里整体加快敌方。
     enemySpeedMultiplier: 3,
+    // 猛攻装单独下调，其余敌人仍为 3 倍。
+    assaultEnemySpeedMultiplier: 2.5,
     // 12.3：己方弹速不变，敌方弹速在基础值上再乘 2。
     enemyBulletSpeedMultiplier: 2,
     classes: {
