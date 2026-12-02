@@ -1099,9 +1099,8 @@ function rollContainerItemsOnce(instance) {
   const pool = DATA.POOLS[instance.poolId];
   if (!pool) return [];
   const tier = instance.tier === 'high' ? 'high' : 'low';
-  const count = instance.containerId === 'small_safe' || instance.containerId === 'big_safe'
-    ? randomInt(2, 4)
-    : randomInt(2, 4);
+  const [minCount, maxCount] = RULES.loot.containerCount || [2, 4];
+  const count = randomInt(minCount, maxCount);
   const items = [];
   for (let i = 0; i < count; i += 1) {
     let entry = null;
@@ -1115,20 +1114,26 @@ function rollContainerItemsOnce(instance) {
   return items;
 }
 
+function isBigRedItem(item) {
+  return (item.w === 3 && item.h === 3)
+    || (item.w === 3 && item.h === 4)
+    || (item.w === 4 && item.h === 3);
+}
+
 function rollEnemyItems(loadoutId) {
   const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
   const count = randomInt(config.count[0], config.count[1]);
-  const ban = loadoutId === 'assault' ? RULES.loot.assaultBan : RULES.loot.banBigRed;
-  const redPool = RED_ITEMS.filter((item) => !ban.includes(item.name));
+  const redPool = RED_ITEMS.filter((item) => item.name !== '非洲之心'
+    && (!config.banBigRed || !isBigRedItem(item)));
   const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold');
   const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple');
-  const normalPool = [...goldPool, ...purplePool];
-  const fallbackPool = normalPool.length ? normalPool : DATA.ITEMS;
+  const pools = { purple: purplePool, gold: goldPool, red: redPool };
+  const fallbackPool = [...goldPool, ...purplePool, ...redPool];
   const items = [];
   for (let i = 0; i < count; i += 1) {
-    let entry = null;
-    if (chance(config.redChance)) entry = pick(redPool);
-    if (!entry) entry = pick(fallbackPool);
+    const quality = pickQualityFromWeights(config.weights);
+    const pool = pools[quality]?.length ? pools[quality] : fallbackPool;
+    const entry = pool.length ? pick(pool) : null;
     if (entry) items.push(makeItem(entry.name));
   }
   return items;

@@ -328,24 +328,25 @@ const DS_RULES = {
     // 在「红色品质 + 工艺藏品」已成立的前提下，10% 替换为非洲之心。
     heartChance: 0.1,
     // 敌方战利品
+    // 12.4：所有普通容器单次产出 2-4 件；敌人战利品单独按装备配置。
+    containerCount: [2, 4],
     enemy: {
-      knife: { count: [1, 2], redChance: 0.1, banBig: true },
-      normal: { count: [2, 3], redChance: 0.3, banBig: true },
-      assault: { count: [2, 3], redChance: 0.3, banBig: false },
+      knife: {
+        count: [1, 2],
+        weights: { purple: 0.6, gold: 0.3, red: 0.1 },
+        banBigRed: true,
+      },
+      normal: {
+        count: [1, 2],
+        weights: { purple: 0.5, gold: 0.4, red: 0.1 },
+        banBigRed: true,
+      },
+      assault: {
+        count: [2, 3],
+        weights: { purple: 0.3, gold: 0.4, red: 0.3 },
+        banBigRed: false,
+      },
     },
-    // 跑刀/常规战利品禁止产出的红色大件 + 非洲之心
-    banBigRed: [
-      '非洲之心',
-      '主战坦克模型',
-      '曼德尔超算',
-      '复苏呼吸机',
-      'ECMO',
-      '动力电池组',
-      '强化碳纤维板',
-      '高速磁盘阵列',
-    ],
-    // 猛攻战利品只禁非洲之心
-    assaultBan: ['非洲之心'],
   },
 
   task: {

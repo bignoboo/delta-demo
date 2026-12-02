@@ -137,6 +137,21 @@ coreEventRun.position = '行政西楼';
 assert(withRandom(0, () => Engine.rollCoreActionEvent(coreEventRun)) === 'counter', '核心区行动事件可触发');
 assert(withRandom(0.5, () => Engine.rollCoreActionEvent(coreEventRun)) === null, '核心区行动事件未命中为空');
 assert(RULES.loot.labCoatCardChance === 0.15, '实验服房卡概率已提高');
+assert(RULES.loot.containerCount[0] === 2 && RULES.loot.containerCount[1] === 4, '普通容器 2-4 件');
+assert(RULES.loot.enemy.knife.count[0] === 1 && RULES.loot.enemy.knife.count[1] === 2, '跑刀战利品 1-2 件');
+assert(RULES.loot.enemy.normal.count[0] === 1 && RULES.loot.enemy.normal.count[1] === 2, '常规战利品 1-2 件');
+assert(RULES.loot.enemy.assault.count[0] === 2 && RULES.loot.enemy.assault.count[1] === 3, '猛攻战利品 2-3 件');
+assert(RULES.loot.enemy.knife.weights.purple === 0.6 && RULES.loot.enemy.knife.weights.gold === 0.3, '跑刀品质权重');
+assert(RULES.loot.enemy.normal.weights.red === 0.1 && RULES.loot.enemy.assault.weights.red === 0.3, '常规/猛攻红色权重');
+assert(RULES.loot.enemy.knife.banBigRed && !RULES.loot.enemy.assault.banBigRed, '跑刀/常规排除大件红，猛攻保留');
+const knifeLoot = withRandom(0, () => Engine.rollEnemyItems('knife'));
+assert(knifeLoot.length === 1 && knifeLoot[0].quality === 'purple', '跑刀战利品首抽为紫');
+const assaultLoot = withRandom(0, () => Engine.rollEnemyItems('assault'));
+assert(assaultLoot.length === 2 && assaultLoot.every((item) => item.quality === 'purple'), '猛攻战利品为 2 件');
+const boxLoot = withRandom(0, () => Engine.rollContainerItems(Engine.makeContainerInstance('weapon_box')));
+assert(boxLoot.length === 2, '普通容器最少 2 件');
+const boxLootMax = withRandom(0.999, () => Engine.rollContainerItems(Engine.makeContainerInstance('weapon_box')));
+assert(boxLootMax.length === 4, '普通容器最多 4 件');
 const expectedLabCoats = {
   水泥厂: 1,
   军营: 1,
