@@ -2914,6 +2914,10 @@ function handleFightAvoid() {
   const blocked = overlay.payload.extractPointId || null;
   run.avoidLock = true;
   run.avoidExtraction = blocked;
+  if (overlay.payload.justiceCamp) {
+    run.justiceCamp = false;
+    Engine.addLog(run, '你避开了乌鲁鲁的堵截，封锁暂时松动。', 'warn');
+  }
   app.overlay = null;
   persist();
   render();
