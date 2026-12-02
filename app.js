@@ -1889,17 +1889,21 @@ function ambushOverlayHtml() {
   if (!run || !overlay) return '';
   const chance = Engine.ambushChance(overlay.wait);
   const nearby = overlay.nearby || [];
+  const guaranteed = chance >= 1;
+  const canTry = nearby.length > 0 || guaranteed;
   const body = `<p class="fight-intro">${nearby.length
     ? `最近落地点有动静：${nearby.map((squad) => esc(squad.site)).join('、')}。蹲守成功率 ${Math.round(chance * 100)}%。`
-    : '最近落地点没有其他小队。你蹲了很久，也没人经过。'}</p>
+    : guaranteed
+      ? '成功率已满：再蹲下去，一定会有队伍经过。'
+      : '最近落地点没有其他小队。再等一轮碰碰运气吧。'}</p>
     <div class="ambush-status">
       <div><span>等待轮数</span><strong>${overlay.wait}</strong></div>
       <div><span>当前成功率</span><strong>${Math.round(chance * 100)}%</strong></div>
       <div><span>最近落地点小队</span><strong>${nearby.length}</strong></div>
     </div>
-    <p class="overlay-note">每多等一轮，蹲守成功率 +20%。等待会消耗行动时间。</p>`;
+    <p class="overlay-note">每多等一轮，蹲守成功率 +20%。等待会消耗行动时间；成功率满后必定能蹲到人。</p>`;
   const actions = [];
-  if (nearby.length) actions.push({ label: '蹲守', tone: 'btn--primary', action: 'ambush-roll' });
+  if (canTry) actions.push({ label: '蹲守', tone: 'btn--primary', action: 'ambush-roll' });
   actions.push({ label: '再等一轮', tone: 'btn--ghost', action: 'ambush-wait' });
   actions.push({ label: '离开', tone: 'btn--ghost', action: 'close-overlay' });
   return `<div class="overlay"><div class="overlay__panel" role="dialog" aria-modal="true">
@@ -2009,7 +2013,7 @@ function startMiniGame() {
       size: enemyClass.iconSize,
       speed: enemyClass.speed * R.miniGame.enemySpeedMultiplier,
       fireInterval: enemyClass.fireInterval,
-      bulletSpeed: enemyClass.bulletSpeed,
+      bulletSpeed: enemyClass.bulletSpeed * R.miniGame.enemyBulletSpeedMultiplier,
       bulletSize: enemyClass.bulletSize,
       damage: enemyClass.damage,
       el: enemyEl,
@@ -2994,12 +2998,19 @@ function handleAmbushRoll() {
   const run = app.run;
   const overlay = app.overlay;
   if (!run || !overlay || overlay.type !== 'ambush') return;
-  const nearby = overlay.nearby || [];
-  if (!nearby.length) {
+  const chance = Engine.ambushChance(overlay.wait);
+  let targets = overlay.nearby || [];
+  if (!targets.length && chance >= 1) {
+    const fallback = Engine.ambushFallbackTarget(run, run.position);
+    if (fallback) {
+      targets = [fallback];
+      overlay.nearby = targets;
+    }
+  }
+  if (!targets.length) {
     toast('最近落地点没有队伍，蹲守失败。', 'bad');
     return;
   }
-  const chance = Engine.ambushChance(overlay.wait);
   if (!Engine.chance(chance)) {
     overlay.phase = 'fail';
     Engine.addLog(run, '蹲守失败：没有队伍经过。', 'dim');
@@ -3008,7 +3019,7 @@ function handleAmbushRoll() {
     return;
   }
   const opponent = Engine.rollAmbushOpponent(run.loadoutId);
-  const squad = nearby[0];
+  const squad = targets[0];
   Engine.addLog(run, `蹲到${opponent.name}。`, 'good');
   app.overlay = null;
   startFight({
@@ -3036,6 +3047,10 @@ function handleAmbushWait() {
   }
   overlay.wait += 1;
   overlay.nearby = Engine.nearbySquads(run, run.position);
+  if (!overlay.nearby.length && Engine.ambushChance(overlay.wait) >= 1) {
+    const fallback = Engine.ambushFallbackTarget(run, run.position);
+    if (fallback) overlay.nearby = [fallback];
+  }
   Engine.addLog(run, `继续等待（第 ${overlay.wait} 轮）。`, 'dim');
   persist();
   render();

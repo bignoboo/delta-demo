@@ -1589,6 +1589,21 @@ function nearbySquads(run, locId) {
   return run.squads.filter((squad) => squad.alive && loc.near.includes(squad.site));
 }
 
+function ambushFallbackTarget(run, locId) {
+  const alive = run.squads.filter((squad) => squad.alive);
+  if (alive.length) return pick(alive);
+  const loc = DATA.LOCATION_BY_ID[locId];
+  const guest = {
+    id: `sq_ambush_${Date.now()}`,
+    loadout: pick(['knife', 'standard', 'assault']),
+    site: loc ? loc.name : locId,
+    locationId: locId,
+    alive: true,
+  };
+  run.squads.push(guest);
+  return guest;
+}
+
 function ambushChance(waitRounds) {
   return Math.min(
     RULES.ambush.maxSuccess,
@@ -2007,6 +2022,7 @@ const Engine = {
   rollRatEncounter,
   rollEncounter,
   nearbySquads,
+  ambushFallbackTarget,
   ambushChance,
   rollAmbushOpponent,
   taskActionFor,

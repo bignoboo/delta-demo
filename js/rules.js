@@ -86,6 +86,8 @@ const DS_RULES = {
     enemyY: 0.18,
     // 12.3：己方改为手动拖动，只有敌方自动横向移动；这里整体加快敌方。
     enemySpeedMultiplier: 3,
+    // 12.3：己方弹速不变，敌方弹速在基础值上再乘 2。
+    enemyBulletSpeedMultiplier: 2,
     classes: {
       knife: {
         speed: 70,
