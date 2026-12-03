@@ -856,6 +856,7 @@ const goldState = Engine.ensureLocation(goldRun, goldRun.position);
 goldState.containers.push(Engine.makeContainerInstance('gold_pile', { taskTable: true, taskOnly: true }));
 const goldBox = goldState.containers[goldState.containers.length - 1];
 Engine.openContainer(goldRun, goldState, goldBox.key);
+assert(goldBox.items.length > 0, '金币堆可以搜刮出物资');
 assert(goldBox.items.every((item) => item.w * item.h < 6), '金币堆不会刷 6 格以上物资');
 assert(Engine.ravenLevelOf(Engine.makeItem('非洲之心')) === 5, '渡鸦红小件等级');
 assert(Engine.ravenLevelOf(Engine.makeItem('主战坦克模型')) === 6, '渡鸦红大件等级');

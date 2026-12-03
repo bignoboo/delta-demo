@@ -1167,12 +1167,16 @@ function sizeBucketOf(item) {
 function rollItemFromEntries(entries, tier, options) {
   if (!entries || !entries.length) return null;
   const opts = options || {};
-  const heart = entries.find((entry) => entry.name === '非洲之心');
+  // 容器池里的 entry 只有 name/quality，尺寸需要回到物资定义里取。
+  const resolved = entries
+    .map((entry) => ITEM_BY_NAME[entry.name] || entry)
+    .filter(Boolean);
+  const heart = resolved.find((entry) => entry.name === '非洲之心');
   if (heart && chance(opts.heartChance == null ? RULES.loot.heartChance : opts.heartChance)) {
     return heart;
   }
-  entries = entries.filter((entry) => entry.name !== '非洲之心');
-  if (!entries.length) return null;
+  const candidates = resolved.filter((entry) => entry.name !== '非洲之心');
+  if (!candidates.length) return null;
   const qualityWeights = opts.qualityWeights
     || RULES.loot.qualityWeights[tier]
     || RULES.loot.qualityWeights.low;
@@ -1181,18 +1185,18 @@ function rollItemFromEntries(entries, tier, options) {
   );
   let quality = qualityRoll ? qualityRoll.quality : 'gold';
   const fallbackOrder = ['purple', 'gold', 'red'];
-  if (!entries.some((entry) => entry.quality === quality)) {
+  if (!candidates.some((entry) => entry.quality === quality)) {
     quality = fallbackOrder.find((candidate) =>
-      entries.some((entry) => entry.quality === candidate)
+      candidates.some((entry) => entry.quality === candidate)
     );
   }
-  if (!quality) return pick(entries);
+  if (!quality) return pick(candidates);
 
-  const qualityPool = entries.filter((entry) => entry.quality === quality);
+  const qualityPool = candidates.filter((entry) => entry.quality === quality);
   let sizePool = qualityPool;
   if (opts.maxCells) {
     sizePool = qualityPool.filter((entry) => entry.w * entry.h <= opts.maxCells);
-    if (!sizePool.length) sizePool = entries.filter((entry) => entry.w * entry.h <= opts.maxCells);
+    if (!sizePool.length) sizePool = candidates.filter((entry) => entry.w * entry.h <= opts.maxCells);
     if (!sizePool.length) return null;
   } else {
     const sizeRoll = weightedPick(
