@@ -1520,6 +1520,7 @@ function makeContainerInstance(containerId, options) {
     count: opts.count || 1,
     taskOnly: Boolean(opts.taskOnly),
     taskTable: Boolean(opts.taskTable),
+    fixedResultCount: Number(opts.fixedResultCount) || 0,
     keyRoom: Boolean(opts.keyRoom),
     opened: false,
     items: [],
@@ -1567,6 +1568,7 @@ function unlockTaskBox(run, locId) {
       count: RULES.task.boxCount,
       taskOnly: true,
       taskTable: true,
+      fixedResultCount: goldPile ? 0 : RULES.task.boxCount,
     })
   );
   addLog(run, `${name} 已解锁。`, 'good');
@@ -1578,6 +1580,18 @@ function unlockTaskBox(run, locId) {
 
 function rollContainerItems(instance) {
   if (instance.tier === 'enemy') return rollEnemyItems(instance.containerId.replace('enemy_loot_', ''));
+  if (instance.fixedResultCount) {
+    const items = [];
+    const pool = DATA.POOLS[instance.poolId];
+    if (!pool) return items;
+    for (let i = 0; i < instance.fixedResultCount; i += 1) {
+      const entry = rollItemFromEntries(pool.entries, instance.tier === 'high' ? 'high' : 'low', {
+        qualityWeights: RULES.loot.taskQualityWeights,
+      });
+      if (entry) items.push(makeItem(entry.name));
+    }
+    return items;
+  }
   if (instance.tier === 'task') {
     const items = [];
     for (let i = 0; i < instance.count; i += 1) items.push(...rollContainerItemsOnce(instance));

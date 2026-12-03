@@ -863,8 +863,16 @@ assert(festivalExtra.some((item) => item.name === '阿萨拉极品平安果'), '
 
 const airdrop = Engine.makeAirdropContainer();
 assert(airdrop.name === '空投物资' && !airdrop.opened, '空投容器已定义');
-const goldRun = Engine.createRun('standard');
-const goldState = Engine.ensureLocation(goldRun, goldRun.position);
+const wallRun = Engine.createRun('standard');
+wallRun.task = { type: 'wall', name: '破壁', accepted: true, step: 2, done: false };
+Engine.ensureLocation(wallRun, '金库保险点');
+Engine.unlockTaskBox(wallRun, '金库保险点');
+const wallState = Engine.ensureLocation(wallRun, '金库保险点');
+const wallBox = wallState.containers.find((container) => container.taskOnly);
+Engine.openContainer(wallRun, wallState, wallBox.key);
+assert(wallBox.items.length === 15, `破壁小保险箱应固定 15 件，实际 ${wallBox.items.length}`);
+
+const goldRun = Engine.createRun('standard');const goldState = Engine.ensureLocation(goldRun, goldRun.position);
 goldState.containers.push(Engine.makeContainerInstance('gold_pile', { taskTable: true, taskOnly: true }));
 const goldBox = goldState.containers[goldState.containers.length - 1];
 Engine.openContainer(goldRun, goldState, goldBox.key);
