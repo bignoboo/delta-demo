@@ -128,7 +128,7 @@ assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '联动藏品').lengt
 assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '节日藏品').length === 4, '节日藏品数量');
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
-assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
+assert(DATA.ITEM_BY_NAME['定位接收器'].w === 1 && DATA.ITEM_BY_NAME['定位接收器'].h === 1, '定位接收器 1x1');assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
 assert(RULES.coreArea.actionEventChance === 0.1, '核心区行动 10% 事件');
 assert(RULES.coreArea.actionEventSplit.counter === 0.5, '核心区事件反伏击/老六各半');
 assert(RULES.miniGame.classes.knife.iconSize < RULES.miniGame.classes.standard.iconSize, '跑刀图标小于常规');
@@ -842,6 +842,26 @@ const bagRun = Engine.createRun('standard');
 const enemyBag = Engine.makeEnemyBackpack('assault');
 assert(enemyBag.width === 5 && enemyBag.height === 6, '猛攻敌方背包 5×6');
 assert(enemyBag.items.length > 0, '敌方背包有战利品');
+const enemyLoot = Engine.makeEnemyContainer('standard');
+assert(!enemyLoot.opened && enemyLoot.items.length === 0, '敌方战利品容器需要开启');
+const lootRun = Engine.createRun('standard');
+const lootState = Engine.ensureLocation(lootRun, lootRun.position);
+lootState.containers.push(enemyLoot);
+Engine.openContainer(lootRun, lootState, enemyLoot.key);
+assert(enemyLoot.items.length > 0, '敌方战利品容器开启后有物资');
+assert(
+  enemyLoot.items.filter((item) => item.quality === 'red' && item.w * item.h >= 6).length <= 1,
+  '单个普通容器最多一个大红'
+);
+const capRun = Engine.createRun('standard');
+const capState = Engine.ensureLocation(capRun, capRun.position);
+const capBox = Engine.makeContainerInstance('big_safe');
+capState.containers.push(capBox);
+Engine.openContainer(capRun, capState, capBox.key);
+assert(
+  capBox.items.filter((item) => item.quality === 'red' && item.w * item.h >= 6).length <= 1,
+  '普通容器大红数量受限'
+);
 assert(Engine.createRun('standard').activityEvent.type, '开局有随机活动事件');
 let pointEventRun = null;
 for (let i = 0; i < 30; i += 1) {
@@ -871,14 +891,17 @@ const wallState = Engine.ensureLocation(wallRun, '金库保险点');
 const wallBox = wallState.containers.find((container) => container.taskOnly);
 Engine.openContainer(wallRun, wallState, wallBox.key);
 assert(wallBox.items.length === 15, `破壁小保险箱应固定 15 件，实际 ${wallBox.items.length}`);
+assert(
+  wallBox.items.filter((item) => item.quality === 'red' && item.w * item.h >= 6).length <= 3,
+  '小保险箱最多三个大红'
+);
 
 const goldRun = Engine.createRun('standard');const goldState = Engine.ensureLocation(goldRun, goldRun.position);
 goldState.containers.push(Engine.makeContainerInstance('gold_pile', { taskTable: true, taskOnly: true }));
 const goldBox = goldState.containers[goldState.containers.length - 1];
 Engine.openContainer(goldRun, goldState, goldBox.key);
 assert(goldBox.items.length > 0, '金币堆可以搜刮出物资');
-assert(goldBox.items.every((item) => item.w * item.h < 6), '金币堆不会刷 6 格以上物资');
-assert(Engine.ravenLevelOf(Engine.makeItem('非洲之心')) === 5, '渡鸦红小件等级');
+assert(goldBox.items.every((item) => item.w * item.h < 6), '金币堆不会刷 6 格以上物资');assert(Engine.ravenLevelOf(Engine.makeItem('非洲之心')) === 5, '渡鸦红小件等级');
 assert(Engine.ravenLevelOf(Engine.makeItem('主战坦克模型')) === 6, '渡鸦红大件等级');
 
 const slotProfile = Engine.defaultProfile();

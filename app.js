@@ -1356,24 +1356,41 @@ function swapEnemyBackpack(key) {
   const state = Engine.ensureLocation(run, overlay.locId);
   const box = state.containers.find((container) => container.key === key && container.enemyBackpack);
   if (!box) return;
+  if (!box.enemyWidth) box.enemyWidth = box.width;
+  if (!box.enemyHeight) box.enemyHeight = box.height;
+  const showingOwn = box.showing === 'own';
+  const targetWidth = showingOwn ? (box.ownWidth || run.bag.w) : box.enemyWidth;
+  const targetHeight = showingOwn ? (box.ownHeight || run.bag.h) : box.enemyHeight;
+  const targetLabel = `${targetWidth}×${targetHeight}`;
+  const locId = overlay.locId;
   confirmDialog({
-    kicker: 'ENEMY BACKPACK',
-    title: `替换为 ${box.capacityLabel} 背包`,
-    body: '替换后背包里面的全部物资将放入待整理区，是否确认替换？',
+    kicker: 'BACKPACK',
+    title: `替换为 ${targetLabel} 背包`,
+    body: `替换后背包里面的全部物资将放入待整理区，是否确认替换？`,
     confirmLabel: '确认替换',
     onConfirm: () => {
-      const enemyItems = box.items.slice();
-      const oldItems = run.bag.items.slice();
-      run.staging.push(...enemyItems);
-      run.bag = Engine.createGrid(box.width, box.height);
-      for (const item of oldItems) {
-        if (!Engine.addItemToGrid(run.bag, item.name).ok) run.staging.push(item);
+      if (!showingOwn) {
+        box.ownWidth = run.bag.w;
+        box.ownHeight = run.bag.h;
       }
-      state.containers = state.containers.filter((container) => container.key !== key);
-      Engine.addLog(run, `已替换为 ${box.capacityLabel} 敌方背包。`, 'good');
+      run.staging.push(...run.bag.items);
+      if (box.items.length) {
+        run.staging.push(...box.items);
+        box.items = [];
+      }
+      run.bag = Engine.createGrid(targetWidth, targetHeight);
+      box.showing = showingOwn ? 'enemy' : 'own';
+      box.name = box.showing === 'own'
+        ? `己方背包：${box.ownWidth}×${box.ownHeight}`
+        : `敌方背包：${box.enemyWidth}×${box.enemyHeight}`;
+      box.capacityLabel = box.showing === 'own'
+        ? `${box.ownWidth}×${box.ownHeight}`
+        : `${box.enemyWidth}×${box.enemyHeight}`;
+      Engine.addLog(run, `已替换为 ${box.name}。`, 'good');
       persist();
+      app.overlay = { type: 'loot', locId };
       renderOverlay();
-      toast(`背包已替换为 ${box.capacityLabel}，物资已放入待整理区。`, 'good');
+      toast(`背包已替换为 ${box.name}，原背包物资已放入待整理区。`, 'good');
     },
   });
 }

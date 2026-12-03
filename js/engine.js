@@ -1579,7 +1579,7 @@ function unlockTaskBox(run, locId) {
 /* ------------------------------------------------------------------ */
 
 function rollContainerItems(instance) {
-  if (instance.tier === 'enemy') return rollEnemyItems(instance.containerId.replace('enemy_loot_', ''));
+  if (instance.tier === 'enemy') return rollEnemyItems(instance.loadoutId || instance.containerId.replace('enemy_loot_', ''));
   if (instance.fixedResultCount) {
     const items = [];
     const pool = DATA.POOLS[instance.poolId];
@@ -1615,8 +1615,8 @@ function makeEnemyContainer(loadoutId, name) {
     tier: 'enemy',
     count: 1,
     taskOnly: false,
-    opened: true,
-    items: rollEnemyItems(loadoutId),
+    opened: false,
+    items: [],
     empty: false,
     loadoutId,
   };
@@ -1635,6 +1635,11 @@ function makeEnemyBackpack(loadoutId, name) {
     width: cap.w,
     height: cap.h,
     capacityLabel: `${cap.w}×${cap.h}`,
+    enemyWidth: cap.w,
+    enemyHeight: cap.h,
+    ownWidth: null,
+    ownHeight: null,
+    showing: 'enemy',
     poolId: null,
     tier: 'enemy',
     count: 1,
@@ -1647,6 +1652,33 @@ function makeEnemyBackpack(loadoutId, name) {
   };
 }
 
+function capBigRedItems(items, instance) {
+  const isBigRed = (item) => item.quality === 'red' && item.w * item.h >= 6;
+  const isTaskBox = instance.taskOnly
+    && (instance.containerId === 'small_safe' || instance.containerId === 'gold_pile');
+  const cap = isTaskBox ? 3 : 1;
+  const tier = instance.tier === 'high' ? 'high' : 'low';
+  const options = instance.taskTable
+    ? { qualityWeights: RULES.loot.taskQualityWeights }
+    : null;
+  const pool = DATA.POOLS[instance.poolId];
+  const eligible = pool
+    ? pool.entries.filter((entry) => {
+      const def = ITEM_BY_NAME[entry.name];
+      return !(def && def.quality === 'red' && def.w * def.h >= 6);
+    })
+    : [];
+  let bigCount = 0;
+  return items.map((item) => {
+    if (!isBigRed(item)) return item;
+    bigCount += 1;
+    if (bigCount <= cap) return item;
+    if (!eligible.length) return null;
+    const replacement = rollItemFromEntries(eligible, tier, options);
+    return replacement ? makeItem(replacement.name) : null;
+  }).filter(Boolean);
+}
+
 function openContainer(run, state, key) {
   const instance = state.containers.find((container) => container.key === key);
   if (!instance || instance.opened) return null;
@@ -1655,6 +1687,7 @@ function openContainer(run, state, key) {
     ? rollAirdropItems(run)
     : rollContainerItems(instance);
   instance.items.push(...eventExtraItems(run, instance));
+  instance.items = capBigRedItems(instance.items, instance);
   if (instance.taskOnly && !run.task.done) {
     run.task.done = true;
     addLog(run, `标杆任务「${run.task.name}」完成。`, 'good');

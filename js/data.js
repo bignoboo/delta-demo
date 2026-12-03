@@ -283,7 +283,7 @@ const DS_DATA = (() => {
     "quality": "red",
     "value": 180000,
     "w": 1,
-    "h": 2,
+    "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
     "image": "./assets/items/item_011.png",
