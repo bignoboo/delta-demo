@@ -943,6 +943,26 @@ function rollFreeSpawns() {
   return spawns;
 }
 
+function activityEventDetail(event) {
+  if (!event) return '';
+  if (event.type === 'raven' || event.type === 'airdrop') {
+    const names = (event.points || [])
+      .map((id) => DATA.LOCATION_BY_ID[id]?.name)
+      .filter(Boolean);
+    return names.length ? `刷新点位：${names.join('、')}` : '本局未刷新点位';
+  }
+  if (event.type === 'festival') {
+    return {
+      christmas: '效果：实验服有概率额外搜出阿萨拉极品平安果',
+      snake: '效果：旅行袋有概率额外搜出乙巳玄武',
+      horse: '效果：旅行袋有概率额外搜出马上转运或马上起飞',
+    }[event.subtype] || '特殊节日效果已生效';
+  }
+  if (event.type === 'figurine') return '效果：工具盒与快递箱有概率额外搜出限定手办';
+  if (event.type === 'collab') return '效果：工具盒与快递箱有概率额外搜出联动藏品';
+  return '';
+}
+
 function createActivityEvent(run) {
   const types = RULES.activityEvents.types;
   const type = pick(types);
@@ -1089,7 +1109,7 @@ function createRun(loadoutId, keyCards) {
   addLog(run, situation.line, 'warn');
   addLog(run, `本局标杆任务：${taskType.name}。`, 'info');
   run.activityEvent = createActivityEvent(run);
-  addLog(run, `本局活动事件：${activityEventLabel(run.activityEvent)}。`, 'info');
+  addLog(run, `本局活动事件：${activityEventLabel(run.activityEvent)}（${activityEventDetail(run.activityEvent)}）。`, 'info');
   return run;
 }
 

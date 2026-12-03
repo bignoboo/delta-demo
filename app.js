@@ -2529,9 +2529,11 @@ function finishMiniGame(outcome) {
     Engine.recover(run);
     if (payload.lootLoadout) {
       const state = Engine.ensureLocation(run, payload.locId || run.position);
-      const box = Engine.makeEnemyBackpack(payload.lootLoadout);
-      state.containers.push(box);
-      payload.enemyBoxKey = box.key;
+      const lootBox = Engine.makeEnemyContainer(payload.lootLoadout);
+      const bagBox = Engine.makeEnemyBackpack(payload.lootLoadout);
+      state.containers.push(lootBox, bagBox);
+      payload.enemyBoxKey = bagBox.key;
+      Engine.addLog(run, `击败敌人，掉落战利品与 ${bagBox.capacityLabel} 敌方背包。`, 'good');
     }
     if (payload.extractPointId) {
       run.extractClear = payload.extractPointId;

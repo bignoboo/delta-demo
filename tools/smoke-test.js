@@ -843,6 +843,18 @@ const enemyBag = Engine.makeEnemyBackpack('assault');
 assert(enemyBag.width === 5 && enemyBag.height === 6, '猛攻敌方背包 5×6');
 assert(enemyBag.items.length > 0, '敌方背包有战利品');
 assert(Engine.createRun('standard').activityEvent.type, '开局有随机活动事件');
+let pointEventRun = null;
+for (let i = 0; i < 30; i += 1) {
+  const candidate = Engine.createRun('standard');
+  if (candidate.activityEvent.points && candidate.activityEvent.points.length) {
+    pointEventRun = candidate;
+    break;
+  }
+}
+assert(
+  pointEventRun && pointEventRun.log.some((entry) => entry.text.includes('刷新点位')),
+  '活动事件日志包含刷新点位'
+);
 
 const festivalRun = Engine.createRun('standard');
 festivalRun.activityEvent = { type: 'festival', subtype: 'christmas', points: [], used: [] };
