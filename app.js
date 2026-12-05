@@ -1212,6 +1212,7 @@ function startFishingReel() {
   clearFishingTimer();
   overlay.phase = 'reel';
   overlay.tension = 2;
+  overlay.reelStartedAt = Date.now();
   renderOverlay();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
 }
@@ -1221,7 +1222,8 @@ function fishingJudge(clicked) {
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
   clearFishingTimer();
-  const success = clicked && Math.random() < 0.55;
+  const angle = overlay.reelStartedAt ? ((Date.now() - overlay.reelStartedAt) % 2200) / 2200 * 360 : 0;
+  const success = clicked && angle <= 55;
   overlay.tension += success ? -1 : 1;
   if (overlay.tension <= 0) {
     const fish = Engine.rollCatchFish(run, overlay.rod);
@@ -1248,6 +1250,7 @@ function fishingJudge(clicked) {
     renderOverlay();
     return;
   }
+  overlay.reelStartedAt = Date.now();
   renderOverlay();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
 }
