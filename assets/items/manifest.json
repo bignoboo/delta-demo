@@ -2,6 +2,7 @@
   {
     "file": "item_001.png",
     "name": "曼德尔超算",
+    "category": "电子物品",
     "order": 1,
     "width": 195,
     "height": 157
@@ -9,6 +10,7 @@
   {
     "file": "item_002.png",
     "name": "高速磁盘阵列",
+    "category": "电子物品",
     "order": 2,
     "width": 218,
     "height": 149
@@ -16,6 +18,7 @@
   {
     "file": "item_003.png",
     "name": "刀片服务器",
+    "category": "电子物品",
     "order": 3,
     "width": 143,
     "height": 157
@@ -23,6 +26,7 @@
   {
     "file": "item_004.png",
     "name": "笔记本电脑",
+    "category": "电子物品",
     "order": 4,
     "width": 207,
     "height": 159
@@ -30,6 +34,7 @@
   {
     "file": "item_005.png",
     "name": "军用信息终端",
+    "category": "电子物品",
     "order": 5,
     "width": 210,
     "height": 161
@@ -37,6 +42,7 @@
   {
     "file": "item_006.png",
     "name": "军用电台",
+    "category": "电子物品",
     "order": 6,
     "width": 174,
     "height": 143
@@ -44,6 +50,7 @@
   {
     "file": "item_007.png",
     "name": "摄影机",
+    "category": "电子物品",
     "order": 7,
     "width": 170,
     "height": 144
@@ -51,6 +58,7 @@
   {
     "file": "item_008.png",
     "name": "军用无人机",
+    "category": "电子物品",
     "order": 8,
     "width": 185,
     "height": 142
@@ -58,6 +66,7 @@
   {
     "file": "item_009.png",
     "name": "军用控制终端",
+    "category": "电子物品",
     "order": 9,
     "width": 240,
     "height": 158
@@ -65,6 +74,7 @@
   {
     "file": "item_010.png",
     "name": "显卡",
+    "category": "电子物品",
     "order": 10,
     "width": 311,
     "height": 131
@@ -72,6 +82,7 @@
   {
     "file": "item_011.png",
     "name": "定位接收器",
+    "category": "电子物品",
     "order": 11,
     "width": 168,
     "height": 162
@@ -79,6 +90,7 @@
   {
     "file": "item_012.png",
     "name": "大型电台",
+    "category": "电子物品",
     "order": 12,
     "width": 178,
     "height": 154
@@ -86,6 +98,7 @@
   {
     "file": "item_013.png",
     "name": "头戴脑机设备",
+    "category": "电子物品",
     "order": 13,
     "width": 154,
     "height": 155
@@ -93,6 +106,7 @@
   {
     "file": "item_014.png",
     "name": "军用卫星通讯仪",
+    "category": "电子物品",
     "order": 14,
     "width": 149,
     "height": 153
@@ -100,6 +114,7 @@
   {
     "file": "item_015.png",
     "name": "单反相机",
+    "category": "电子物品",
     "order": 15,
     "width": 161,
     "height": 159
@@ -107,6 +122,7 @@
   {
     "file": "item_016.png",
     "name": "军用望眼镜",
+    "category": "电子物品",
     "order": 16,
     "width": 172,
     "height": 161
@@ -114,6 +130,7 @@
   {
     "file": "item_017.png",
     "name": "军用弹道计算机",
+    "category": "电子物品",
     "order": 17,
     "width": 302,
     "height": 133
@@ -121,6 +138,7 @@
   {
     "file": "item_018.png",
     "name": "卫星电话",
+    "category": "电子物品",
     "order": 18,
     "width": 90,
     "height": 171
@@ -128,6 +146,7 @@
   {
     "file": "item_019.png",
     "name": "高速固态硬盘",
+    "category": "电子物品",
     "order": 19,
     "width": 170,
     "height": 157
@@ -135,6 +154,7 @@
   {
     "file": "item_020.png",
     "name": "数码相机",
+    "category": "电子物品",
     "order": 20,
     "width": 175,
     "height": 119
@@ -142,6 +162,7 @@
   {
     "file": "item_021.png",
     "name": "可编程处理器",
+    "category": "电子物品",
     "order": 21,
     "width": 158,
     "height": 147
@@ -149,6 +170,7 @@
   {
     "file": "item_022.png",
     "name": "CPU",
+    "category": "电子物品",
     "order": 22,
     "width": 172,
     "height": 136
@@ -156,6 +178,7 @@
   {
     "file": "item_023.png",
     "name": "手机",
+    "category": "电子物品",
     "order": 23,
     "width": 198,
     "height": 166
@@ -163,6 +186,7 @@
   {
     "file": "item_024.png",
     "name": "军用网络模块",
+    "category": "电子物品",
     "order": 24,
     "width": 193,
     "height": 157
@@ -170,6 +194,7 @@
   {
     "file": "item_025.png",
     "name": "电脑主板",
+    "category": "电子物品",
     "order": 25,
     "width": 158,
     "height": 147
@@ -177,6 +202,7 @@
   {
     "file": "item_026.png",
     "name": "军用热像仪",
+    "category": "电子物品",
     "order": 26,
     "width": 145,
     "height": 140
@@ -184,6 +210,7 @@
   {
     "file": "item_027.png",
     "name": "固态硬盘",
+    "category": "电子物品",
     "order": 27,
     "width": 174,
     "height": 155
@@ -191,6 +218,7 @@
   {
     "file": "item_028.png",
     "name": "内存条",
+    "category": "电子物品",
     "order": 28,
     "width": 189,
     "height": 160
@@ -198,6 +226,7 @@
   {
     "file": "item_029.png",
     "name": "间谍笔",
+    "category": "电子物品",
     "order": 29,
     "width": 162,
     "height": 150
@@ -205,6 +234,7 @@
   {
     "file": "item_030.png",
     "name": "电子干扰器",
+    "category": "电子物品",
     "order": 30,
     "width": 181,
     "height": 146
@@ -212,6 +242,7 @@
   {
     "file": "item_031.png",
     "name": "复苏呼吸机",
+    "category": "医疗道具",
     "order": 31,
     "width": 186,
     "height": 158
@@ -219,6 +250,7 @@
   {
     "file": "item_032.png",
     "name": "ECMO",
+    "category": "医疗道具",
     "order": 32,
     "width": 189,
     "height": 158
@@ -226,6 +258,7 @@
   {
     "file": "item_033.png",
     "name": "医疗机器人",
+    "category": "医疗道具",
     "order": 33,
     "width": 157,
     "height": 152
@@ -233,6 +266,7 @@
   {
     "file": "item_034.png",
     "name": "呼吸机",
+    "category": "医疗道具",
     "order": 34,
     "width": 168,
     "height": 132
@@ -240,6 +274,7 @@
   {
     "file": "item_035.png",
     "name": "便捷氧气筒",
+    "category": "医疗道具",
     "order": 35,
     "width": 88,
     "height": 180
@@ -247,6 +282,7 @@
   {
     "file": "item_036.png",
     "name": "检眼镜",
+    "category": "医疗道具",
     "order": 36,
     "width": 130,
     "height": 149
@@ -254,6 +290,7 @@
   {
     "file": "item_037.png",
     "name": "体内除颤仪",
+    "category": "医疗道具",
     "order": 37,
     "width": 168,
     "height": 153
@@ -261,6 +298,7 @@
   {
     "file": "item_038.png",
     "name": "E型滤毒罐",
+    "category": "医疗道具",
     "order": 38,
     "width": 154,
     "height": 134
@@ -268,6 +306,7 @@
   {
     "file": "item_039.png",
     "name": "无菌敷料包",
+    "category": "医疗道具",
     "order": 39,
     "width": 118,
     "height": 140
@@ -275,6 +314,7 @@
   {
     "file": "item_040.png",
     "name": "急救喷雾",
+    "category": "医疗道具",
     "order": 40,
     "width": 176,
     "height": 163
@@ -282,6 +322,7 @@
   {
     "file": "item_041.png",
     "name": "强化碳纤维板",
+    "category": "工具材料",
     "order": 41,
     "width": 159,
     "height": 145
@@ -289,6 +330,7 @@
   {
     "file": "item_042.png",
     "name": "军用炮弹",
+    "category": "工具材料",
     "order": 42,
     "width": 240,
     "height": 158
@@ -296,6 +338,7 @@
   {
     "file": "item_043.png",
     "name": "飞秒激光器",
+    "category": "工具材料",
     "order": 43,
     "width": 296,
     "height": 116
@@ -303,6 +346,7 @@
   {
     "file": "item_044.png",
     "name": "超声波切割刀",
+    "category": "工具材料",
     "order": 44,
     "width": 192,
     "height": 165
@@ -310,6 +354,7 @@
   {
     "file": "item_045.png",
     "name": "军用炸药",
+    "category": "工具材料",
     "order": 45,
     "width": 169,
     "height": 156
@@ -317,6 +362,7 @@
   {
     "file": "item_046.png",
     "name": "紫外线灯",
+    "category": "工具材料",
     "order": 46,
     "width": 105,
     "height": 163
@@ -324,6 +370,7 @@
   {
     "file": "item_047.png",
     "name": "液压破门器",
+    "category": "工具材料",
     "order": 47,
     "width": 146,
     "height": 157
@@ -331,6 +378,7 @@
   {
     "file": "item_048.png",
     "name": "陆军万用表",
+    "category": "工具材料",
     "order": 48,
     "width": 158,
     "height": 173
@@ -338,6 +386,7 @@
   {
     "file": "item_049.png",
     "name": "移动电缆",
+    "category": "工具材料",
     "order": 49,
     "width": 166,
     "height": 158
@@ -345,6 +394,7 @@
   {
     "file": "item_050.png",
     "name": "自旋型手锯",
+    "category": "工具材料",
     "order": 50,
     "width": 172,
     "height": 156
@@ -352,6 +402,7 @@
   {
     "file": "item_051.png",
     "name": "高出力粉碎钳",
+    "category": "工具材料",
     "order": 51,
     "width": 133,
     "height": 165
@@ -359,6 +410,7 @@
   {
     "file": "item_052.png",
     "name": "特种钢",
+    "category": "工具材料",
     "order": 52,
     "width": 262,
     "height": 150
@@ -366,6 +418,7 @@
   {
     "file": "item_053.png",
     "name": "扫拖一体机器人",
+    "category": "家具物品",
     "order": 53,
     "width": 167,
     "height": 166
@@ -373,6 +426,7 @@
   {
     "file": "item_054.png",
     "name": "强力吸尘器",
+    "category": "家具物品",
     "order": 54,
     "width": 115,
     "height": 166
@@ -380,6 +434,7 @@
   {
     "file": "item_055.png",
     "name": "奥莉维亚香槟",
+    "category": "家具物品",
     "order": 55,
     "width": 101,
     "height": 159
@@ -387,6 +442,7 @@
   {
     "file": "item_056.png",
     "name": "钻石鱼子酱",
+    "category": "家具物品",
     "order": 56,
     "width": 170,
     "height": 146
@@ -394,6 +450,7 @@
   {
     "file": "item_057.png",
     "name": "盒装挂耳咖啡",
+    "category": "家具物品",
     "order": 57,
     "width": 134,
     "height": 123
@@ -401,6 +458,7 @@
   {
     "file": "item_058.png",
     "name": "飞行员眼镜",
+    "category": "家具物品",
     "order": 58,
     "width": 306,
     "height": 138
@@ -408,6 +466,7 @@
   {
     "file": "item_059.png",
     "name": "蓝宝石龙舌兰",
+    "category": "家具物品",
     "order": 59,
     "width": 97,
     "height": 170
@@ -415,6 +474,7 @@
   {
     "file": "item_060.png",
     "name": "咖啡",
+    "category": "家具物品",
     "order": 60,
     "width": 139,
     "height": 168
@@ -422,6 +482,7 @@
   {
     "file": "item_061.png",
     "name": "纯金打火机",
+    "category": "家具物品",
     "order": 61,
     "width": 160,
     "height": 124
@@ -429,6 +490,7 @@
   {
     "file": "item_062.png",
     "name": "姜饼人",
+    "category": "家具物品",
     "order": 62,
     "width": 127,
     "height": 138
@@ -436,6 +498,7 @@
   {
     "file": "item_063.png",
     "name": "鳄鱼蛋",
+    "category": "家具物品",
     "order": 63,
     "width": 188,
     "height": 158
@@ -443,6 +506,7 @@
   {
     "file": "item_064.png",
     "name": "鼻通",
+    "category": "家具物品",
     "order": 64,
     "width": 147,
     "height": 160
@@ -450,6 +514,7 @@
   {
     "file": "item_065.png",
     "name": "爽身粉",
+    "category": "家具物品",
     "order": 65,
     "width": 155,
     "height": 158
@@ -457,6 +522,7 @@
   {
     "file": "item_066.png",
     "name": "柠檬茶",
+    "category": "家具物品",
     "order": 66,
     "width": 125,
     "height": 155
@@ -464,6 +530,7 @@
   {
     "file": "item_067.png",
     "name": "非洲之心",
+    "category": "工艺藏品",
     "order": 67,
     "width": 199,
     "height": 163
@@ -471,6 +538,7 @@
   {
     "file": "item_068.png",
     "name": "主战坦克模型",
+    "category": "工艺藏品",
     "order": 68,
     "width": 184,
     "height": 142
@@ -478,6 +546,7 @@
   {
     "file": "item_069.png",
     "name": "印象派名画",
+    "category": "工艺藏品",
     "order": 69,
     "width": 183,
     "height": 165
@@ -485,6 +554,7 @@
   {
     "file": "item_070.png",
     "name": "名窑瓷器",
+    "category": "工艺藏品",
     "order": 70,
     "width": 135,
     "height": 163
@@ -492,6 +562,7 @@
   {
     "file": "item_071.png",
     "name": "步战车模型",
+    "category": "工艺藏品",
     "order": 71,
     "width": 244,
     "height": 148
@@ -499,6 +570,7 @@
   {
     "file": "item_072.png",
     "name": "雷斯留声机",
+    "category": "工艺藏品",
     "order": 72,
     "width": 153,
     "height": 156
@@ -506,6 +578,7 @@
   {
     "file": "item_073.png",
     "name": "半身像",
+    "category": "工艺藏品",
     "order": 73,
     "width": 141,
     "height": 159
@@ -513,6 +586,7 @@
   {
     "file": "item_074.png",
     "name": "滑膛枪展品",
+    "category": "工艺藏品",
     "order": 74,
     "width": 345,
     "height": 105
@@ -520,6 +594,7 @@
   {
     "file": "item_075.png",
     "name": "黄金鳄鱼头雕像",
+    "category": "工艺藏品",
     "order": 75,
     "width": 185,
     "height": 140
@@ -527,6 +602,7 @@
   {
     "file": "item_076.png",
     "name": "黄金瞪羚",
+    "category": "工艺藏品",
     "order": 76,
     "width": 188,
     "height": 154
@@ -534,6 +610,7 @@
   {
     "file": "item_077.png",
     "name": "化石",
+    "category": "工艺藏品",
     "order": 77,
     "width": 316,
     "height": 122
@@ -541,6 +618,7 @@
   {
     "file": "item_078.png",
     "name": "万足金条",
+    "category": "工艺藏品",
     "order": 78,
     "width": 105,
     "height": 164
@@ -548,6 +626,7 @@
   {
     "file": "item_079.png",
     "name": "赛伊德怀表",
+    "category": "工艺藏品",
     "order": 79,
     "width": 176,
     "height": 160
@@ -555,6 +634,7 @@
   {
     "file": "item_080.png",
     "name": "名贵机械表",
+    "category": "工艺藏品",
     "order": 80,
     "width": 148,
     "height": 136
@@ -562,6 +642,7 @@
   {
     "file": "item_081.png",
     "name": "鎏金卡牌",
+    "category": "工艺藏品",
     "order": 81,
     "width": 184,
     "height": 165
@@ -569,6 +650,7 @@
   {
     "file": "item_082.png",
     "name": "本地特色首饰",
+    "category": "工艺藏品",
     "order": 82,
     "width": 255,
     "height": 151
@@ -576,6 +658,7 @@
   {
     "file": "item_083.png",
     "name": "荷美尔陶俑",
+    "category": "工艺藏品",
     "order": 83,
     "width": 135,
     "height": 161
@@ -583,6 +666,7 @@
   {
     "file": "item_084.png",
     "name": "座钟",
+    "category": "工艺藏品",
     "order": 84,
     "width": 185,
     "height": 165
@@ -590,6 +674,7 @@
   {
     "file": "item_085.png",
     "name": "珠宝头冠",
+    "category": "工艺藏品",
     "order": 85,
     "width": 339,
     "height": 118
@@ -597,6 +682,7 @@
   {
     "file": "item_086.png",
     "name": "金枝桂冠",
+    "category": "工艺藏品",
     "order": 86,
     "width": 317,
     "height": 133
@@ -604,6 +690,7 @@
   {
     "file": "item_087.png",
     "name": "功绩勋章",
+    "category": "工艺藏品",
     "order": 87,
     "width": 167,
     "height": 158
@@ -611,6 +698,7 @@
   {
     "file": "item_088.png",
     "name": "阿萨拉特色酒杯",
+    "category": "工艺藏品",
     "order": 88,
     "width": 164,
     "height": 155
@@ -618,6 +706,7 @@
   {
     "file": "item_089.png",
     "name": "金笔",
+    "category": "工艺藏品",
     "order": 89,
     "width": 169,
     "height": 158
@@ -625,6 +714,7 @@
   {
     "file": "item_090.png",
     "name": "发条八音盒",
+    "category": "工艺藏品",
     "order": 90,
     "width": 180,
     "height": 154
@@ -632,6 +722,7 @@
   {
     "file": "item_091.png",
     "name": "海盗金币",
+    "category": "工艺藏品",
     "order": 91,
     "width": 148,
     "height": 127
@@ -639,6 +730,7 @@
   {
     "file": "item_092.png",
     "name": "马赛克灯台",
+    "category": "工艺藏品",
     "order": 92,
     "width": 124,
     "height": 163
@@ -646,6 +738,7 @@
   {
     "file": "item_093.png",
     "name": "仪典匕首",
+    "category": "工艺藏品",
     "order": 93,
     "width": 243,
     "height": 144
@@ -653,6 +746,7 @@
   {
     "file": "item_094.png",
     "name": "阿萨拉风情水壶",
+    "category": "工艺藏品",
     "order": 94,
     "width": 115,
     "height": 149
@@ -660,6 +754,7 @@
   {
     "file": "item_095.png",
     "name": "牛角",
+    "category": "工艺藏品",
     "order": 95,
     "width": 258,
     "height": 150
@@ -667,6 +762,7 @@
   {
     "file": "item_096.png",
     "name": "海盗弯刀",
+    "category": "工艺藏品",
     "order": 96,
     "width": 159,
     "height": 153
@@ -674,6 +770,7 @@
   {
     "file": "item_097.png",
     "name": "图腾箭矢",
+    "category": "工艺藏品",
     "order": 97,
     "width": 190,
     "height": 170
@@ -681,6 +778,7 @@
   {
     "file": "item_098.png",
     "name": "后妃耳环",
+    "category": "工艺藏品",
     "order": 98,
     "width": 154,
     "height": 146
@@ -688,6 +786,7 @@
   {
     "file": "item_099.png",
     "name": "绝密服务器",
+    "category": "资料情报",
     "order": 99,
     "width": 170,
     "height": 158
@@ -695,6 +794,7 @@
   {
     "file": "item_100.png",
     "name": "云存储阵列",
+    "category": "资料情报",
     "order": 100,
     "width": 253,
     "height": 142
@@ -702,6 +802,7 @@
   {
     "file": "item_101.png",
     "name": "已封存音源",
+    "category": "资料情报",
     "order": 101,
     "width": 170,
     "height": 154
@@ -709,6 +810,7 @@
   {
     "file": "item_102.png",
     "name": "量子存储",
+    "category": "资料情报",
     "order": 102,
     "width": 163,
     "height": 141
@@ -716,6 +818,7 @@
   {
     "file": "item_103.png",
     "name": "实验数据",
+    "category": "资料情报",
     "order": 103,
     "width": 175,
     "height": 128
@@ -723,6 +826,7 @@
   {
     "file": "item_104.png",
     "name": "阵列服务器",
+    "category": "资料情报",
     "order": 104,
     "width": 212,
     "height": 136
@@ -730,6 +834,7 @@
   {
     "file": "item_105.png",
     "name": "航天测试数据",
+    "category": "资料情报",
     "order": 105,
     "width": 171,
     "height": 164
@@ -737,6 +842,7 @@
   {
     "file": "item_106.png",
     "name": "设计图纸",
+    "category": "资料情报",
     "order": 106,
     "width": 168,
     "height": 158
@@ -744,6 +850,7 @@
   {
     "file": "item_107.png",
     "name": "藏秘筒",
+    "category": "资料情报",
     "order": 107,
     "width": 175,
     "height": 161
@@ -751,6 +858,7 @@
   {
     "file": "item_108.png",
     "name": "军事情报",
+    "category": "资料情报",
     "order": 108,
     "width": 162,
     "height": 135
@@ -758,6 +866,7 @@
   {
     "file": "item_109.png",
     "name": "加密手记",
+    "category": "资料情报",
     "order": 109,
     "width": 164,
     "height": 165
@@ -765,6 +874,7 @@
   {
     "file": "item_110.png",
     "name": "试制聚变供能单元",
+    "category": "能源材料",
     "order": 110,
     "width": 163,
     "height": 167
@@ -772,6 +882,7 @@
   {
     "file": "item_111.png",
     "name": "动力电池组",
+    "category": "能源材料",
     "order": 111,
     "width": 213,
     "height": 163
@@ -779,6 +890,7 @@
   {
     "file": "item_112.png",
     "name": "装甲车电池",
+    "category": "能源材料",
     "order": 112,
     "width": 221,
     "height": 160
@@ -786,6 +898,7 @@
   {
     "file": "item_113.png",
     "name": "高能瓦斯罐",
+    "category": "能源材料",
     "order": 113,
     "width": 129,
     "height": 160
@@ -793,6 +906,7 @@
   {
     "file": "item_114.png",
     "name": "燃料电池",
+    "category": "能源材料",
     "order": 114,
     "width": 124,
     "height": 151
@@ -800,6 +914,7 @@
   {
     "file": "item_115.png",
     "name": "电子氟化液",
+    "category": "能源材料",
     "order": 115,
     "width": 170,
     "height": 166
@@ -807,6 +922,7 @@
   {
     "file": "item_116.png",
     "name": "高性能燃油",
+    "category": "能源材料",
     "order": 116,
     "width": 324,
     "height": 107
@@ -814,6 +930,7 @@
   {
     "file": "item_117.png",
     "name": "微型燃料棒",
+    "category": "能源材料",
     "order": 117,
     "width": 322,
     "height": 120
@@ -821,6 +938,7 @@
   {
     "file": "item_118.png",
     "name": "航天冷却剂",
+    "category": "能源材料",
     "order": 118,
     "width": 121,
     "height": 163
@@ -828,6 +946,7 @@
   {
     "file": "item_119.png",
     "name": "固体燃料",
+    "category": "能源材料",
     "order": 119,
     "width": 165,
     "height": 153
@@ -835,6 +954,7 @@
   {
     "file": "item_120.png",
     "name": "电动车电池",
+    "category": "能源材料",
     "order": 120,
     "width": 208,
     "height": 151
@@ -842,27 +962,31 @@
   {
     "file": "item_121.png",
     "name": "信号棒",
+    "category": "能源材料",
     "order": 121,
     "width": 152,
     "height": 159
   },
   {
     "file": "item_122.png",
-    "name": "红房卡",
+    "name": "变电站技术室",
+    "category": "房卡",
     "order": 122,
     "width": 147,
     "height": 133
   },
   {
     "file": "item_123.png",
-    "name": "金房卡",
+    "name": "变电站宿舍",
+    "category": "房卡",
     "order": 123,
     "width": 160,
     "height": 157
   },
   {
     "file": "item_124.png",
-    "name": "紫房卡",
+    "name": "",
+    "category": "",
     "order": 124,
     "width": 157,
     "height": 168
@@ -870,6 +994,7 @@
   {
     "file": "item_125.png",
     "name": "红鲤王",
+    "category": "限定藏品",
     "order": 125,
     "width": 420,
     "height": 175
@@ -877,6 +1002,7 @@
   {
     "file": "item_126.png",
     "name": "黄金鸟蛋",
+    "category": "限定藏品",
     "order": 126,
     "width": 420,
     "height": 399
@@ -884,6 +1010,7 @@
   {
     "file": "item_127.png",
     "name": "炫彩鸟蛋",
+    "category": "限定藏品",
     "order": 127,
     "width": 420,
     "height": 373
@@ -891,6 +1018,7 @@
   {
     "file": "item_128.png",
     "name": "吴彦祖之镜",
+    "category": "限定藏品",
     "order": 128,
     "width": 420,
     "height": 251
@@ -898,6 +1026,7 @@
   {
     "file": "item_129.png",
     "name": "炫彩足球",
+    "category": "限定藏品",
     "order": 129,
     "width": 420,
     "height": 376
@@ -905,6 +1034,7 @@
   {
     "file": "item_130.png",
     "name": "炫彩麦小蛋",
+    "category": "限定藏品",
     "order": 130,
     "width": 420,
     "height": 366
@@ -912,6 +1042,7 @@
   {
     "file": "item_131.png",
     "name": "炫彩威小龙",
+    "category": "限定藏品",
     "order": 131,
     "width": 308,
     "height": 364
@@ -919,6 +1050,7 @@
   {
     "file": "item_132.png",
     "name": "炫彩克小圈",
+    "category": "限定藏品",
     "order": 132,
     "width": 420,
     "height": 317
@@ -926,6 +1058,7 @@
   {
     "file": "item_133.png",
     "name": "炫彩兰小登",
+    "category": "限定藏品",
     "order": 133,
     "width": 324,
     "height": 282
@@ -933,6 +1066,7 @@
   {
     "file": "item_134.png",
     "name": "炫彩拉小宅",
+    "category": "限定藏品",
     "order": 134,
     "width": 420,
     "height": 359
@@ -940,6 +1074,7 @@
   {
     "file": "item_135.png",
     "name": "炫彩乌小蛋",
+    "category": "限定藏品",
     "order": 135,
     "width": 319,
     "height": 375
@@ -947,6 +1082,7 @@
   {
     "file": "item_136.png",
     "name": "炫彩露小娜",
+    "category": "限定藏品",
     "order": 136,
     "width": 345,
     "height": 393
@@ -954,6 +1090,7 @@
   {
     "file": "item_137.png",
     "name": "炫彩花小蝶",
+    "category": "限定藏品",
     "order": 137,
     "width": 338,
     "height": 420
@@ -961,6 +1098,7 @@
   {
     "file": "item_138.png",
     "name": "炫彩佐小娅",
+    "category": "限定藏品",
     "order": 138,
     "width": 272,
     "height": 420
@@ -968,6 +1106,7 @@
   {
     "file": "item_139.png",
     "name": "手弩赤小枭",
+    "category": "限定藏品",
     "order": 139,
     "width": 294,
     "height": 348
@@ -975,6 +1114,7 @@
   {
     "file": "item_140.png",
     "name": "至纯源石",
+    "category": "限定藏品",
     "order": 140,
     "width": 420,
     "height": 360
@@ -982,6 +1122,7 @@
   {
     "file": "item_141.png",
     "name": "阿米娅手办",
+    "category": "限定藏品",
     "order": 141,
     "width": 268,
     "height": 358
@@ -989,6 +1130,7 @@
   {
     "file": "item_142.png",
     "name": "巨兽机甲模型",
+    "category": "限定藏品",
     "order": 142,
     "width": 420,
     "height": 405
@@ -996,6 +1138,7 @@
   {
     "file": "item_143.png",
     "name": "比利狼手办",
+    "category": "限定藏品",
     "order": 143,
     "width": 225,
     "height": 259
@@ -1003,6 +1146,7 @@
   {
     "file": "item_144.png",
     "name": "六级弹",
+    "category": "限定藏品",
     "order": 144,
     "width": 303,
     "height": 233
@@ -1010,6 +1154,7 @@
   {
     "file": "item_145.png",
     "name": "盾蜂手办",
+    "category": "限定藏品",
     "order": 145,
     "width": 362,
     "height": 384
@@ -1017,6 +1162,7 @@
   {
     "file": "item_146.png",
     "name": "守夜人手办源石",
+    "category": "限定藏品",
     "order": 146,
     "width": 350,
     "height": 370
@@ -1024,6 +1170,7 @@
   {
     "file": "item_147.png",
     "name": "无人机",
+    "category": "限定藏品",
     "order": 147,
     "width": 420,
     "height": 217
@@ -1031,6 +1178,7 @@
   {
     "file": "item_148.png",
     "name": "劳拉手办",
+    "category": "限定藏品",
     "order": 148,
     "width": 201,
     "height": 285
@@ -1038,6 +1186,7 @@
   {
     "file": "item_149.png",
     "name": "肯小桶",
+    "category": "限定藏品",
     "order": 149,
     "width": 243,
     "height": 299
@@ -1045,6 +1194,7 @@
   {
     "file": "item_150.png",
     "name": "白里出红瓶",
+    "category": "限定藏品",
     "order": 150,
     "width": 202,
     "height": 300
@@ -1052,6 +1202,7 @@
   {
     "file": "item_151.png",
     "name": "岁岁鸭",
+    "category": "限定藏品",
     "order": 151,
     "width": 415,
     "height": 420
@@ -1059,6 +1210,7 @@
   {
     "file": "item_152.png",
     "name": "鸡缸杯",
+    "category": "限定藏品",
     "order": 152,
     "width": 420,
     "height": 287
@@ -1066,6 +1218,7 @@
   {
     "file": "item_153.png",
     "name": "阿萨拉极品平安果",
+    "category": "限定藏品",
     "order": 153,
     "width": 420,
     "height": 385
@@ -1073,6 +1226,7 @@
   {
     "file": "item_154.png",
     "name": "马上起飞",
+    "category": "限定藏品",
     "order": 154,
     "width": 420,
     "height": 301
@@ -1080,6 +1234,7 @@
   {
     "file": "item_155.png",
     "name": "马上转运",
+    "category": "限定藏品",
     "order": 155,
     "width": 420,
     "height": 328
@@ -1087,8 +1242,249 @@
   {
     "file": "item_156.png",
     "name": "乙巳玄武",
+    "category": "限定藏品",
     "order": 156,
     "width": 420,
     "height": 371
+  },
+  {
+    "file": "item_157.png",
+    "name": "青鱼",
+    "category": "鱼类",
+    "order": 157,
+    "width": 420,
+    "height": 182
+  },
+  {
+    "file": "item_158.png",
+    "name": "条纹鲈",
+    "category": "鱼类",
+    "order": 158,
+    "width": 420,
+    "height": 204
+  },
+  {
+    "file": "item_159.png",
+    "name": "梭鲈",
+    "category": "鱼类",
+    "order": 159,
+    "width": 420,
+    "height": 199
+  },
+  {
+    "file": "item_160.png",
+    "name": "红宝石鱼（紫）",
+    "category": "鱼类",
+    "order": 160,
+    "width": 327,
+    "height": 193
+  },
+  {
+    "file": "item_161.png",
+    "name": "红宝石鱼（金）",
+    "category": "鱼类",
+    "order": 161,
+    "width": 327,
+    "height": 193
+  },
+  {
+    "file": "item_162.png",
+    "name": "短吻多鳍鱼",
+    "category": "鱼类",
+    "order": 162,
+    "width": 420,
+    "height": 147
+  },
+  {
+    "file": "item_163.png",
+    "name": "长吻象鼻鱼（紫）",
+    "category": "鱼类",
+    "order": 163,
+    "width": 418,
+    "height": 207
+  },
+  {
+    "file": "item_164.png",
+    "name": "长吻象鼻鱼（金）",
+    "category": "鱼类",
+    "order": 164,
+    "width": 418,
+    "height": 207
+  },
+  {
+    "file": "item_165.png",
+    "name": "恩氏多鳍鱼",
+    "category": "鱼类",
+    "order": 165,
+    "width": 420,
+    "height": 171
+  },
+  {
+    "file": "item_166.png",
+    "name": "镜鲤（紫）",
+    "category": "鱼类",
+    "order": 166,
+    "width": 368,
+    "height": 207
+  },
+  {
+    "file": "item_167.png",
+    "name": "镜鲤（金）",
+    "category": "鱼类",
+    "order": 167,
+    "width": 368,
+    "height": 207
+  },
+  {
+    "file": "item_168.png",
+    "name": "狗鱼（紫）",
+    "category": "鱼类",
+    "order": 168,
+    "width": 420,
+    "height": 202
+  },
+  {
+    "file": "item_169.png",
+    "name": "狗鱼（金）",
+    "category": "鱼类",
+    "order": 169,
+    "width": 420,
+    "height": 202
+  },
+  {
+    "file": "item_170.png",
+    "name": "非洲蝴蝶鱼（紫）",
+    "category": "鱼类",
+    "order": 170,
+    "width": 190,
+    "height": 158
+  },
+  {
+    "file": "item_171.png",
+    "name": "非洲蝴蝶鱼（金）",
+    "category": "鱼类",
+    "order": 171,
+    "width": 190,
+    "height": 158
+  },
+  {
+    "file": "item_172.png",
+    "name": "北非胡子鲶（紫）",
+    "category": "鱼类",
+    "order": 172,
+    "width": 420,
+    "height": 161
+  },
+  {
+    "file": "item_173.png",
+    "name": "北非胡子鲶（金）",
+    "category": "鱼类",
+    "order": 173,
+    "width": 420,
+    "height": 161
+  },
+  {
+    "file": "item_174.png",
+    "name": "辐射石斑鱼（紫）",
+    "category": "鱼类",
+    "order": 174,
+    "width": 392,
+    "height": 209
+  },
+  {
+    "file": "item_175.png",
+    "name": "辐射石斑鱼（金）",
+    "category": "鱼类",
+    "order": 175,
+    "width": 392,
+    "height": 209
+  },
+  {
+    "file": "item_176.png",
+    "name": "蓝宝石雷龙鱼",
+    "category": "鱼类",
+    "order": 176,
+    "width": 420,
+    "height": 180
+  },
+  {
+    "file": "item_177.png",
+    "name": "铂金银龙鱼",
+    "category": "鱼类",
+    "order": 177,
+    "width": 420,
+    "height": 162
+  },
+  {
+    "file": "item_178.png",
+    "name": "巨型褐鳟",
+    "category": "鱼类",
+    "order": 178,
+    "width": 420,
+    "height": 202
+  },
+  {
+    "file": "item_179.png",
+    "name": "幼鲨",
+    "category": "鱼类",
+    "order": 179,
+    "width": 420,
+    "height": 188
+  },
+  {
+    "file": "item_180.png",
+    "name": "大西洋鲑",
+    "category": "鱼类",
+    "order": 180,
+    "width": 420,
+    "height": 181
+  },
+  {
+    "file": "item_181.png",
+    "name": "虎鱼",
+    "category": "鱼类",
+    "order": 181,
+    "width": 338,
+    "height": 182
+  },
+  {
+    "file": "item_182.png",
+    "name": "大眼海鲢",
+    "category": "鱼类",
+    "order": 182,
+    "width": 420,
+    "height": 186
+  },
+  {
+    "file": "item_183.png",
+    "name": "黄金鸟窝",
+    "category": "绝版藏品",
+    "order": 183,
+    "width": 420,
+    "height": 359
+  },
+  {
+    "file": "item_184.png",
+    "name": "音乐家鸟窝",
+    "category": "绝版藏品",
+    "order": 184,
+    "width": 420,
+    "height": 348
+  },
+  {
+    "file": "item_185.png",
+    "name": "阿萨拉口风琴",
+    "category": "绝版藏品",
+    "order": 185,
+    "width": 420,
+    "height": 192
+  },
+  {
+    "file": "item_186.png",
+    "name": "阿萨拉一号",
+    "category": "绝版藏品",
+    "order": 186,
+    "width": 156,
+    "height": 360
   }
 ]

@@ -79,8 +79,8 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 166, `物资数量 ${DATA.ITEMS.length}`);
-assert(DATA.CATEGORIES.length === 9, `类别数量 ${DATA.CATEGORIES.length}`);
+assert(DATA.ITEMS.length === 196, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.CATEGORIES.length === 11, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
 
 const expectedCategoryCounts = {
@@ -93,6 +93,8 @@ const expectedCategoryCounts = {
   能源材料: 12,
   房卡: 13,
   限定藏品: 32,
+  鱼类: 26,
+  绝版藏品: 4,
 };
 const categoryCounts = Object.fromEntries(DATA.CATEGORIES.map((category) => [category, 0]));
 for (const item of DATA.ITEMS) {
@@ -115,9 +117,11 @@ const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
   counts[item.quality] = (counts[item.quality] || 0) + 1;
   return counts;
 }, {});
-assert(qualityCounts.purple === 33, `purple 数量 ${qualityCounts.purple}`);
-assert(qualityCounts.gold === 50, `gold 数量 ${qualityCounts.gold}`);
-assert(qualityCounts.red === 81, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.purple === 45, `purple 数量 ${qualityCounts.purple}`);
+assert(qualityCounts.gold === 57, `gold 数量 ${qualityCounts.gold}`);
+assert(qualityCounts.red === 92, `red 数量 ${qualityCounts.red}`);
+assert(DATA.FISH_ITEMS.length === 26, `鱼类 数量 ${DATA.FISH_ITEMS.length}`);
+assert(DATA.OUT_OF_PRINT_ITEMS.length === 4, `绝版藏品 数量 ${DATA.OUT_OF_PRINT_ITEMS.length}`);
 assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
 assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
 assert(DATA.LIMITED_ITEMS.length === 32, `限定藏品数量 ${DATA.LIMITED_ITEMS.length}`);
@@ -910,6 +914,41 @@ const slotResult = withRandom(0, () => Engine.spinSlot(slotProfile));
 assert(slotResult.ok && slotResult.win, '老虎机三格同图中奖');
 assert(slotResult.prize && slotProfile.warehouse.includes(slotResult.prize.name), '老虎机奖品进入仓库');
 assert(slotProfile.stats.slotWins === 1 && slotProfile.stats.slotPlays === 0, '中奖后次数清零');
+
+/* ---------- 长弓溪谷 / 鱼类 ---------- */
+Engine.createRun('standard', [], 'longbow');
+assert(Engine.RULES.mapName === '长弓溪谷', '长弓地图生效');
+assert(Engine.DATA.LOCATIONS.length === 43, '长弓 43 个点位');
+const longbowRun = Engine.createRun('standard', [], 'longbow');
+assert(longbowRun.mapId === 'longbow' && longbowRun.minutes === 30, '长弓 30 分钟');
+assert(longbowRun.squads.length === 9, '长弓 10 队（玩家+9 队）');
+longbowRun.position = '标杆任务点';
+assert(Engine.taskActionFor(longbowRun, '标杆任务点')?.id === 'accept', '铁穹行动可接取');
+Engine.applyTaskStep(longbowRun, '标杆任务点');
+assert(Engine.taskActionFor(longbowRun, '标杆任务点')?.id === 'hold', '铁穹行动可驻守');
+Engine.applyTaskStep(longbowRun, '标杆任务点');
+longbowRun.position = '储藏站';
+assert(Engine.taskActionFor(longbowRun, '储藏站')?.id === 'place', '铁穹行动可放置炮弹');
+Engine.applyTaskStep(longbowRun, '储藏站');
+assert(longbowRun.task.done, '铁穹行动完成');
+assert(Engine.ensureLocation(longbowRun, '储藏站内部').containers.length === 3, '储藏站内部奖励容器');
+longbowRun.position = '超星车站';
+assert(Engine.gateActionFor(longbowRun, '超星车站')?.id === 'train', '超星车站可拉闸');
+Engine.pullGate(longbowRun, 'train');
+assert(Engine.extractionStatus(longbowRun, Engine.RULES.extraction.find((point) => point.id === 'lb-train')).allowed, '火车拉闸撤离点解锁');
+assert(Engine.canFishAt(longbowRun, '加尔比旧址'), '长弓钓鱼点');
+assert(Engine.fishingRods(Engine.defaultProfile()).length === 4, '四根鱼竿');
+assert(Boolean(Engine.rollCatchFish(longbowRun, 'beginner')), '钓鱼可产出鱼');
+const fishProfile = Engine.defaultProfile();
+fishProfile.fishCoins = 50000000;
+assert(Engine.buyRod(fishProfile, 'lure').ok && fishProfile.rods.includes('lure'), '购买路亚竿');
+const fishRun = Engine.createRun('standard', [], 'longbow');
+fishRun.bag.items.push(Engine.makeItem('青鱼'));
+assert(Engine.sellFishFromBag(fishProfile, fishRun, '青鱼').ok, '卖鱼获得鱼币');
+assert(Engine.exchangeOutItem(fishProfile, '阿萨拉口风琴').ok, '鱼币兑换绝版藏品');
+assert(fishProfile.warehouse.includes('阿萨拉口风琴'), '兑换物进入仓库');
+Engine.createRun('standard', [], 'dam');
+assert(Engine.DATA.LOCATIONS.length === 27 && Engine.RULES.mapName === '零号大坝', '切回大坝');
 
 /* ---------- 真实成就展示 ---------- */
 console.log('本次随机覆盖到的成就:', [...achievementsSeen].join(', ') || '无');

@@ -9,7 +9,9 @@
     "资料情报",
     "能源材料",
     "房卡",
-    "限定藏品"
+    "限定藏品",
+    "鱼类",
+    "绝版藏品"
   ],
   "items": [
     {
@@ -1537,6 +1539,336 @@
       "h": 2,
       "value": 1000000,
       "image": "assets/items/item_156.png"
+    },
+    {
+      "name": "青鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_157.png"
+    },
+    {
+      "name": "条纹鲈",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_158.png"
+    },
+    {
+      "name": "梭鲈",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_159.png"
+    },
+    {
+      "name": "红宝石鱼（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_160.png"
+    },
+    {
+      "name": "红宝石鱼（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "fishValue": 30000,
+      "image": "assets/items/item_161.png"
+    },
+    {
+      "name": "短吻多鳍鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 3,
+      "value": 20000,
+      "fishValue": 20000,
+      "image": "assets/items/item_162.png"
+    },
+    {
+      "name": "长吻象鼻鱼（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_163.png"
+    },
+    {
+      "name": "长吻象鼻鱼（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "fishValue": 30000,
+      "image": "assets/items/item_164.png"
+    },
+    {
+      "name": "恩氏多鳍鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 3,
+      "value": 20000,
+      "fishValue": 20000,
+      "image": "assets/items/item_165.png"
+    },
+    {
+      "name": "镜鲤（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_166.png"
+    },
+    {
+      "name": "镜鲤（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 30000,
+      "fishValue": 30000,
+      "image": "assets/items/item_167.png"
+    },
+    {
+      "name": "狗鱼（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 3,
+      "value": 20000,
+      "fishValue": 20000,
+      "image": "assets/items/item_168.png"
+    },
+    {
+      "name": "狗鱼（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 3,
+      "value": 40000,
+      "fishValue": 40000,
+      "image": "assets/items/item_169.png"
+    },
+    {
+      "name": "非洲蝴蝶鱼（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_170.png"
+    },
+    {
+      "name": "非洲蝴蝶鱼（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "fishValue": 30000,
+      "image": "assets/items/item_171.png"
+    },
+    {
+      "name": "北非胡子鲶（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 3,
+      "value": 20000,
+      "fishValue": 20000,
+      "image": "assets/items/item_172.png"
+    },
+    {
+      "name": "北非胡子鲶（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 3,
+      "value": 40000,
+      "fishValue": 40000,
+      "image": "assets/items/item_173.png"
+    },
+    {
+      "name": "辐射石斑鱼（紫）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "purple",
+      "w": 1,
+      "h": 2,
+      "value": 10000,
+      "fishValue": 10000,
+      "image": "assets/items/item_174.png"
+    },
+    {
+      "name": "辐射石斑鱼（金）",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "gold",
+      "w": 1,
+      "h": 2,
+      "value": 30000,
+      "fishValue": 30000,
+      "image": "assets/items/item_175.png"
+    },
+    {
+      "name": "蓝宝石雷龙鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 70000,
+      "fishValue": 70000,
+      "image": "assets/items/item_176.png"
+    },
+    {
+      "name": "铂金银龙鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 1,
+      "h": 3,
+      "value": 100000,
+      "fishValue": 100000,
+      "image": "assets/items/item_177.png"
+    },
+    {
+      "name": "巨型褐鳟",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 1,
+      "h": 3,
+      "value": 100000,
+      "fishValue": 100000,
+      "image": "assets/items/item_178.png"
+    },
+    {
+      "name": "幼鲨",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 1,
+      "h": 5,
+      "value": 200000,
+      "fishValue": 200000,
+      "image": "assets/items/item_179.png"
+    },
+    {
+      "name": "大西洋鲑",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 4,
+      "h": 2,
+      "value": 500000,
+      "fishValue": 500000,
+      "image": "assets/items/item_180.png"
+    },
+    {
+      "name": "虎鱼",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 70000,
+      "fishValue": 70000,
+      "image": "assets/items/item_181.png"
+    },
+    {
+      "name": "大眼海鲢",
+      "category": "鱼类",
+      "subCat": "鱼类",
+      "quality": "red",
+      "w": 5,
+      "h": 2,
+      "value": 800000,
+      "fishValue": 800000,
+      "image": "assets/items/item_182.png"
+    },
+    {
+      "name": "黄金鸟窝",
+      "category": "绝版藏品",
+      "subCat": "绝版藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 2000000,
+      "fishValue": 0,
+      "image": "assets/items/item_183.png"
+    },
+    {
+      "name": "音乐家鸟窝",
+      "category": "绝版藏品",
+      "subCat": "绝版藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 2,
+      "value": 2000000,
+      "fishValue": 0,
+      "image": "assets/items/item_184.png"
+    },
+    {
+      "name": "阿萨拉口风琴",
+      "category": "绝版藏品",
+      "subCat": "绝版藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 2,
+      "value": 500000,
+      "fishValue": 0,
+      "image": "assets/items/item_185.png"
+    },
+    {
+      "name": "阿萨拉一号",
+      "category": "绝版藏品",
+      "subCat": "绝版藏品",
+      "quality": "red",
+      "w": 1,
+      "h": 3,
+      "value": 800000,
+      "fishValue": 0,
+      "image": "assets/items/item_186.png"
     }
   ]
 }

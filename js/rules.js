@@ -67,6 +67,7 @@ const DS_RULES = {
   },
 
   boss: {
+    name: '赛伊德',
     locations: ['行政西楼', '行政东楼'],
     spawnChance: 0.8,
     // 测试反馈原文：跑刀 30% / 常规 80% / 猛攻 100% 杀死赛伊德；

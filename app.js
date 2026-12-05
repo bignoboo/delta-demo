@@ -8,8 +8,10 @@
 // 短名：避免与 engine.js 的全局 DATA / RULES 重复声明。
 const R = Engine.RULES;
 const D = Engine.DATA;
-const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡' && item.category !== '限定藏品');
+const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡' && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类');
 const LIMITED_LIST = D.LIMITED_ITEMS || [];
+const FISH_LIST = D.FISH_ITEMS || [];
+const OUT_LIST = D.OUT_OF_PRINT_ITEMS || [];
 const CARD_LIST = D.CARD_ITEMS || D.ITEMS.filter((item) => item.category === '房卡');
 const ITEM_DEFS = D.ITEM_BY_NAME;
 const UPDATES = typeof DS_UPDATES !== 'undefined' ? DS_UPDATES : [];
@@ -30,6 +32,7 @@ const app = {
   run: null,
   overlay: null,
   selectedLoadout: 'standard',
+  selectedMap: 'dam',
   selectedKeys: [],
   lastResult: null,
   saveExists: false,
@@ -41,6 +44,7 @@ const app = {
   collectionTab: 'red',
   slotDisplay: [1, 2, 3],
   slotTimer: null,
+  fishingTimer: null,
   turtleBag: false,
 };
 
@@ -184,7 +188,7 @@ function homeScreen() {
   const record = Engine.recordStats(profile);
   const unlocked = Object.keys(profile.achievements).length;
   const owned = profile.collection.length;
-  const collectionTotal = RED_LIST.length + LIMITED_LIST.length;
+  const collectionTotal = RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length;
   return `<section class="screen screen--home">
     <div class="home-art" aria-hidden="true">${homeArt()}</div>
     <header class="home-head">
@@ -195,14 +199,14 @@ function homeScreen() {
           <small>三角洲模拟器 · 战术行动终端</small>
         </div>
       </div>
-      <div class="home-head__meta"><span>ZONE-01 · 零号大坝</span><span>BUILD 2026.12</span></div>
+      <div class="home-head__meta"><span>ZONE-${R.mapId === 'longbow' ? '02' : '01'} · ${esc(R.mapName || '零号大坝')}</span><span>BUILD 2026.12</span></div>
     </header>
 
     <main class="home-main">
       <div class="home-intro">
         <span class="eyebrow">TACTICAL EXTRACTION SIMULATOR</span>
         <h1>三角洲<br /><em>模拟器</em></h1>
-        <p class="home-kicker">零号大坝 · 烽火地带</p>
+        <p class="home-kicker">${esc(R.mapName || '零号大坝')} · 烽火地带</p>
         <p class="home-desc">选一套起装落进大坝。搜刮、伏击、拉闸、撤离——带出来的才算你的。</p>
         <div class="home-readouts">
           <div><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
@@ -222,7 +226,7 @@ function homeScreen() {
 
     <footer class="home-foot">
       <span>点位 / 物资 / 概率均为本地模拟，非官方数据</span>
-      <span>ZERO DAM · OPERATION CONSOLE</span>
+      <span>${R.mapId === 'longbow' ? 'LONGBOW VALLEY' : 'ZERO DAM'} · OPERATION CONSOLE</span>
     </footer>
   </section>`;
 }
@@ -272,7 +276,7 @@ function hubScreen() {
         </div>
         <button class="primary-btn primary-btn--map" data-action="to-select">
           <span class="primary-btn__icon">${icon('map')}</span>
-          <span class="primary-btn__copy"><strong>选择地图</strong><small>零号大坝 · 烽火地带</small></span>
+          <span class="primary-btn__copy"><strong>选择地图</strong><small>${esc(R.mapName || '零号大坝')} · 烽火地带</small></span>
           <span class="primary-btn__arrow" aria-hidden="true">→</span>
         </button>
       </div>
@@ -280,7 +284,7 @@ function hubScreen() {
       <div class="hub-grid">
         ${hubCard('仓库', 'WAREHOUSE', '存放带出的物资，8×9 分页管理', `${profile.warehouse.length} 件 · ${money(Engine.warehouseValue(profile))}`, 'to-warehouse', 'vault')}
         ${hubCard('交易行', 'MARKET', '卖出带出的物资，或领取破产补偿', `${stashCount} 件待售 · ${money(stash)}`, 'to-market', 'market')}
-        ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length + LIMITED_LIST.length} 件`, 'to-collection', 'vault')}
+        ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length} 件`, 'to-collection', 'vault')}
         ${hubCard('钥匙包', 'KEY POUCH', '存入房卡，入局时最多携带四张', `${profile.keyPouch.length} 张房卡`, 'to-keypouch', 'vault')}
         ${hubCard('成就', 'ACHIEVEMENTS', '每一局都在往全成就靠近', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements', 'trophy')}
         ${hubCard('记录', 'RECORDS', '最高资产、带出大红数与撤离率', `撤离率 ${record.rate.toFixed(0)}%`, 'to-records', 'chart')}
@@ -342,26 +346,29 @@ function selectScreen() {
       <div class="section-head">
         <span class="eyebrow">ZONE SELECTION</span>
         <h1>选择地图</h1>
-        <p>目前开放零号大坝。落地分区与队伍分布每局随机。</p>
+        <p>选择本局地图；落地分区与队伍分布每局随机。</p>
       </div>
 
       <div class="map-choice">
-        <div class="map-tile is-active">
+        <button class="map-tile ${app.selectedMap === 'dam' ? 'is-active' : ''}" data-action="pick-map" data-map="dam">
           <div class="map-tile__visual" aria-hidden="true">${homeArt()}</div>
           <div class="map-tile__meta">
             <span>ZONE-01 · 烽火地带</span>
             <strong>零号大坝</strong>
-            <small>${D.LOCATIONS.length} 个点位 · 6 个撤离点 · 6 支队伍</small>
+            <small>27 个点位 · 6 个撤离点 · 6 支队伍 · 25 分钟</small>
           </div>
-          <span class="map-tile__tag">当前可选</span>
-        </div>
-        <div class="map-tile is-locked">
-          <div class="map-tile__locked">
-            <span>LOCKED</span>
-            <strong>更多地图</strong>
-            <small>长弓溪谷 / 巴克什 / 航天基地 / 潮汐监狱</small>
+          <span class="map-tile__tag">${app.selectedMap === 'dam' ? '当前选择' : '点击选择'}</span>
+        </button>
+        <button class="map-tile ${app.selectedMap === 'longbow' ? 'is-active' : ''}" data-action="pick-map" data-map="longbow">
+          <div class="map-tile__visual map-tile__visual--longbow" aria-hidden="true">${homeArt()}</div>
+          <div class="map-tile__meta">
+            <span>ZONE-02 · 溪谷</span>
+            <strong>长弓溪谷</strong>
+            <small>${Engine.MAPS.longbow ? Engine.MAPS.longbow.locations.length : 43} 个点位 · 6 个撤离点 · 10 支队伍 · 30 分钟</small>
           </div>
-        </div>
+          <span class="map-tile__tag">${app.selectedMap === 'longbow' ? '当前选择' : '点击选择'}</span>
+        </button>
+      </div>
       </div>
 
       <div class="section-head section-head--tight">
@@ -430,6 +437,12 @@ function selectScreen() {
 
 function taskText(run) {
   const task = run.task;
+  if (run.mapId === 'longbow') {
+    if (!task.accepted) return `未接取 · ${task.name}`;
+    if (task.done) return `${task.name} · 已完成`;
+    if (task.step === 0) return '铁穹行动 · 在标杆任务点驻守';
+    return '铁穹行动 · 前往储藏站放置炮弹';
+  }
   if (!task.accepted) return `未接取 · ${task.name}`;
   if (task.done) return `${task.name} · 已完成`;
   if (task.type === 'wall') {
@@ -483,7 +496,7 @@ function matchScreen() {
   if (safeType === 'small') tags.push('免费小保险箱');
   if (locState.outdoor) tags.push('露天物资');
   if (locState.ai) tags.push('人机活动');
-  if (locState.boss) tags.push('BOSS 赛伊德');
+  if (locState.boss) tags.push(`BOSS ${R.boss.name || '赛伊德'}`);
   if (squadHere) tags.push('敌方小队');
   if (coreArea) tags.push('核心区');
   if (keyAction) tags.push('钥匙房');
@@ -505,12 +518,13 @@ function matchScreen() {
     <header class="match-head">
       <div class="match-brand">
         ${brandMark()}
-        <div><strong>零号大坝</strong><small>ZERO DAM · 烽火地带</small></div>
+        <div><strong>${esc(R.mapName || '零号大坝')}</strong><small>${R.mapId === 'longbow' ? 'LONGBOW VALLEY' : 'ZERO DAM'} · 烽火地带</small></div>
       </div>
       <div class="match-meta">
         <span class="live-badge"><i></i> IN MATCH</span>
         <span class="${situationClass(run.situation)}">${situation.name}</span>
         <span class="match-meta__landing">${esc(run.landingSite)} · ${run.landingZone === 'west' ? '西区' : '东区'}</span>
+        ${run.mapId === 'longbow' ? `<span class="match-meta__fish">鱼币 ${numberFormat.format(app.profile.fishCoins || 0)}</span>` : ''}
       </div>
       <button class="ghost-btn ghost-btn--danger" data-action="abandon">中断行动</button>
     </header>
@@ -542,8 +556,10 @@ function matchScreen() {
 
         <div class="mini-panel">
           <span class="mini-panel__label">闸门</span>
-          <div class="gate-row"><span>行政西楼闸</span><strong class="${run.gates.west ? 'is-on' : ''}">${run.gates.west ? '已拉' : '未拉'}</strong></div>
-          <div class="gate-row"><span>大变电站闸</span><strong class="${run.gates.east ? 'is-on' : ''}">${run.gates.east ? '已拉' : '未拉'}</strong></div>
+          ${run.mapId === 'longbow'
+            ? `<div class="gate-row"><span>超星车站闸</span><strong class="${run.gates.train ? 'is-on' : ''}">${run.gates.train ? '已拉' : '未拉'}</strong></div>`
+            : `<div class="gate-row"><span>行政西楼闸</span><strong class="${run.gates.west ? 'is-on' : ''}">${run.gates.west ? '已拉' : '未拉'}</strong></div>
+          <div class="gate-row"><span>大变电站闸</span><strong class="${run.gates.east ? 'is-on' : ''}">${run.gates.east ? '已拉' : '未拉'}</strong></div>`}
         </div>
 
         <div class="mini-panel">
@@ -574,7 +590,7 @@ function matchScreen() {
           </div>
           <p class="location-card__note">${esc(loc.note)}</p>
           <div class="tag-row">${tags.map((tag) => `<span class="tag">${esc(tag)}</span>`).join('')}</div>
-          <p class="mobile-brief">任务：${esc(taskText(run))} · 闸门：西 ${run.gates.west ? '已拉' : '未拉'} / 东 ${run.gates.east ? '已拉' : '未拉'}${locState.boss ? ' · BOSS 赛伊德在附近' : ''}</p>
+          <p class="mobile-brief">任务：${esc(taskText(run))} · ${run.mapId === 'longbow' ? `火车闸门 ${run.gates.train ? '已拉' : '未拉'}` : `闸门：西 ${run.gates.west ? '已拉' : '未拉'} / 东 ${run.gates.east ? '已拉' : '未拉'}`}${locState.boss ? ` · BOSS ${R.boss.name || '赛伊德'}在附近` : ''}</p>
           ${extraction ? `<p class="extract-note ${extractionState.allowed ? 'is-ok' : ''}">撤离条件：${esc(extraction.condition)}${extractionState.allowed ? ' · 当前可用' : ` · ${esc(extractionState.reason)}`}</p>` : ''}
         </div>
 
@@ -602,6 +618,8 @@ function matchScreen() {
           ${gateAction && !avoidLock ? `<button class="context-btn" data-action="gate">${esc(gateAction.label)}</button>` : ''}
           ${bossAction && !avoidLock ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
           ${keyAction && !avoidLock ? `<button class="context-btn" data-action="keyroom">${esc(keyAction.label)}</button>` : ''}
+          ${Engine.canFishAt(run, run.position) && !avoidLock ? '<button class="context-btn context-btn--fish" data-action="start-fishing">钓鱼</button>' : ''}
+          ${run.mapId === 'longbow' && run.position === '世外桃源' && !avoidLock ? '<button class="context-btn context-btn--fish" data-action="fish-shop">交易（鱼）</button>' : ''}
           ${activityHere && !avoidLock ? `<button class="context-btn context-btn--event" data-action="activity-point" data-type="${activity.type}">${activity.type === 'raven' ? '渡鸦路灯' : '空投物资'}</button>` : ''}
           ${passages.map((entry) => `<button class="context-btn" data-action="passage" data-id="${esc(entry.to)}">通道 → ${esc(D.LOCATION_BY_ID[entry.to]?.name || entry.to)}</button>`).join('')}
           ${avoidLock ? '<span class="context-hint">已避其锋芒：只能前进、走通道或撤离。</span>' : (!taskAction && !gateAction && !bossAction && !keyAction && !passages.length ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : '')}
@@ -724,11 +742,17 @@ function collectionScreen() {
   const profile = app.profile;
   const bagValue = profile.stash.bag.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
   const safeValue = profile.stash.safe.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
-  const tab = app.collectionTab === 'limited' ? 'limited' : 'red';
-  const list = tab === 'limited' ? LIMITED_LIST : RED_LIST;
+  const tab = ['red', 'limited', 'fish', 'out'].includes(app.collectionTab) ? app.collectionTab : 'red';
+  const lists = { red: RED_LIST, limited: LIMITED_LIST, fish: FISH_LIST, out: OUT_LIST };
+  const list = lists[tab];
+  const labels = { red: '红色藏品', limited: '限定藏品', fish: '鱼类图鉴', out: '绝版藏品' };
   const candidates = tab === 'limited'
     ? Engine.collectibleLimitedItems(profile)
-    : Engine.collectibleRedItems(profile);
+    : tab === 'fish'
+      ? Engine.collectibleFishItems(profile)
+      : tab === 'out'
+        ? Engine.collectibleOutItems(profile)
+        : Engine.collectibleRedItems(profile);
   const ownedCount = list.filter((item) => profile.collection.includes(item.name)).length;
   return `<section class="screen screen--collection">
     <header class="topbar">
@@ -741,12 +765,14 @@ function collectionScreen() {
       <div class="section-head section-head--tight">
         <span class="eyebrow">COLLECTION VAULT</span>
         <h1>收藏室</h1>
-        <p>只有红色品质与限定藏品能放进来。放入后无法取出，已有藏品会被跳过。</p>
+        <p>红色藏品、限定藏品、鱼类图鉴与绝版藏品分栏收藏。放入后无法取出，已有藏品会被跳过。</p>
       </div>
 
       <div class="collection-tabs">
         <button class="collection-tab ${tab === 'red' ? 'is-active' : ''}" data-action="collection-tab" data-tab="red">红色藏品 <small>${RED_LIST.filter((item) => profile.collection.includes(item.name)).length}/${RED_LIST.length}</small></button>
-        <button class="collection-tab ${tab === 'limited' ? 'is-active' : ''}" data-action="collection-tab" data-tab="limited">限定藏品 <small>${ownedCount}/${LIMITED_LIST.length}</small></button>
+        <button class="collection-tab ${tab === 'limited' ? 'is-active' : ''}" data-action="collection-tab" data-tab="limited">限定藏品 <small>${LIMITED_LIST.filter((item) => profile.collection.includes(item.name)).length}/${LIMITED_LIST.length}</small></button>
+        <button class="collection-tab ${tab === 'fish' ? 'is-active' : ''}" data-action="collection-tab" data-tab="fish">鱼类图鉴 <small>${FISH_LIST.filter((item) => profile.collection.includes(item.name)).length}/${FISH_LIST.length}</small></button>
+        <button class="collection-tab ${tab === 'out' ? 'is-active' : ''}" data-action="collection-tab" data-tab="out">绝版藏品 <small>${OUT_LIST.filter((item) => profile.collection.includes(item.name)).length}/${OUT_LIST.length}</small></button>
       </div>
 
       <div class="collection-grid">
@@ -758,13 +784,13 @@ function collectionScreen() {
         </section>
 
         <section class="panel collection-panel">
-          <header class="panel-head"><div><strong>${tab === 'limited' ? '限定藏品' : '红色藏品'}</strong><small>${ownedCount} / ${list.length} 件</small></div></header>
+          <header class="panel-head"><div><strong>${labels[tab]}</strong><small>${ownedCount} / ${list.length} 件</small></div></header>
           <div class="collection-list">
             ${list.map((item) => {
               const owned = profile.collection.includes(item.name);
               return `<div class="collection-item ${owned ? 'is-owned' : ''}">
                 ${itemThumb(item)}
-                <div><strong>${item.name}</strong><small>${item.subCat ? `${item.subCat} · ` : ''}${item.w}×${item.h} · ${money(item.value)}</small></div>
+                <div><strong>${item.name}</strong><small>${item.subCat ? `${item.subCat} · ` : ''}${item.w}×${item.h} · ${item.category === '鱼类' ? `${numberFormat.format(item.fishValue || item.value)} 鱼币` : money(item.value)}</small></div>
                 <span>${owned ? '已收藏' : '未获得'}</span>
               </div>`;
             }).join('')}
@@ -773,8 +799,8 @@ function collectionScreen() {
       </div>
 
       <div class="footer-actions">
-        <button class="primary-btn" data-action="${tab === 'limited' ? 'collect-limited' : 'collect-all'}" ${candidates.length ? '' : 'disabled'}>
-          <span class="primary-btn__copy"><strong>一键放入${tab === 'limited' ? '限定' : ''}</strong><small>${candidates.length ? `${candidates.length} 件可放入` : '没有可放入的藏品'}</small></span>
+        <button class="primary-btn" data-action="${tab === 'limited' ? 'collect-limited' : tab === 'fish' ? 'collect-fish' : tab === 'out' ? 'collect-out' : 'collect-all'}" ${candidates.length ? '' : 'disabled'}>
+          <span class="primary-btn__copy"><strong>一键放入${labels[tab]}</strong><small>${candidates.length ? `${candidates.length} 件可放入` : '没有可放入的藏品'}</small></span>
         </button>
         <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
       </div>
@@ -848,7 +874,7 @@ function marketScreen() {
     <header class="topbar">
       <button class="ghost-btn" data-action="back">← 返回</button>
       <div class="topbar__brand">${brandMark()}<div><strong>交易行</strong><small>MARKET</small></div></div>
-      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong></div>
+      <div class="wallet"><span>资产总金额</span><strong>${money(profile.cash)}</strong><small class="wallet__fish">鱼币 ${numberFormat.format(profile.fishCoins || 0)}</small></div>
     </header>
 
     <main class="market-main">
@@ -888,12 +914,50 @@ function marketScreen() {
         <button class="primary-btn" data-action="sell-all" ${all.length ? '' : 'disabled'}>
           <span class="primary-btn__copy"><strong>一键卖出</strong><small>${all.length ? `预计 ${money(total)}` : '没有可卖的物资'}</small></span>
         </button>
+        <button class="ghost-btn ghost-btn--wide" data-action="to-exchange">鱼币兑换</button>
         <button class="ghost-btn ghost-btn--wide" data-action="bankruptcy">破产专用</button>
         <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
       </div>
     </main>
   </section>`;
 }
+
+function exchangeScreen() {
+  const profile = app.profile;
+  const items = [
+    ['黄金鸟窝', 50000000], ['音乐家鸟窝', 50000000],
+    ['阿萨拉口风琴', 20000000], ['阿萨拉一号', 30000000],
+  ];
+  return `<section class="screen screen--market">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>鱼币兑换</strong><small>EXCHANGE</small></div></div>
+      <div class="wallet"><span>鱼币</span><strong>${numberFormat.format(profile.fishCoins || 0)}</strong></div>
+    </header>
+    <main class="market-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">FISH COIN EXCHANGE</span>
+        <h1>鱼币兑换</h1>
+        <p>兑换后物资直接放入仓库。</p>
+      </div>
+      <section class="panel market-list-panel">
+        <div class="exchange-grid">
+          ${items.map(([name, cost]) => {
+            const item = ITEM_DEFS[name];
+            if (!item) return '';
+            return `<button class="exchange-card" data-action="exchange-buy" data-name="${esc(name)}" ${profile.fishCoins >= cost ? '' : 'disabled'}>
+              ${itemThumb(item)}
+              <strong>${name}</strong>
+              <small>${item.w}×${item.h} · ${numberFormat.format(cost)} 鱼币</small>
+            </button>`;
+          }).join('')}
+        </div>
+      </section>
+      <div class="footer-actions"><button class="ghost-btn ghost-btn--wide" data-action="back">返回</button></div>
+    </main>
+  </section>`;
+}
+
 
 function warehouseScreen() {
   const profile = app.profile;
@@ -1071,6 +1135,156 @@ function panelHtml(options) {
   </div>`;
 }
 
+function clearFishingTimer() {
+  if (app.fishingTimer) {
+    window.clearTimeout(app.fishingTimer);
+    app.fishingTimer = null;
+  }
+}
+
+function openFishing() {
+  const run = app.run;
+  if (!run || !Engine.canFishAt(run, run.position)) return;
+  clearFishingTimer();
+  app.overlay = {
+    type: 'fishing',
+    locId: run.position,
+    phase: 'rod',
+    rod: (app.profile.rods || ['beginner'])[0] || 'beginner',
+    tension: 2,
+  };
+  renderOverlay();
+}
+
+function fishingOverlayHtml() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!overlay || !run) return '';
+  const rods = Engine.fishingRods(app.profile).filter((rod) => rod.owned);
+  const rod = rods.find((entry) => entry.id === overlay.rod) || rods[0];
+  const labels = ['深绿', '浅绿', '浅黄', '深黄', '橙红', '深红'];
+  const tension = Math.max(0, Math.min(5, overlay.tension));
+  return `<div class="overlay-backdrop"><section class="panel fishing-panel">
+    <header class="panel-head"><div><strong>钓鱼</strong><small>${esc(D.LOCATION_BY_ID[overlay.locId]?.name || '')} · 鱼币 ${numberFormat.format(app.profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishing-close">关闭</button></header>
+    <div class="fishing-body">
+      <div class="fishing-rods">
+        ${rods.map((entry) => `<button class="fish-rod ${entry.id === overlay.rod ? 'is-active' : ''}" data-action="fishing-rod" data-rod="${entry.id}" ${overlay.phase === 'rod' ? '' : 'disabled'}><strong>${entry.name}</strong><small>${entry.fish.length} 种鱼</small></button>`).join('')}
+      </div>
+      ${overlay.phase === 'rod' ? `<p class="fishing-hint">选择鱼竿后抛竿。咬钩后 3 秒内点击收线。</p><button class="primary-btn" data-action="fishing-cast"><span class="primary-btn__copy"><strong>抛竿</strong><small>等待鱼咬钩</small></span></button>` : ''}
+      ${overlay.phase === 'waiting' ? `<div class="fishing-wait"><span class="fishing-spinner"></span><strong>抛竿中…</strong><small>等待鱼咬钩</small></div>` : ''}
+      ${overlay.phase === 'bite' ? `<div class="fishing-wait"><strong>咬钩了！</strong><small>3 秒内点击收线</small><button class="primary-btn" data-action="fishing-reel"><span class="primary-btn__copy"><strong>收线</strong><small>进入张力判定</small></span></button></div>` : ''}
+      ${overlay.phase === 'reel' ? `<div class="fishing-reel">
+        <div class="tension-bar">${labels.map((label, index) => `<span class="tension-cell tension-${index} ${index === tension ? 'is-current' : ''}">${label}</span>`).join('')}</div>
+        <div class="timing-circle"><span class="timing-green"></span><span class="white-pointer"></span></div>
+        <p class="fishing-hint">白色指针落在绿色区域时点击判定；2 秒不点会向右移动。</p>
+        <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small>当前张力 ${labels[tension]}</small></span></button>
+      </div>` : ''}
+      ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
+    </div>
+  </section></div>`;
+}
+
+function castFishing() {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'rod') return;
+  clearFishingTimer();
+  overlay.phase = 'waiting';
+  renderOverlay();
+  app.fishingTimer = window.setTimeout(() => {
+    if (app.overlay !== overlay) return;
+    overlay.phase = 'bite';
+    renderOverlay();
+    app.fishingTimer = window.setTimeout(() => {
+      if (app.overlay !== overlay || overlay.phase !== 'bite') return;
+      const run = app.run;
+      if (run) Engine.tick(run);
+      overlay.phase = 'result';
+      overlay.message = '真可惜，鱼跑走了！';
+      persist();
+      renderOverlay();
+    }, 3000);
+  }, 3000);
+}
+
+function startFishingReel() {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'fishing') return;
+  clearFishingTimer();
+  overlay.phase = 'reel';
+  overlay.tension = 2;
+  renderOverlay();
+  app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
+}
+
+function fishingJudge(clicked) {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
+  clearFishingTimer();
+  const success = clicked && Math.random() < 0.55;
+  overlay.tension += success ? -1 : 1;
+  if (overlay.tension <= 0) {
+    const fish = Engine.rollCatchFish(run, overlay.rod);
+    if (!fish) {
+      overlay.phase = 'result';
+      overlay.message = '鱼跑走了！';
+      renderOverlay();
+      return;
+    }
+    run.staging.push(Engine.makeItem(fish.name));
+    Engine.tick(run);
+    clearFishingTimer();
+    app.overlay = null;
+    persist();
+    openLoot(run.position);
+    toast(`捕获 ${fish.name}，已放入待拾取区。`, 'good');
+    return;
+  }
+  if (overlay.tension >= 5) {
+    Engine.tick(run);
+    overlay.phase = 'result';
+    overlay.message = '真可惜，鱼跑走了！';
+    persist();
+    renderOverlay();
+    return;
+  }
+  renderOverlay();
+  app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
+}
+
+function fishingContinue() {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'fishing') return;
+  clearFishingTimer();
+  overlay.phase = 'rod';
+  overlay.tension = 2;
+  overlay.message = '';
+  renderOverlay();
+}
+
+function openFishShop() {
+  const run = app.run;
+  if (!run || run.mapId !== 'longbow' || run.position !== '世外桃源') return;
+  app.overlay = { type: 'fishshop' };
+  renderOverlay();
+}
+
+function fishShopOverlayHtml() {
+  const profile = app.profile;
+  const run = app.run;
+  const fish = run ? run.bag.items.filter((item) => item.category === '鱼类') : [];
+  const rods = Engine.fishingRods(profile);
+  return `<div class="overlay-backdrop"><section class="panel fishshop-panel">
+    <header class="panel-head"><div><strong>世外桃源 · 交易</strong><small>鱼币 ${numberFormat.format(profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishshop-close">关闭</button></header>
+    <div class="fishshop-body">
+      <h3>卖出背包里的鱼</h3>
+      <div class="fishshop-list">${fish.length ? fish.map((item) => `<button class="fishshop-row" data-action="fish-sell" data-name="${esc(item.name)}"><span>${esc(item.name)}</span><small>+${numberFormat.format(ITEM_DEFS[item.name]?.fishValue || item.value)} 鱼币</small></button>`).join('') : '<p class="empty-line">背包里没有鱼。</p>'}</div>
+      <h3>购买鱼竿</h3>
+      <div class="fishshop-list">${rods.map((rod) => `<button class="fishshop-row" data-action="buy-rod" data-rod="${rod.id}" ${rod.owned ? 'disabled' : ''}><span>${rod.name}</span><small>${rod.owned ? '已拥有' : `${numberFormat.format(rod.cost)} 鱼币`}</small></button>`).join('')}</div>
+    </div>
+  </section></div>`;
+}
+
 function renderOverlay() {
   document.body.classList.toggle('has-overlay', Boolean(app.overlay));
   if (!app.overlay) {
@@ -1101,6 +1315,10 @@ function renderOverlay() {
     html = tailOverlayHtml();
   } else if (overlay.type === 'raven') {
     html = ravenOverlayHtml();
+  } else if (overlay.type === 'fishing') {
+    html = fishingOverlayHtml();
+  } else if (overlay.type === 'fishshop') {
+    html = fishShopOverlayHtml();
   }
   overlayEl.innerHTML = html;
 }
@@ -3281,7 +3499,7 @@ function doTaskAction() {
   if (!run || run.over || !canActAfterAvoid()) return;
   const action = Engine.taskActionFor(run, run.position);
   if (!action) return;
-  if (!Engine.tick(run)) {
+  if (run.mapId !== 'longbow' && !Engine.tick(run)) {
     endRun();
     return;
   }
@@ -3381,11 +3599,11 @@ function doBossAction() {
   }
   if (result && result.killed) {
     dialog({
-      kicker: 'BOSS / 赛伊德',
-      title: '赛伊德已击杀',
-      body: `<p>你击杀了赛伊德，但也被他打中。</p><div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armor}</strong></span></div>`,
+      kicker: `BOSS / ${R.boss.name || '赛伊德'}`,
+      title: `${R.boss.name || '赛伊德'}已击杀`,
+      body: `<p>你击杀了${R.boss.name || '赛伊德'}，但也被他打中。</p><div class="damage-row"><span>肉伤 <strong>${result.flesh}</strong></span><span>甲伤 <strong>${result.armor}</strong></span></div>`,
       actions: [
-        { label: '搜刮赛伊德物资', tone: 'btn--primary', onClick: () => openLoot(run.position) },
+        { label: `搜刮${R.boss.name || '赛伊德'}物资`, tone: 'btn--primary', onClick: () => openLoot(run.position) },
         { label: '稍后再搜', tone: 'btn--ghost' },
       ],
     });
@@ -3623,6 +3841,7 @@ const screens = {
   collection: collectionScreen,
   keypouch: keyPouchScreen,
   market: marketScreen,
+  exchange: exchangeScreen,
   warehouse: warehouseScreen,
   achievements: achievementsScreen,
   records: recordsScreen,
@@ -3683,8 +3902,10 @@ function continueGame() {
     toast('没有可继续的存档。', 'bad');
     return;
   }
-  if (app.run) go('match');
-  else go('hub');
+  if (app.run) {
+    Engine.activateMap(app.run.mapId || 'dam');
+    go('match');
+  } else go('hub');
 }
 
 function startRun() {
@@ -3708,7 +3929,7 @@ function startRun() {
   const keyCards = app.profile.keyPouch
     .filter((card) => app.selectedKeys.includes(card.name))
     .slice(0, R.keyCard.maxEquip);
-  app.run = Engine.createRun(loadout.id, keyCards);
+  app.run = Engine.createRun(loadout.id, keyCards, app.selectedMap);
   if (app.turtleBag) {
     app.run.bag = Engine.createGrid(R.turtleBag.w, R.turtleBag.h);
     app.run.turtleBag = true;
@@ -3769,6 +3990,34 @@ function collectLimited() {
       persist();
       render();
       toast(`已放入限定藏品：${result.moved.length} 件。`, 'good');
+    },
+  });
+}
+
+function collectFish() {
+  collectTab(Engine.collectibleFishItems(app.profile), '鱼类图鉴', 'COLLECTION / FISH');
+}
+
+function collectOut() {
+  collectTab(Engine.collectibleOutItems(app.profile), '绝版藏品', 'COLLECTION / OUT OF PRINT');
+}
+
+function collectTab(candidates, label, kicker) {
+  if (!candidates.length) {
+    alertDialog('收藏室', `没有可放入的${label}，或者收藏室已经拥有了这些藏品。`);
+    return;
+  }
+  const value = candidates.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
+  confirmDialog({
+    kicker,
+    title: `放入${label}`,
+    body: `将放入 ${candidates.length} 件${label}，总价值 ${money(value)}。<br /><br />放入收藏室的物资无法拿出，确认是否放入？`,
+    confirmLabel: '确认放入',
+    onConfirm: () => {
+      const result = Engine.moveToCollection(app.profile, candidates);
+      persist();
+      render();
+      toast(`已放入${label}：${result.moved.length} 件。`, 'good');
     },
   });
 }
@@ -3843,9 +4092,9 @@ function showActivityNotice() {
       horse: '旅行袋有概率额外搜出马上转运或马上起飞。',
     }[event.subtype] || '';
   } else if (event.type === 'figurine') {
-    detail = '工具盒和快递盒有概率额外搜出限定手办。';
+    detail = '工具盒和快递箱有概率额外搜出限定手办。';
   } else if (event.type === 'collab') {
-    detail = '工具盒和快递盒有概率额外搜出联动藏品。';
+    detail = '工具盒和快递箱有概率额外搜出联动藏品。';
   }
   dialog({
     kicker: 'RANDOM EVENT / 本局活动',
@@ -3874,7 +4123,7 @@ function sellAllItems() {  if (!Engine.stashCount(app.profile)) {
         : '';
       alertDialog(
         '交易行',
-        `已卖出 ${result.count} 件物资，共 ${money(result.total)}。<br /><br />资产已更新为 ${money(app.profile.cash)}。${unlockHtml}`
+        `已卖出 ${result.count} 件物资，共 ${money(result.total)}。${result.fishTotal ? `<br />鱼类另获得 ${numberFormat.format(result.fishTotal)} 鱼币。` : ''}<br /><br />资产已更新为 ${money(app.profile.cash)}。${unlockHtml}`
       );
     },
   });
@@ -3901,7 +4150,54 @@ const actions = {
   'continue-game': continueGame,
   'to-home': () => go('home', { reset: true }),
   'to-select': () => go('select'),
+  'start-fishing': openFishing,
+  'fish-shop': openFishShop,
+  'fishing-rod': (element) => {
+    if (!app.overlay || app.overlay.type !== 'fishing' || app.overlay.phase !== 'rod') return;
+    app.overlay.rod = element.dataset.rod;
+    renderOverlay();
+  },
+  'fishing-cast': castFishing,
+  'fishing-reel': () => { if (app.overlay?.type === 'fishing' && app.overlay.phase === 'bite') startFishingReel(); },
+  'fishing-judge': () => fishingJudge(true),
+  'fishing-continue': fishingContinue,
+  'fishing-return': () => { clearFishingTimer(); app.overlay = null; render(); },
+  'fishing-close': () => { clearFishingTimer(); app.overlay = null; render(); },
+  'fishshop-close': () => { app.overlay = null; render(); },
+  'fish-sell': (element) => {
+    const result = Engine.sellFishFromBag(app.profile, app.run, element.dataset.name);
+    if (!result.ok) return toast(result.message, 'bad');
+    persist();
+    renderOverlay();
+    toast(`卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。`, 'good');
+  },
+  'buy-rod': (element) => {
+    const result = Engine.buyRod(app.profile, element.dataset.rod);
+    if (!result.ok) return toast(result.message, 'bad');
+    persist();
+    renderOverlay();
+    toast(`已解锁 ${result.rod.name}。`, 'good');
+  },
+  'pick-map': (element) => {
+    const mapId = element.dataset.map === 'longbow' ? 'longbow' : 'dam';
+    Engine.activateMap(mapId);
+    app.selectedMap = mapId;
+    render();
+  },
   'to-market': () => go('market'),
+  'to-exchange': () => go('exchange'),
+  'exchange-buy': (element) => {
+    const result = Engine.exchangeOutItem(app.profile, element.dataset.name);
+    if (!result.ok) return toast(result.message, 'bad');
+    persist();
+    render();
+    dialog({
+      kicker: 'EXCHANGE',
+      title: '兑换成功',
+      body: `<p>${esc(result.name)} 已放入仓库。</p>`,
+      actions: [{ label: '去仓库', tone: 'btn--primary', onClick: () => go('warehouse') }, { label: '继续兑换' }],
+    });
+  },
   'to-warehouse': () => {
     app.warehousePage = 0;
     go('warehouse');
@@ -3927,7 +4223,9 @@ const actions = {
     const result = Engine.sellStashItem(app.profile, element.dataset.name);
     persist();
     render();
-    toast(result.ok ? `已卖出 ${result.name}，获得 ${money(result.value)}。` : result.message, result.ok ? 'good' : 'bad');
+    toast(result.ok
+      ? (result.fish ? `已卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。` : `已卖出 ${result.name}，获得 ${money(result.value)}。`)
+      : result.message, result.ok ? 'good' : 'bad');
   },
   'warehouse-item': (element) => {
     const name = element.dataset.name;
@@ -4130,8 +4428,11 @@ const actions = {
   'tail-go': handleTailGo,
   'collect-all': collectAll,
   'collect-limited': collectLimited,
+  'collect-fish': collectFish,
+  'collect-out': collectOut,
   'collection-tab': (element) => {
-    app.collectionTab = element.dataset.tab === 'limited' ? 'limited' : 'red';
+    const tab = element.dataset.tab;
+    app.collectionTab = ['red', 'limited', 'fish', 'out'].includes(tab) ? tab : 'red';
     render();
   },
   'sell-all': sellAllItems,
@@ -4198,6 +4499,10 @@ function init() {
   if (saved) {
     app.profile = saved.profile;
     app.saveExists = true;
+    if (saved.run) {
+      Engine.activateMap(saved.run.mapId || 'dam');
+      app.selectedMap = saved.run.mapId || 'dam';
+    }
     if (saved.run && saved.run.over) {
       // 上次在战斗中失败、结算页还没来得及保存就关了页面：补一次结算。
       app.lastResult = Engine.settleRun(app.profile, saved.run);
@@ -4205,6 +4510,8 @@ function init() {
       app.screen = 'result';
       Engine.writeSave(app.profile, null);
     } else if (saved.run) {
+      Engine.activateMap(saved.run.mapId || 'dam');
+      app.selectedMap = saved.run.mapId || 'dam';
       app.run = saved.run;
       Engine.addLog(app.run, '已恢复上一局行动。', 'dim');
     }

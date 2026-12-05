@@ -25,6 +25,7 @@ const ITEMS = catalog.items
   name: item.name,
   quality: item.quality,
   value: Number(item.value),
+  fishValue: Number(item.fishValue) || 0,
   w: Number(item.w),
   h: Number(item.h),
   category: item.category,
@@ -207,6 +208,8 @@ const DS_DATA = (() => {
     BLUE_ITEMS: ITEMS.filter((item) => item.quality === 'blue'),
     CARD_ITEMS: ITEMS.filter((item) => item.category === '房卡'),
     LIMITED_ITEMS: ITEMS.filter((item) => item.category === '限定藏品'),
+    FISH_ITEMS: ITEMS.filter((item) => item.category === '鱼类'),
+    OUT_OF_PRINT_ITEMS: ITEMS.filter((item) => item.category === '绝版藏品'),
   };
 })();
 

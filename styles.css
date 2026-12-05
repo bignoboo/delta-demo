@@ -5038,3 +5038,41 @@ ul {
     font-size: clamp(6px, 1.4vw, 8px);
   }
 }
+
+/* 长弓溪谷 · 钓鱼 / 鱼币 */
+.map-tile { text-align: left; font: inherit; color: inherit; cursor: pointer; }
+.map-tile__visual--longbow { filter: hue-rotate(18deg) saturate(0.9); }
+.wallet__fish { display: block; margin-top: 3px; color: #9fe3c3; font-size: 10px; letter-spacing: .04em; }
+.match-meta__fish { color: #9fe3c3; font-size: 10px; }
+.context-btn--fish { border-color: rgba(120, 220, 180, .45); color: #9fe3c3; }
+.fishing-panel, .fishshop-panel { width: min(760px, 94vw); max-height: 88vh; overflow: auto; }
+.fishing-body, .fishshop-body { padding: 16px; display: grid; gap: 14px; }
+.fishing-rods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.fish-rod { padding: 10px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); color: inherit; border-radius: 8px; }
+.fish-rod.is-active { border-color: #9fe3c3; background: rgba(120,220,180,.12); }
+.fish-rod small { display: block; margin-top: 4px; color: #8aa; font-size: 10px; }
+.fishing-hint { color: #9ab; font-size: 12px; line-height: 1.6; }
+.fishing-wait { display: grid; justify-items: center; gap: 12px; padding: 24px 0; }
+.fishing-spinner { width: 25px; height: 25px; border: 2px solid rgba(255,255,255,.15); border-top-color: #9fe3c3; border-radius: 50%; animation: fishSpin .8s linear infinite; }
+@keyframes fishSpin { to { transform: rotate(360deg); } }
+.tension-bar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+.tension-cell { padding: 9px 3px; text-align: center; font-size: 10px; color: #07120d; border-radius: 3px; opacity: .45; }
+.tension-cell.is-current { opacity: 1; outline: 2px solid #fff; }
+.tension-0 { background: #1d6b3b; } .tension-1 { background: #4f9b54; } .tension-2 { background: #c7c75b; }
+.tension-3 { background: #d6a23f; } .tension-4 { background: #d06a32; } .tension-5 { background: #a12d2d; color: #fff; }
+.timing-circle { width: 150px; height: 150px; margin: 8px auto; border-radius: 50%; border: 5px solid rgba(255,255,255,.18); position: relative; animation: fishSpin 2.2s linear infinite; }
+.timing-green { position: absolute; inset: 8px; border-radius: 50%; background: conic-gradient(from 0deg, #4bd18b 0deg 55deg, transparent 55deg 360deg); }
+.fishshop-row { width: 100%; display: flex; justify-content: space-between; gap: 12px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.1); background: rgba(255,255,255,.03); color: inherit; border-radius: 6px; }
+.fishshop-row small { color: #9fe3c3; }
+.fishshop-row:disabled { opacity: .45; }
+.exchange-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.exchange-card { display: grid; justify-items: center; gap: 6px; padding: 14px; border: 1px solid rgba(255,255,255,.12); background: rgba(255,255,255,.03); color: inherit; border-radius: 8px; }
+.exchange-card small { color: #9ab; }
+.exchange-card:disabled { opacity: .45; }
+.fishshop-list { display: grid; gap: 6px; }
+
+.collection-tabs { flex-wrap: wrap; }
+@media (max-width: 700px) { .fishing-rods { grid-template-columns: repeat(2, minmax(0, 1fr)); } .exchange-grid { grid-template-columns: 1fr; } }
+.white-pointer { position: absolute; left: 50%; top: 0; width: 2px; height: 44%; background: #fff; transform-origin: bottom center; transform: translateX(-50%) rotate(0deg); }
+.timing-circle { animation: none; }
+.timing-green { animation: fishSpin 2.2s linear infinite; }

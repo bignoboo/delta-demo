@@ -12,9 +12,68 @@ const GOLD_ITEMS = DATA.GOLD_ITEMS;
 const BLUE_ITEMS = DATA.BLUE_ITEMS || DATA.ITEMS.filter((item) => item.quality === 'blue');
 const CARD_ITEMS = DATA.CARD_ITEMS || DATA.ITEMS.filter((item) => item.category === '房卡');
 const COLLECTIBLE_RED = RED_ITEMS.filter((item) =>
-  item.category !== '房卡' && item.category !== '限定藏品'
+  item.category !== '房卡' && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类'
 );
 const LIMITED_ITEMS = DATA.LIMITED_ITEMS || [];
+const FISH_ITEMS = DATA.FISH_ITEMS || DATA.ITEMS.filter((item) => item.category === '鱼类');
+const OUT_OF_PRINT_ITEMS = DATA.OUT_OF_PRINT_ITEMS || DATA.ITEMS.filter((item) => item.category === '绝版藏品');
+const MAPS = typeof DS_MAPS !== 'undefined' ? DS_MAPS : (typeof require === 'function' ? (() => { try { return require('./maps.js'); } catch (error) { return {}; } })() : {});
+const DAM_MAP_STATE = {
+  locations: DATA.LOCATIONS,
+  byId: DATA.LOCATION_BY_ID,
+  landing: RULES.landing,
+  landingGroups: RULES.landingGroups || null,
+  extraction: RULES.extraction,
+  boss: RULES.boss,
+  task: RULES.task,
+  freeSpawn: RULES.freeSpawn,
+  coreArea: RULES.coreArea,
+  keyRooms: RULES.keyRooms,
+  minutes: RULES.time.minutes,
+  fishing: RULES.fishing || null,
+  mapName: '零号大坝',
+};
+let activeMapId = 'dam';
+
+function activateMap(mapId) {
+  const id = MAPS[mapId] ? mapId : 'dam';
+  activeMapId = id;
+  if (id === 'dam') {
+    DATA.LOCATIONS = DAM_MAP_STATE.locations;
+    DATA.LOCATION_BY_ID = DAM_MAP_STATE.byId;
+    RULES.landing = DAM_MAP_STATE.landing;
+    RULES.landingGroups = DAM_MAP_STATE.landingGroups;
+    RULES.extraction = DAM_MAP_STATE.extraction;
+    RULES.boss = DAM_MAP_STATE.boss;
+    RULES.task = DAM_MAP_STATE.task;
+    RULES.freeSpawn = DAM_MAP_STATE.freeSpawn;
+    RULES.coreArea = DAM_MAP_STATE.coreArea;
+    RULES.keyRooms = DAM_MAP_STATE.keyRooms;
+    RULES.time.minutes = DAM_MAP_STATE.minutes;
+    RULES.fishing = DAM_MAP_STATE.fishing;
+    RULES.mapId = 'dam';
+    RULES.mapName = DAM_MAP_STATE.mapName;
+    return;
+  }
+  const map = MAPS[id];
+  DATA.LOCATIONS = map.locations;
+  DATA.LOCATION_BY_ID = Object.fromEntries(map.locations.map((location) => [location.id, location]));
+  RULES.landing = map.landing;
+  RULES.landingGroups = map.landingGroups;
+  RULES.extraction = map.extractions;
+  RULES.boss = map.boss;
+  RULES.task = map.task;
+  RULES.freeSpawn = map.freeSpawn;
+  RULES.coreArea = map.coreArea;
+  RULES.keyRooms = map.keyRooms;
+  RULES.time.minutes = map.timeMinutes;
+  RULES.fishing = map.fishing || null;
+  RULES.mapId = id;
+  RULES.mapName = map.name;
+}
+
+activateMap('dam');
+
 const SAVE_KEY = 'delta-sim-save-v3';
 
 let uidSeq = 0;
@@ -137,6 +196,7 @@ function makeItem(name) {
     h: def.h,
     quality: def.quality,
     value: def.value,
+    fishValue: def.fishValue || 0,
       category: def.category || def.subCat || '',
       image: def.image || '',
   };
@@ -431,6 +491,8 @@ function defaultProfile() {
     version: RULES.version,
     createdAt: Date.now(),
     cash: RULES.economy.startAssets,
+    fishCoins: 0,
+    rods: ['beginner'],
     stash: { bag: [], safe: [] },
     warehouse: [],
     keyPouch: [],
@@ -487,6 +549,8 @@ function normalizedProfile(profile) {
     ...profile,
     stash: { bag: [], safe: [], ...(profile.stash || {}) },
     warehouse: Array.isArray(profile.warehouse) ? profile.warehouse.slice() : [],
+    fishCoins: Number(profile.fishCoins) || 0,
+    rods: Array.isArray(profile.rods) && profile.rods.length ? profile.rods.slice() : ['beginner'],
     keyPouch: normalizedKeyPouch(profile),
     collection: Array.isArray(profile.collection) ? profile.collection.slice() : [],
     achievements: Object.fromEntries(
@@ -539,18 +603,30 @@ function sellWarehouseItem(profile, name) {
   const def = ITEM_BY_NAME[name];
   if (!def) return { ok: false, message: '没有这件物资' };
   profile.warehouse.splice(index, 1);
+  if (def.category === '鱼类') {
+    const value = def.fishValue || def.value;
+    profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
+    return { ok: true, name, value, fish: true };
+  }
   profile.cash += def.value;
   profile.stats.spentTotal = Number(profile.stats.spentTotal) || 0;
   refreshMaxAssets(profile);
   return { ok: true, name, value: def.value };
 }
 
+function isCollectibleDef(def) {
+  return Boolean(def) && (
+    (def.quality === 'red' && def.category !== '房卡')
+    || def.category === '鱼类'
+  );
+}
+
 function warehouseToCollection(profile, name) {
   const index = (profile.warehouse || []).indexOf(name);
   if (index < 0) return { ok: false, message: '仓库里没有这件物资' };
   const def = ITEM_BY_NAME[name];
-  if (!def || def.quality !== 'red' || def.category === '房卡') {
-    return { ok: false, message: '只有红色藏品可以放入收藏室' };
+  if (!isCollectibleDef(def)) {
+    return { ok: false, message: '只有红色藏品或鱼类可以放入收藏室' };
   }
   if (profile.collection.includes(name)) {
     return { ok: false, message: '收藏室已经有这件藏品了' };
@@ -770,6 +846,7 @@ function normalizeRun(run) {
     return null;
   }
   if (!Array.isArray(run.squads) || !run.task) return null;
+  run.mapId = run.mapId || activeMapId;
   run.bag.items = run.bag.items.filter((item) => item && ITEM_BY_NAME[item.name]);
   run.safe.items = run.safe.items.filter((item) => item && ITEM_BY_NAME[item.name]);
   run.visited = Array.isArray(run.visited) ? run.visited : [run.position];
@@ -788,7 +865,11 @@ function normalizeRun(run) {
     ? run.codeRatPending
     : null;
   run.badRat = Boolean(run.badRat);
-  run.premiumRat = Boolean(run.premiumRat);
+  run.gates = {
+    west: Boolean(run.gates?.west),
+    east: Boolean(run.gates?.east),
+    train: Boolean(run.gates?.train),
+  };  run.premiumRat = Boolean(run.premiumRat);
   run.knifeCodeKill = Boolean(run.knifeCodeKill);
   run.justiceCamp = Boolean(run.justiceCamp);
   run.justiceNotice = Boolean(run.justiceNotice);
@@ -862,6 +943,7 @@ function loadSave() {
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (!parsed || parsed.version !== RULES.version || !parsed.profile) return null;
+    if (parsed.run && parsed.run.mapId) activateMap(parsed.run.mapId);
     return {
       profile: normalizedProfile(parsed.profile),
       run: normalizeRun(parsed.run),
@@ -999,22 +1081,13 @@ function activityEventLabel(event) {
   return '随机活动事件';
 }
 
-function createRun(loadoutId, keyCards) {
+function createRun(loadoutId, keyCards, mapId) {
+  activateMap(mapId || 'dam');
   const loadout = RULES.loadouts[loadoutId];
   if (!loadout) throw new Error(`未知入局装备: ${loadoutId}`);
   const keys = Array.isArray(keyCards)
     ? keyCards.map((card) => makeKeyCard(card.name || card, card.durability)).filter(Boolean).slice(0, RULES.keyCard.maxEquip)
     : [];
-
-  const side = chance(0.5) ? 'west' : 'east';
-  const otherSide = side === 'west' ? 'east' : 'west';
-  const playerSites = pickTeamSites(RULES.landing[side]);
-  const otherSites = pickTeamSites(RULES.landing[otherSide]);
-  const playerSite = pick(playerSites);
-  const enemySites = [
-    ...playerSites.filter((site) => site !== playerSite),
-    ...otherSites,
-  ];
 
   const situationId = weightedPick([
     { id: 'runt', weight: 1 / 3 },
@@ -1024,26 +1097,72 @@ function createRun(loadoutId, keyCards) {
   const situation = RULES.situations[situationId];
   const loadouts = shuffle(buildSituationLoadouts(situationId));
 
-  const squads = enemySites.map((site, index) => ({
-    id: `sq_${index + 1}`,
-    loadout: loadouts[index] || 'standard',
-    site: site.name,
-    locationId: site.anchor,
-    alive: true,
-  }));
-
-  const safeSpawns = rollFreeSpawns();
-
-  const taskType = weightedPick(RULES.task.types.map((type) => ({
-    ...type,
-    weight: type.weight,
-  })));
+  let side;
+  let playerSite;
+  let squads;
+  let safeSpawns;
+  let task;
+  if (activeMapId === 'longbow') {
+    const allSites = MAPS.longbow.sites;
+    playerSite = pick(allSites);
+    side = playerSite.landingSide;
+    squads = [];
+    let squadIndex = 0;
+    for (const group of RULES.landingGroups) {
+      let count = group.count;
+      if (group.sites.includes(playerSite.name)) count -= 1;
+      for (let i = 0; i < count; i += 1) {
+        const site = pick(group.sites.map((name) => allSites.find((entry) => entry.name === name)).filter(Boolean));
+        if (!site) continue;
+        squads.push({
+          id: `sq_${squadIndex + 1}`,
+          loadout: loadouts[squadIndex % loadouts.length] || 'standard',
+          site: site.name,
+          locationId: site.anchor,
+          alive: true,
+        });
+        squadIndex += 1;
+      }
+    }
+    safeSpawns = Object.fromEntries(DATA.LOCATIONS.map((location) => [location.id, 'none']));
+    task = { type: 'iron', name: '铁穹行动', accepted: false, step: 0, done: false };
+  } else {
+    side = chance(0.5) ? 'west' : 'east';
+    const otherSide = side === 'west' ? 'east' : 'west';
+    const playerSites = pickTeamSites(RULES.landing[side]);
+    const otherSites = pickTeamSites(RULES.landing[otherSide]);
+    playerSite = pick(playerSites);
+    const enemySites = [
+      ...playerSites.filter((site) => site !== playerSite),
+      ...otherSites,
+    ];
+    squads = enemySites.map((site, index) => ({
+      id: `sq_${index + 1}`,
+      loadout: loadouts[index] || 'standard',
+      site: site.name,
+      locationId: site.anchor,
+      alive: true,
+    }));
+    safeSpawns = rollFreeSpawns();
+    const taskType = weightedPick(RULES.task.types.map((type) => ({
+      ...type,
+      weight: type.weight,
+    })));
+    task = {
+      type: taskType.id,
+      name: taskType.name,
+      accepted: false,
+      step: 0,
+      done: false,
+    };
+  }
 
   const startLoc = DATA.LOCATION_BY_ID[playerSite.anchor];
   if (!startLoc) throw new Error(`落地点没有对应点位: ${playerSite.anchor}`);
 
   const run = {
     version: RULES.version,
+    mapId: activeMapId,
     mapSize: DATA.LOCATIONS.length,
     loadoutId,
     startedAt: Date.now(),
@@ -1087,14 +1206,8 @@ function createRun(loadoutId, keyCards) {
     safeSpawns,
     locations: {},
     visited: [startLoc.id],
-    task: {
-      type: taskType.id,
-      name: taskType.name,
-      accepted: false,
-      step: 0,
-      done: false,
-    },
-    gates: { west: false, east: false },
+    task,
+    gates: { west: false, east: false, train: false },
     extractClear: null,
     bossSpawned: false,
     bossKilled: false,
@@ -1107,7 +1220,7 @@ function createRun(loadoutId, keyCards) {
 
   addLog(run, `落地：${playerSite.name}（${side === 'west' ? '西区' : '东区'}）`, 'info');
   addLog(run, situation.line, 'warn');
-  addLog(run, `本局标杆任务：${taskType.name}。`, 'info');
+  addLog(run, `本局标杆任务：${task.name}。`, 'info');
   run.activityEvent = createActivityEvent(run);
   addLog(run, `本局活动事件：${activityEventLabel(run.activityEvent)}（${activityEventDetail(run.activityEvent)}）。`, 'info');
   return run;
@@ -1234,7 +1347,7 @@ function rollOutdoor(loc, mode) {
   const tier = mode === 'unsearched' ? 'high' : 'low';
   if (loc.outdoor.redOnly) {
     const entry = rollItemFromEntries(
-      RED_ITEMS.filter((item) => item.category !== '限定藏品'),
+      RED_ITEMS.filter((item) => item.category !== '限定藏品' && item.category !== '鱼类' && item.category !== '绝版藏品'),
       tier
     );
     return entry ? makeItem(entry.name) : null;
@@ -1245,6 +1358,15 @@ function rollOutdoor(loc, mode) {
     .filter(Boolean);
   const seen = new Set();
   const entries = [];
+  if (loc.outdoor.categories && loc.outdoor.categories.length) {
+    for (const item of DATA.ITEMS) {
+      if (item.category === '限定藏品' || item.category === '房卡' || item.category === '鱼类' || item.category === '绝版藏品') continue;
+      if (!loc.outdoor.categories.includes(item.category)) continue;
+      if (seen.has(item.name)) continue;
+      seen.add(item.name);
+      entries.push(item);
+    }
+  }
   for (const poolId of poolIds) {
     for (const entry of DATA.POOLS[poolId]?.entries || []) {
       if (seen.has(entry.name)) continue;
@@ -1291,10 +1413,11 @@ function rollEnemyItems(loadoutId) {
   const config = RULES.loot.enemy[loadoutId] || RULES.loot.enemy.normal;
   const count = randomInt(config.count[0], config.count[1]);
   const redPool = RED_ITEMS.filter((item) => item.category !== '限定藏品'
+    && item.category !== '鱼类' && item.category !== '绝版藏品'
     && item.name !== '非洲之心'
     && (!config.banBigRed || !isBigRedItem(item)));
-  const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold');
-  const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple');
+  const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold' && item.category !== '鱼类' && item.category !== '绝版藏品');
+  const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple' && item.category !== '鱼类' && item.category !== '绝版藏品');
   const pools = { purple: purplePool, gold: goldPool, red: redPool };
   const fallbackPool = [...goldPool, ...purplePool, ...redPool];
   const items = [];
@@ -1417,10 +1540,11 @@ function resolveBoss(run, locId) {
   const state = run.locations[locId];
   if (!state || !state.boss) return null;
   const config = RULES.boss[run.loadoutId] || RULES.boss.standard;
+  const bossName = RULES.boss.name || '赛伊德';
   if (!chance(config.killChance)) {
-    addLog(run, '赛伊德先开了枪。', 'bad');
+    addLog(run, `${bossName}先开了枪。`, 'bad');
     state.boss = false;
-    failRun(run, '被赛伊德击杀', 'boss');
+    failRun(run, `被${bossName}击杀`, 'boss');
     return { killed: false };
   }
   const flesh = rollRange(config.flesh);
@@ -1429,9 +1553,9 @@ function resolveBoss(run, locId) {
   run.bossKilled = true;
   run.bossSpawned = true;
   state.boss = false;
-  const box = makeEnemyContainer(RULES.boss.loot, '赛伊德物资');
+  const box = makeEnemyContainer(RULES.boss.loot, `${bossName}物资`);
   state.containers.push(box);
-  addLog(run, `击杀赛伊德：肉伤 ${flesh} / 甲伤 ${armor}。`, 'good');
+  addLog(run, `击杀${bossName}：肉伤 ${flesh} / 甲伤 ${armor}。`, 'good');
   return { killed: true, box, flesh, armor };
 }
 
@@ -1470,6 +1594,11 @@ function settleRun(profile, run) {
   profile.stats.redsBroughtOut += countBigRed(brought);
 
   const totalValue = brought.reduce((sum, item) => sum + item.value, 0);
+  const fishValue = brought.reduce((sum, item) => {
+    const def = ITEM_BY_NAME[item.name];
+    return sum + (def?.category === '鱼类' ? (def.fishValue || def.value || 0) : 0);
+  }, 0);
+  if (fishValue) profile.fishCoins = (Number(profile.fishCoins) || 0) + fishValue;
   const bagValue = bagItems.reduce((sum, item) => sum + item.value, 0);
   const safeValue = safeItems.reduce((sum, item) => sum + item.value, 0);
   const unlocked = checkAchievements(profile, {
@@ -1487,6 +1616,7 @@ function settleRun(profile, run) {
     extractionName: result.extractionName || '',
     deathSource: result.source || '',
     totalValue,
+    fishValue,
     bagValue,
     safeValue,
     bagCount: bagItems.length,
@@ -1946,12 +2076,25 @@ function rollAmbushOpponent(playerLoadout) {
 function bossActionFor(run, locId) {
   const state = run.locations[locId];
   if (!state || !state.boss) return null;
-  return { id: 'boss', label: '击杀 BOSS 赛伊德' };
+  return { id: 'boss', label: `击杀 BOSS ${RULES.boss.name || '赛伊德'}` };
 }
 
 function taskActionFor(run, locId) {
   const task = run.task;
   if (!task) return null;
+  if (run.mapId === 'longbow') {
+    if (locId === RULES.task.board && !task.accepted) {
+      return { id: 'accept', label: `接取标杆任务 · ${task.name}` };
+    }
+    if (!task.accepted || task.done) return null;
+    if (task.step === 0 && locId === RULES.task.hold) {
+      return { id: 'hold', label: '驻守（消耗 3 分钟）' };
+    }
+    if (task.step === 1 && locId === RULES.task.place) {
+      return { id: 'place', label: '放置炮弹（消耗 3 分钟）' };
+    }
+    return null;
+  }
   if (locId === '标杆任务点' && !task.accepted) {
     return { id: 'accept', label: `接取标杆任务 · ${task.name}` };
   }
@@ -1980,6 +2123,31 @@ function applyTaskStep(run, locId) {
     acceptTask(run);
     return { id: 'accept' };
   }
+  if (run.mapId === 'longbow') {
+    if (action.id === 'hold') {
+      run.minutes = Math.max(0, run.minutes - 3);
+      run.task.step = 1;
+      addLog(run, '驻守完成，前往储藏站放置炮弹。', 'good');
+      return { id: 'hold', step: run.task.step };
+    }
+    if (action.id === 'place') {
+      run.minutes = Math.max(0, run.minutes - 3);
+      run.task.step = 2;
+      run.task.done = true;
+      const rewardState = ensureLocation(run, RULES.task.reward);
+      for (const entry of RULES.task.rewardContainers || []) {
+        const def = DATA.CONTAINERS[entry.id];
+        if (!def) continue;
+        const count = Number(entry.count) || 1;
+        rewardState.containers.push(makeContainerInstance(entry.id, {
+          count,
+          name: count > 1 ? `${def.name}×${count}` : def.name,
+        }));
+      }
+      addLog(run, '铁穹行动完成，请到储藏站内部获取奖励。', 'good');
+      return { id: 'place', step: run.task.step };
+    }
+  }
   run.task.step += 1;
   if (action.id === 'switch') {
     addLog(run, '井盖开关已打开。', 'good');
@@ -1991,6 +2159,9 @@ function applyTaskStep(run, locId) {
 }
 
 function gateActionFor(run, locId) {
+  if (run.mapId === 'longbow' && locId === '超星车站' && !run.gates.train) {
+    return { id: 'train', label: '拉下超星车站闸门' };
+  }
   if (locId === '行政西楼' && !run.gates.west) return { id: 'west', label: '拉下行政西楼闸门' };
   if (locId === '大变电站' && !run.gates.east) return { id: 'east', label: '拉下大变电站闸门' };
   return null;
@@ -1998,7 +2169,8 @@ function gateActionFor(run, locId) {
 
 function pullGate(run, gateId) {
   run.gates[gateId] = true;
-  addLog(run, `${gateId === 'west' ? '行政西楼' : '大变电站'}闸门已拉下。`, 'good');
+  const labels = { west: '行政西楼', east: '大变电站', train: '超星车站' };
+  addLog(run, `${labels[gateId] || gateId}闸门已拉下。`, 'good');
 }
 
 function extractionStatus(run, point) {
@@ -2011,16 +2183,19 @@ function extractionStatus(run, point) {
   if (point.type === 'task') {
     return run.task.done
       ? { allowed: true, reason: '' }
-      : { allowed: false, reason: '标杆任务尚未完成' };
+      : { allowed: false, reason: `${run.task.name || '标杆任务'}尚未完成` };
   }
   if (point.type === 'gate') {
-    return run.gates.west || run.gates.east
+    const gateKey = point.gateKey;
+    const open = gateKey ? Boolean(run.gates[gateKey]) : (run.gates.west || run.gates.east);
+    return open
       ? { allowed: true, reason: '' }
-      : { allowed: false, reason: '行政西楼或大变电站尚未拉闸' };
+      : { allowed: false, reason: gateKey === 'train' ? '超星车站尚未拉闸' : '行政西楼或大变电站尚未拉闸' };
   }
   if (point.type === 'drop') {
-    if (run.landingZone === 'west') {
-      return { allowed: false, reason: '本局落地分区为西区，禁止使用' };
+    const bannedZone = point.bannedZone || 'west';
+    if (run.landingZone === bannedZone) {
+      return { allowed: false, reason: '本局落地分区为本区，禁止使用' };
     }
     return { allowed: true, reason: '撤离时丢弃全部背包物资' };
   }
@@ -2130,7 +2305,9 @@ function checkAchievements(profile, context) {
 function collectibleRedItems(profile) {
   const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
     const item = ITEM_BY_NAME[name];
-    return item && item.quality === 'red' && item.category !== '房卡' && item.category !== '限定藏品' && !profile.collection.includes(name);
+    return item && item.quality === 'red' && item.category !== '房卡'
+      && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类'
+      && !profile.collection.includes(name);
   });
   return [...new Set(names)];
 }
@@ -2143,10 +2320,122 @@ function collectibleLimitedItems(profile) {
   return [...new Set(names)];
 }
 
+function collectibleFishItems(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.category === '鱼类' && !profile.collection.includes(name);
+  });
+  return [...new Set(names)];
+}
+
+function collectibleOutItems(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.category === '绝版藏品' && !profile.collection.includes(name);
+  });
+  return [...new Set(names)];
+}
+
+function fishingConfig() {
+  return RULES.fishing || null;
+}
+
+function canFishAt(run, locId) {
+  const config = fishingConfig();
+  if (!config || !locId) return false;
+  return (config.locations || []).includes(locId);
+}
+
+function fishingRods(profile) {
+  const config = fishingConfig();
+  if (!config) return [];
+  const owned = new Set(profile.rods || ['beginner']);
+  return (config.rods || []).map((rod) => ({ ...rod, owned: owned.has(rod.id) }));
+}
+
+function rollCatchFish(run, rodId) {
+  const config = fishingConfig();
+  const rod = (config?.rods || []).find((entry) => entry.id === rodId);
+  if (!rod) return null;
+  let pool = FISH_ITEMS.filter((item) => (rod.fish || []).includes(item.name));
+  if (!pool.length) pool = FISH_ITEMS.slice();
+  const habitat = config.habitats || {};
+  pool = pool.filter((item) => {
+    const places = habitat[item.name];
+    return !places || places === 'all' || (Array.isArray(places) && places.includes(run.position));
+  });
+  if (!pool.length) pool = FISH_ITEMS.slice();
+  const quality = weightedPick([
+    { quality: 'purple', weight: 0.4 },
+    { quality: 'gold', weight: 0.4 },
+    { quality: 'red', weight: 0.2 },
+  ]).quality;
+  let candidates = pool.filter((item) => item.quality === quality);
+  if (!candidates.length) candidates = pool;
+  if (quality === 'red') {
+    const sizeRoll = weightedPick([
+      { bucket: 'small', weight: 0.6 },
+      { bucket: 'medium', weight: 0.3 },
+      { bucket: 'large', weight: 0.1 },
+    ]).bucket;
+    const cells = (item) => item.w * item.h;
+    const filtered = candidates.filter((item) => {
+      if (sizeRoll === 'small') return cells(item) <= 3;
+      if (sizeRoll === 'medium') return cells(item) > 3 && cells(item) < 9;
+      return cells(item) >= 9;
+    });
+    if (filtered.length) candidates = filtered;
+  }
+  return pick(candidates);
+}
+
+function buyRod(profile, rodId) {
+  const rod = (fishingConfig()?.rods || []).find((entry) => entry.id === rodId);
+  if (!rod) return { ok: false, message: '没有这根鱼竿' };
+  if (rod.owned || (profile.rods || []).includes(rod.id)) {
+    return { ok: false, message: '已经拥有这根鱼竿了' };
+  }
+  if ((profile.fishCoins || 0) < rod.cost) {
+    return { ok: false, message: `鱼币不足，需要 ${rod.cost}` };
+  }
+  profile.fishCoins -= rod.cost;
+  profile.rods = [...new Set([...(profile.rods || ['beginner']), rod.id])];
+  return { ok: true, rod };
+}
+
+function sellFishFromBag(profile, run, name) {
+  const index = run.bag.items.findIndex((item) => item.name === name);
+  if (index < 0) return { ok: false, message: '背包里没有这条鱼' };
+  const def = ITEM_BY_NAME[name];
+  if (!def || def.category !== '鱼类') return { ok: false, message: '这不是鱼类物资' };
+  run.bag.items.splice(index, 1);
+  const value = def.fishValue || def.value;
+  profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
+  return { ok: true, name, value };
+}
+
+const EXCHANGE_ITEMS = {
+  '黄金鸟窝': 50000000,
+  '音乐家鸟窝': 50000000,
+  '阿萨拉口风琴': 20000000,
+  '阿萨拉一号': 30000000,
+};
+
+function exchangeOutItem(profile, name) {
+  const cost = EXCHANGE_ITEMS[name];
+  if (!cost) return { ok: false, message: '这个商品不能兑换' };
+  if ((profile.fishCoins || 0) < cost) {
+    return { ok: false, message: `鱼币不足，需要 ${cost}` };
+  }
+  profile.fishCoins -= cost;
+  profile.warehouse.push(name);
+  return { ok: true, name, cost };
+}
+
 function moveToCollection(profile, names) {
   const allowed = names.filter((name) => {
     const item = ITEM_BY_NAME[name];
-    return item && item.quality === 'red' && item.category !== '房卡' && !profile.collection.includes(name);
+    return isCollectibleDef(item) && !profile.collection.includes(name);
   });
   profile.collection.push(...allowed);
   for (const name of allowed) {
@@ -2173,7 +2462,12 @@ function moveToCollection(profile, names) {
 function sellAll(profile) {
   const names = [...profile.stash.bag, ...profile.stash.safe];
   const total = names.reduce((sum, name) => sum + (ITEM_BY_NAME[name]?.value || 0), 0);
-  profile.cash += total;
+  const fishTotal = names.reduce((sum, name) => {
+    const item = ITEM_BY_NAME[name];
+    return sum + (item?.category === '鱼类' ? (item.fishValue || item.value || 0) : 0);
+  }, 0);
+  profile.cash += Math.max(0, total - fishTotal);
+  profile.fishCoins = (Number(profile.fishCoins) || 0) + fishTotal;
   profile.stash.bag = [];
   profile.stash.safe = [];
   refreshMaxAssets(profile);
@@ -2185,7 +2479,7 @@ function sellAll(profile) {
     totalValue: 0,
     run: { squadKills: 0 },
   });
-  return { count: names.length, total, names, unlocked };
+  return { count: names.length, total: total - fishTotal, fishTotal, names, unlocked };
 }
 
 function sellStashItem(profile, name) {
@@ -2199,6 +2493,11 @@ function sellStashItem(profile, name) {
   }
   if (index < 0) return { ok: false, message: '仓库里没有这件物资' };
   profile.stash[place].splice(index, 1);
+  if (def.category === '鱼类') {
+    const value = def.fishValue || def.value;
+    profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
+    return { ok: true, name, value, fish: true };
+  }
   profile.cash += def.value;
   refreshMaxAssets(profile);
   return { ok: true, name, value: def.value };
@@ -2220,7 +2519,7 @@ function ravenVariant(level) {
   let pool = LIMITED_ITEMS;
   if (!def.limited) {
     pool = DATA.ITEMS.filter((item) => {
-      if (item.category === '限定藏品' || item.category === '房卡') return false;
+      if (item.category === '限定藏品' || item.category === '房卡' || item.category === '鱼类' || item.category === '绝版藏品') return false;
       if (item.quality !== def.quality) return false;
       const cells = item.w * item.h;
       if (def.maxCells && cells > def.maxCells) return false;
@@ -2359,6 +2658,9 @@ function recordStats(profile) {
 const Engine = {
   RULES,
   DATA,
+  MAPS,
+  activateMap,
+  activeMapId: () => activeMapId,
   randomInt,
   pick,
   shuffle,
@@ -2476,6 +2778,16 @@ const Engine = {
   checkAchievements,
   collectibleRedItems,
   collectibleLimitedItems,
+  collectibleFishItems,
+  collectibleOutItems,
+  fishingConfig,
+  canFishAt,
+  fishingRods,
+  rollCatchFish,
+  buyRod,
+  sellFishFromBag,
+  exchangeOutItem,
+  EXCHANGE_ITEMS,
   moveToCollection,
   sellAll,
   sellStashItem,
