@@ -5076,3 +5076,5 @@ ul {
 .white-pointer { position: absolute; left: 50%; top: 0; width: 2px; height: 44%; background: #fff; transform-origin: bottom center; transform: translateX(-50%) rotate(0deg); }
 .timing-circle { animation: none; }
 .timing-green { animation: fishSpin 2.2s linear infinite; }
+.overlay-backdrop { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: clamp(12px, 3vw, 36px); background: rgba(3,6,4,.84); backdrop-filter: blur(6px); overflow: auto; }
+.overlay-backdrop .panel { flex: 0 1 auto; max-height: 92vh; overflow: auto; }
