@@ -1245,7 +1245,7 @@ function fishingOverlayHtml() {
           <div class="timing-ring-inner"></div>
           <div class="timing-pointer-fixed"></div>
         </div>
-        <p class="fishing-hint">${qualityLabel} · 绿色判定区 ${greenDeg}°。绿弧转到顶部白色指针时点击判定；张力指针会持续向右缓慢移动。</p>
+        <p class="fishing-hint">${qualityLabel} · 绿色判定区 ${greenDeg}°。绿弧转到顶部白色指针时点击判定；判定失败向右半格，张力指针会持续向右缓慢移动。</p>
         <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small data-fishing-tension>当前张力 ${currentLabel}</small></span></button>
       </div>` : ''}
       ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
@@ -1355,16 +1355,21 @@ function fishingJudge(clicked) {
   const duration = overlay.circleDuration || 1200;
   const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % duration) / duration * 360;
   const green = Number(overlay.timingGreen) || 55;
-  const tolerance = 6;
-  const inGreen = angle >= (360 - green - tolerance) || angle <= tolerance;
+  const inGreen = angle >= (360 - green) || angle <= 0.001;
   const judgeButton = document.querySelector('[data-action="fishing-judge"]');
   if (judgeButton) {
     judgeButton.classList.remove('is-success', 'is-fail');
     judgeButton.classList.add(inGreen ? 'is-success' : 'is-fail');
     window.setTimeout(() => judgeButton.classList.remove('is-success', 'is-fail'), 260);
   }
-  if (!clicked || !inGreen) {
+  if (!clicked) {
     updateFishingTensionUi();
+    return;
+  }
+  if (!inGreen) {
+    overlay.tension = Math.min(6, (Number(overlay.tension) || 0) + 0.5);
+    updateFishingTensionUi();
+    if (overlay.tension >= 6) finishFishingEscape();
     return;
   }
   overlay.tension = Math.max(0, overlay.tension - 1);
