@@ -1162,6 +1162,12 @@ function startFishingAnimation() {
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel') return;
   const spin = document.querySelector('.timing-ring-spin');
   if (!spin) return;
+  const green = Math.max(1, Math.min(180, Number(overlay.timingGreen) || 55));
+  spin.style.setProperty(
+    'background',
+    `conic-gradient(from 0deg,#4bd18b 0deg ${green}deg,rgba(255,255,255,.16) ${green}deg 360deg)`,
+    'important'
+  );
   overlay.tensionUpdatedAt = Date.now();
   const tick = () => {
     if (app.overlay !== overlay || overlay.phase !== 'reel') return;
@@ -1235,7 +1241,7 @@ function fishingOverlayHtml() {
           <img class="tension-pointer" src="./assets/diaoyu/指针_alpha.png" alt="张力指针" style="left:${pointerLeft}%">
         </div>
         <div class="timing-dial" data-action="fishing-judge" role="button" tabindex="0" aria-label="点击时机圈收线">
-          <div class="timing-ring-spin" style="--timing-green:${greenDeg}deg"></div>
+          <div class="timing-ring-spin" style="--timing-green:${greenDeg}deg;background:conic-gradient(from 0deg,#4bd18b 0deg ${greenDeg}deg,rgba(255,255,255,.16) ${greenDeg}deg 360deg) !important"></div>
           <div class="timing-ring-inner"></div>
           <div class="timing-pointer-fixed"></div>
         </div>
