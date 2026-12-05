@@ -45,6 +45,7 @@ const app = {
   slotDisplay: [1, 2, 3],
   slotTimer: null,
   fishingTimer: null,
+  fishingRaf: null,
   turtleBag: false,
 };
 
@@ -1135,6 +1136,29 @@ function panelHtml(options) {
   </div>`;
 }
 
+function clearFishingAnimation() {
+  if (app.fishingRaf) {
+    cancelAnimationFrame(app.fishingRaf);
+    app.fishingRaf = null;
+  }
+}
+
+function startFishingAnimation() {
+  clearFishingAnimation();
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel') return;
+  const spin = document.querySelector('.timing-spin');
+  if (!spin) return;
+  const tick = () => {
+    if (app.overlay !== overlay || overlay.phase !== 'reel') return;
+    const elapsed = Date.now() - (overlay.reelStartedAt || Date.now()) + (overlay.circleDelay || 0);
+    const angle = ((elapsed % 2200) / 2200) * 360;
+    spin.style.transform = `rotate(${angle}deg)`;
+    app.fishingRaf = requestAnimationFrame(tick);
+  };
+  app.fishingRaf = requestAnimationFrame(tick);
+}
+
 function clearFishingTimer() {
   if (app.fishingTimer) {
     window.clearTimeout(app.fishingTimer);
@@ -1146,6 +1170,7 @@ function openFishing() {
   const run = app.run;
   if (!run || !Engine.canFishAt(run, run.position)) return;
   clearFishingTimer();
+  clearFishingAnimation();
   app.overlay = {
     type: 'fishing',
     locId: run.position,
@@ -1182,8 +1207,8 @@ function fishingOverlayHtml() {
           <img class="tension-asset" src="./assets/diaoyu/张力条_alpha.png" alt="张力条">
           <img class="tension-pointer" src="./assets/diaoyu/指针_alpha.png" alt="张力指针" style="left:${pointerLeft}%">
         </div>
-        <div class="timing-asset-wrap">
-          <div class="timing-spin" style="animation-delay:-${Number(overlay.circleDelay) || 0}ms">
+        <div class="timing-asset-wrap" data-action="fishing-judge" role="button" tabindex="0" aria-label="点击白色指针收线">
+          <div class="timing-spin">
             <img class="timing-asset" src="./assets/diaoyu/时机圈_alpha.png" alt="时机圈">
           </div>
           <img class="timing-pointer" src="./assets/diaoyu/白色指针_alpha.png" alt="白色指针">
@@ -1227,6 +1252,7 @@ function startFishingReel() {
   overlay.circleDelay = Math.random() * 2200;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
+  startFishingAnimation();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
 }
 
@@ -1235,6 +1261,7 @@ function fishingJudge(clicked) {
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
   clearFishingTimer();
+  clearFishingAnimation();
   const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 2200) / 2200 * 360;
   const pointerAngle = 45;
   const greenStart = angle;
@@ -1271,6 +1298,7 @@ function fishingJudge(clicked) {
   overlay.circleDelay = Math.random() * 2200;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
+  startFishingAnimation();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
 }
 
@@ -1281,6 +1309,7 @@ function fishingContinue() {
   overlay.phase = 'rod';
   overlay.tension = 3;
   overlay.message = '';
+  clearFishingAnimation();
   renderOverlay();
 }
 
@@ -4183,8 +4212,8 @@ const actions = {
   'fishing-reel': () => { if (app.overlay?.type === 'fishing' && app.overlay.phase === 'bite') startFishingReel(); },
   'fishing-judge': () => fishingJudge(true),
   'fishing-continue': fishingContinue,
-  'fishing-return': () => { clearFishingTimer(); app.overlay = null; render(); },
-  'fishing-close': () => { clearFishingTimer(); app.overlay = null; render(); },
+  'fishing-return': () => { clearFishingTimer(); clearFishingAnimation(); app.overlay = null; render(); },
+  'fishing-close': () => { clearFishingTimer(); clearFishingAnimation(); app.overlay = null; render(); },
   'fishshop-close': () => { app.overlay = null; render(); },
   'fish-sell': (element) => {
     const result = Engine.sellFishFromBag(app.profile, app.run, element.dataset.name);

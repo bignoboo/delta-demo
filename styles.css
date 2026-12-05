@@ -5102,3 +5102,10 @@ ul {
 .timing-asset { display: block; width: 100%; height: 100%; object-fit: contain; }
 .timing-pointer { width: 30%; }
 .timing-pointer { width: 70%; }
+.timing-spin { animation: none !important; transform-origin: 50% 50%; will-change: transform; }
+.timing-asset-wrap { cursor: pointer; }
+.timing-asset-wrap:hover .timing-pointer { filter: drop-shadow(0 0 8px rgba(255,255,255,.85)); }
+.fishing-spinner { display: block; animation: fishSpin .8s linear infinite !important; }
+@media (prefers-reduced-motion: reduce) {
+  .fishing-spinner { animation: fishSpin .8s linear infinite !important; }
+}
