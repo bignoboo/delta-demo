@@ -620,7 +620,7 @@ function matchScreen() {
           ${bossAction && !avoidLock ? `<button class="context-btn context-btn--boss" data-action="boss">${esc(bossAction.label)}</button>` : ''}
           ${keyAction && !avoidLock ? `<button class="context-btn" data-action="keyroom">${esc(keyAction.label)}</button>` : ''}
           ${Engine.canFishAt(run, run.position) && !avoidLock ? '<button class="context-btn context-btn--fish" data-action="start-fishing">钓鱼</button>' : ''}
-          ${run.mapId === 'longbow' && run.position === '世外桃源' && !avoidLock ? '<button class="context-btn context-btn--fish" data-action="fish-shop">交易（鱼）</button>' : ''}
+          ${run.mapId === 'longbow' && (run.position === '世外桃源' || run.position === '溪谷岩洞') && !avoidLock ? '<button class="context-btn context-btn--fish" data-action="fish-shop">交易（鱼）</button>' : ''}
           ${activityHere && !avoidLock ? `<button class="context-btn context-btn--event" data-action="activity-point" data-type="${activity.type}">${activity.type === 'raven' ? '渡鸦路灯' : '空投物资'}</button>` : ''}
           ${passages.map((entry) => `<button class="context-btn" data-action="passage" data-id="${esc(entry.to)}">通道 → ${esc(D.LOCATION_BY_ID[entry.to]?.name || entry.to)}</button>`).join('')}
           ${avoidLock ? '<span class="context-hint">已避其锋芒：只能前进、走通道或撤离。</span>' : (!taskAction && !gateAction && !bossAction && !keyAction && !passages.length ? `<span class="context-hint">${loc.taskRole ? '当前点位没有可执行的额外操作。' : '搜索、移动或前往撤离点。'}</span>` : '')}
@@ -1305,7 +1305,12 @@ function finishFishingEscape() {
   const run = app.run;
   if (!overlay || !run) return;
   clearFishingAnimation();
-  Engine.tick(run);
+  if (!Engine.spendFishingTime(run, 0.5)) {
+    app.overlay = null;
+    persist();
+    endRun();
+    return;
+  }
   overlay.phase = 'result';
   overlay.message = '真可惜，鱼跑走了！';
   persist();
@@ -1325,7 +1330,12 @@ function finishFishingCatch() {
     return;
   }
   run.staging.push(Engine.makeItem(fish.name));
-  Engine.tick(run);
+  if (!Engine.spendFishingTime(run, 0.5)) {
+    app.overlay = null;
+    persist();
+    endRun();
+    return;
+  }
   app.overlay = null;
   persist();
   openLoot(run.position);
@@ -1371,7 +1381,7 @@ function fishingContinue() {
 
 function openFishShop() {
   const run = app.run;
-  if (!run || run.mapId !== 'longbow' || run.position !== '世外桃源') return;
+  if (!run || run.mapId !== 'longbow' || !['世外桃源', '溪谷岩洞'].includes(run.position)) return;
   app.overlay = { type: 'fishshop' };
   renderOverlay();
 }
@@ -1382,7 +1392,7 @@ function fishShopOverlayHtml() {
   const fish = run ? run.bag.items.filter((item) => item.category === '鱼类') : [];
   const rods = Engine.fishingRods(profile);
   return `<div class="overlay-backdrop"><section class="panel fishshop-panel">
-    <header class="panel-head"><div><strong>世外桃源 · 交易</strong><small>鱼币 ${numberFormat.format(profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishshop-close">关闭</button></header>
+    <header class="panel-head"><div><strong>${esc(D.LOCATION_BY_ID[run?.position]?.name || '溪谷')} · 交易</strong><small>鱼币 ${numberFormat.format(profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishshop-close">关闭</button></header>
     <div class="fishshop-body">
       <h3>卖出背包里的鱼</h3>
       <div class="fishshop-list">${fish.length ? fish.map((item) => `<button class="fishshop-row" data-action="fish-sell" data-name="${esc(item.name)}"><span>${esc(item.name)}</span><small>+${numberFormat.format(ITEM_DEFS[item.name]?.fishValue || item.value)} 鱼币</small></button>`).join('') : '<p class="empty-line">背包里没有鱼。</p>'}</div>
@@ -1865,6 +1875,26 @@ function stagingOverlayHtml() {
   });
 }
 
+function unresolvedLootCount(run, locId) {
+  if (!run) return 0;
+  let count = run.staging.length;
+  const state = Engine.ensureLocation(run, locId);
+  if (state.outdoor) count += 1;
+  for (const container of state.containers) {
+    if (container.opened && !container.enemyBackpack) count += container.items.length;
+  }
+  return count;
+}
+
+function clearUnresolvedLoot(run, locId) {
+  Engine.clearStaging(run);
+  const state = Engine.ensureLocation(run, locId);
+  state.outdoor = null;
+  for (const container of state.containers) {
+    if (container.opened && !container.enemyBackpack) container.items = [];
+  }
+}
+
 function finishSearch() {
   const run = app.run;
   if (!run) {
@@ -1873,10 +1903,10 @@ function finishSearch() {
     return;
   }
   const locId = (app.overlay && app.overlay.locId) || run.position;
-  const left = run.staging.length;
+  const left = unresolvedLootCount(run, locId);
   const complete = () => {
-    if (left) toast(`待整理区 ${left} 件物资已清空。`, 'warn');
-    Engine.clearStaging(run);
+    if (left) toast(`待处理区 ${left} 件物资已清空。`, 'warn');
+    clearUnresolvedLoot(run, locId);
     app.overlay = null;
 
     if (!handleCoreActionEvent(currentLocState())) return;
@@ -1925,9 +1955,9 @@ function finishSearch() {
   };
   if (left) {
     dialog({
-      kicker: 'LOOT / 完成搜刮',
+      kicker: 'LOOT / 待整理区',
       title: '待整理区还有物资',
-      body: `<p>待整理区还有 ${left} 件物资。完成搜刮后它们会被清空，确定继续？</p>`,
+      body: `<p>待整理区还有 ${left} 件物资。点击“完成搜刮”会清空这些物资，确定继续？</p>`,
       closable: false,
       actions: [
         { label: '继续整理', tone: 'btn--ghost', onClick: () => openLoot(locId) },
@@ -3182,6 +3212,10 @@ function doMove(locId) {  const run = app.run;
   if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.avoidLock = false;
   run.avoidExtraction = null;
+  if (run.staging.length) {
+    Engine.clearStaging(run);
+    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
+  }
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -3491,6 +3525,10 @@ function doPassage(targetId) {
   if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.avoidLock = false;
   run.avoidExtraction = null;
+  if (run.staging.length) {
+    Engine.clearStaging(run);
+    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
+  }
   run.position = targetId;
   if (!run.visited.includes(targetId)) run.visited.push(targetId);
   const state = Engine.ensureLocation(run, targetId);
@@ -3877,6 +3915,10 @@ function handleTailGo() {
     });
     persist();
     return;
+  }
+  if (run.staging.length) {
+    Engine.clearStaging(run);
+    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
   }
   run.position = squad.locationId;
   if (!run.visited.includes(run.position)) run.visited.push(run.position);

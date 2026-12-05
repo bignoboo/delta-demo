@@ -1850,6 +1850,16 @@ function tick(run) {
   return true;
 }
 
+function spendFishingTime(run, minutes) {
+  run.minutes = Math.max(0, run.minutes - (Number(minutes) || 0.5));
+  if (run.minutes <= 0) {
+    run.minutes = 0;
+    failRun(run, '对局超时', 'timeout');
+    return false;
+  }
+  return true;
+}
+
 function hurt(run, flesh, armorDamage, source) {
   const armorLoss = Math.max(0, armorDamage);
   const absorbed = Math.min(run.armor, armorLoss);
@@ -2737,6 +2747,7 @@ const Engine = {
   eventExtraItems,
   openContainer,
   tick,
+  spendFishingTime,
   hurt,
   rollCombatDamage,
   rollCappedDamage,
