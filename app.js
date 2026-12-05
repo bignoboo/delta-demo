@@ -3594,6 +3594,27 @@ function startExtractionAttempt(pointId, options) {
     endRun();
     return;
   }
+  if (run.staging.length && !(options && options.skipStagingCheck)) {
+    dialog({
+      kicker: 'LOOT / 撤离',
+      title: '待整理区还有物资',
+      body: `<p>待整理区还有 ${run.staging.length} 件物资。撤离前会清空这些物资，是否继续？</p>`,
+      closable: false,
+      actions: [
+        { label: '继续整理', tone: 'btn--ghost', onClick: () => openLoot(run.position) },
+        {
+          label: '撤离并清空',
+          tone: 'btn--primary',
+          onClick: () => {
+            Engine.clearStaging(run);
+            persist();
+            startExtractionAttempt(pointId, { ...(options || {}), skipStagingCheck: true });
+          },
+        },
+      ],
+    });
+    return;
+  }
   if (run.justiceCamp) {
     run.detectionPending = false;
     openExtractionCamp(point, { justice: true });
