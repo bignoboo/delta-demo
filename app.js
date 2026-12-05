@@ -1163,21 +1163,33 @@ function fishingOverlayHtml() {
   const rods = Engine.fishingRods(app.profile).filter((rod) => rod.owned);
   const rod = rods.find((entry) => entry.id === overlay.rod) || rods[0];
   const labels = ['深绿', '浅绿', '浅黄', '深黄', '橙红', '深红'];
-  const tension = Math.max(0, Math.min(5, overlay.tension));
+  const tension = Math.max(0, Math.min(6, Number(overlay.tension)));
+  const pointerLeft = Math.max(5, Math.min(95, (tension / 6) * 100));
+  const currentLabel = labels[Math.min(5, Math.max(0, Math.floor(tension)))];
   return `<div class="overlay-backdrop"><section class="panel fishing-panel">
     <header class="panel-head"><div><strong>钓鱼</strong><small>${esc(D.LOCATION_BY_ID[overlay.locId]?.name || '')} · 鱼币 ${numberFormat.format(app.profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishing-close">关闭</button></header>
     <div class="fishing-body">
       <div class="fishing-rods">
         ${rods.map((entry) => `<button class="fish-rod ${entry.id === overlay.rod ? 'is-active' : ''}" data-action="fishing-rod" data-rod="${entry.id}" ${overlay.phase === 'rod' ? '' : 'disabled'}><strong>${entry.name}</strong><small>${entry.fish.length} 种鱼</small></button>`).join('')}
       </div>
+      <div class="fish-rod-detail"><strong>${rod.name}</strong><small>${rod.cost ? `${numberFormat.format(rod.cost)} 鱼币` : '默认鱼竿'} · 可钓：${rod.fish.join('、')}</small></div>
       ${overlay.phase === 'rod' ? `<p class="fishing-hint">选择鱼竿后抛竿。咬钩后 3 秒内点击收线。</p><button class="primary-btn" data-action="fishing-cast"><span class="primary-btn__copy"><strong>抛竿</strong><small>等待鱼咬钩</small></span></button>` : ''}
       ${overlay.phase === 'waiting' ? `<div class="fishing-wait"><span class="fishing-spinner"></span><strong>抛竿中…</strong><small>等待鱼咬钩</small></div>` : ''}
       ${overlay.phase === 'bite' ? `<div class="fishing-wait"><strong>咬钩了！</strong><small>3 秒内点击收线</small><button class="primary-btn" data-action="fishing-reel"><span class="primary-btn__copy"><strong>收线</strong><small>进入张力判定</small></span></button></div>` : ''}
       ${overlay.phase === 'reel' ? `<div class="fishing-reel">
-        <div class="tension-bar">${labels.map((label, index) => `<span class="tension-cell tension-${index} ${index === tension ? 'is-current' : ''}">${label}</span>`).join('')}</div>
-        <div class="timing-circle"><span class="timing-green"></span><span class="white-pointer"></span></div>
+        <div class="fishing-lake" aria-hidden="true"><div class="fishing-rod"></div><div class="fishing-line"></div><div class="fishing-float"></div><div class="fishing-ripple"></div></div>
+        <div class="tension-asset-wrap">
+          <img class="tension-asset" src="./assets/diaoyu/张力条_alpha.png" alt="张力条">
+          <img class="tension-pointer" src="./assets/diaoyu/指针_alpha.png" alt="张力指针" style="left:${pointerLeft}%">
+        </div>
+        <div class="timing-asset-wrap">
+          <div class="timing-spin" style="animation-delay:-${Number(overlay.circleDelay) || 0}ms">
+            <img class="timing-asset" src="./assets/diaoyu/时机圈_alpha.png" alt="时机圈">
+          </div>
+          <img class="timing-pointer" src="./assets/diaoyu/白色指针_alpha.png" alt="白色指针">
+        </div>
         <p class="fishing-hint">白色指针落在绿色区域时点击判定；2 秒不点会向右移动。</p>
-        <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small>当前张力 ${labels[tension]}</small></span></button>
+        <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small>当前张力 ${currentLabel}</small></span></button>
       </div>` : ''}
       ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
     </div>
@@ -1211,7 +1223,8 @@ function startFishingReel() {
   if (!overlay || overlay.type !== 'fishing') return;
   clearFishingTimer();
   overlay.phase = 'reel';
-  overlay.tension = 2;
+  overlay.tension = 3;
+  overlay.circleDelay = Math.random() * 2200;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
@@ -1222,8 +1235,13 @@ function fishingJudge(clicked) {
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
   clearFishingTimer();
-  const angle = overlay.reelStartedAt ? ((Date.now() - overlay.reelStartedAt) % 2200) / 2200 * 360 : 0;
-  const success = clicked && angle <= 55;
+  const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 2200) / 2200 * 360;
+  const pointerAngle = 45;
+  const greenStart = angle;
+  const greenEnd = angle + 50;
+  const inGreen = (pointerAngle >= greenStart && pointerAngle <= greenEnd)
+    || (greenEnd > 360 && pointerAngle + 360 >= greenStart && pointerAngle + 360 <= greenEnd);
+  const success = clicked && inGreen;
   overlay.tension += success ? -1 : 1;
   if (overlay.tension <= 0) {
     const fish = Engine.rollCatchFish(run, overlay.rod);
@@ -1242,7 +1260,7 @@ function fishingJudge(clicked) {
     toast(`捕获 ${fish.name}，已放入待拾取区。`, 'good');
     return;
   }
-  if (overlay.tension >= 5) {
+  if (overlay.tension >= 6) {
     Engine.tick(run);
     overlay.phase = 'result';
     overlay.message = '真可惜，鱼跑走了！';
@@ -1250,6 +1268,7 @@ function fishingJudge(clicked) {
     renderOverlay();
     return;
   }
+  overlay.circleDelay = Math.random() * 2200;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
   app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
@@ -1260,7 +1279,7 @@ function fishingContinue() {
   if (!overlay || overlay.type !== 'fishing') return;
   clearFishingTimer();
   overlay.phase = 'rod';
-  overlay.tension = 2;
+  overlay.tension = 3;
   overlay.message = '';
   renderOverlay();
 }

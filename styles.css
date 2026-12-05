@@ -5078,3 +5078,27 @@ ul {
 .timing-green { animation: fishSpin 2.2s linear infinite; }
 .overlay-backdrop { position: fixed; inset: 0; z-index: 120; display: flex; align-items: center; justify-content: center; padding: clamp(12px, 3vw, 36px); background: rgba(3,6,4,.84); backdrop-filter: blur(6px); overflow: auto; }
 .overlay-backdrop .panel { flex: 0 1 auto; max-height: 92vh; overflow: auto; }
+/* 钓鱼素材：张力条 + 指针 + 时机圈 + 白色指针 */
+.fishing-reel { display: grid; justify-items: center; gap: 8px; position: relative; padding-top: 4px; }
+.fishing-lake { width: 100%; height: 120px; border-radius: 10px; background: linear-gradient(180deg,#7fc7d9 0%,#3f9bb8 55%,#23708f 100%); position: relative; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,40,60,.35); }
+.fishing-ripple { position: absolute; left: 50%; top: 58%; width: 80px; height: 22px; border: 2px solid rgba(255,255,255,.55); border-radius: 50%; transform: translate(-50%,-50%); animation: fishingRipple 1.8s ease-out infinite; }
+@keyframes fishingRipple { 0% { transform: translate(-50%,-50%) scale(.4); opacity: .9; } 100% { transform: translate(-50%,-50%) scale(1.8); opacity: 0; } }
+.tension-asset-wrap { width: min(640px, 94%); position: relative; margin-top: 2px; }
+.tension-asset { display: block; width: 100%; height: auto; }
+.tension-pointer { position: absolute; top: -34%; width: 10.5%; min-width: 34px; transform: translateX(-50%); filter: drop-shadow(0 2px 2px rgba(0,0,0,.45)); transition: left .12s ease; }
+.timing-asset-wrap { width: min(190px, 46vw); aspect-ratio: 1; position: relative; margin: 2px auto; }
+.timing-spin { width: 100%; height: 100%; animation: fishSpin 2.2s linear infinite; }
+.timing-asset { display: block; width: 100%; height: 100%; }
+.timing-pointer { position: absolute; left: 50%; top: 50%; width: 26%; height: auto; transform: translate(-50%,-50%) rotate(225deg); filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.fish-rod-detail { padding: 10px 12px; border: 1px solid rgba(159,227,195,.25); background: rgba(159,227,195,.06); border-radius: 8px; }
+.fish-rod-detail strong { display: block; color: #dff8ec; }
+.fish-rod-detail small { display: block; margin-top: 4px; color: #9ab; line-height: 1.5; }
+.fishing-rod { position: absolute; left: -6%; bottom: 15%; width: 74%; height: 7px; border-radius: 8px; background: linear-gradient(90deg,#4b2b1b,#b87542 55%,#e2c59b); transform: rotate(-30deg); transform-origin: left center; box-shadow: 0 3px 6px rgba(0,0,0,.35); }
+.fishing-rod::after { content:''; position:absolute; right: -7px; top: 50%; width: 22px; height: 22px; border: 3px solid #c7d4d6; border-radius: 50%; background: radial-gradient(circle,#6f8a8f,#25343a); transform: translateY(-50%); }
+.fishing-line { position: absolute; left: 57%; top: 18%; width: 1px; height: 34%; background: rgba(255,255,255,.65); transform: rotate(12deg); transform-origin: top; }
+.fishing-float { position: absolute; left: 60%; top: 53%; width: 10px; height: 24px; border-radius: 50% 50% 45% 45%; background: linear-gradient(180deg,#f26a4f 0 42%,#fff 42% 65%,#d94532 65%); box-shadow: 0 2px 5px rgba(0,0,0,.4); animation: fishingBob 1.6s ease-in-out infinite; }
+@keyframes fishingBob { 0%,100% { transform: translateY(0); } 50% { transform: translateY(3px); } }
+.timing-asset-wrap { width: min(220px, 52vw); aspect-ratio: 762 / 663; position: relative; margin: 2px auto; }
+.timing-asset { display: block; width: 100%; height: 100%; object-fit: contain; }
+.timing-pointer { width: 30%; }
+.timing-pointer { width: 70%; }
