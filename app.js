@@ -1143,16 +1143,38 @@ function clearFishingAnimation() {
   }
 }
 
+function updateFishingTensionUi() {
+  const overlay = app.overlay;
+  if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel') return;
+  const labels = ['深绿', '浅绿', '浅黄', '深黄', '橙红', '深红'];
+  const tension = Math.max(0, Math.min(6, Number(overlay.tension)));
+  const pointer = document.querySelector('.tension-pointer');
+  if (pointer) {
+    pointer.style.left = `${Math.max(5, Math.min(95, (tension / 6) * 100))}%`;
+  }
+  const label = document.querySelector('[data-fishing-tension]');
+  if (label) label.textContent = `当前张力 ${labels[Math.min(5, Math.max(0, Math.floor(tension)))]}`;
+}
+
 function startFishingAnimation() {
   clearFishingAnimation();
   const overlay = app.overlay;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel') return;
   const spin = document.querySelector('.timing-ring-spin');
   if (!spin) return;
+  overlay.tensionUpdatedAt = Date.now();
   const tick = () => {
     if (app.overlay !== overlay || overlay.phase !== 'reel') return;
-    const elapsed = Date.now() - (overlay.reelStartedAt || Date.now()) + (overlay.circleDelay || 0);
-    const angle = ((elapsed % 1200) / 1200) * 360;
+    const now = Date.now();
+    const elapsed = now - (overlay.tensionUpdatedAt || now);
+    overlay.tensionUpdatedAt = now;
+    overlay.tension = Math.min(6, (Number(overlay.tension) || 0) + elapsed / 3000);
+    if (overlay.tension >= 6) {
+      finishFishingEscape();
+      return;
+    }
+    updateFishingTensionUi();
+    const angle = (((now - (overlay.reelStartedAt || now)) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
     spin.style.transform = `rotate(${angle}deg)`;
     app.fishingRaf = requestAnimationFrame(tick);
   };
@@ -1212,8 +1234,8 @@ function fishingOverlayHtml() {
           <div class="timing-ring-inner"></div>
           <div class="timing-pointer-fixed"></div>
         </div>
-        <p class="fishing-hint">绿色弧转到顶部白色指针时点击判定；2 秒不点会向右移动。</p>
-        <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small>当前张力 ${currentLabel}</small></span></button>
+        <p class="fishing-hint">绿色弧转到顶部白色指针时点击判定；张力指针会持续向右缓慢移动。</p>
+        <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small data-fishing-tension>当前张力 ${currentLabel}</small></span></button>
       </div>` : ''}
       ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
     </div>
@@ -1248,53 +1270,64 @@ function startFishingReel() {
   clearFishingTimer();
   overlay.phase = 'reel';
   overlay.tension = 3;
-  overlay.circleDelay = Math.random() * 2200;
+  overlay.tensionUpdatedAt = Date.now();
+  overlay.circleDelay = Math.random() * 1200;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
   startFishingAnimation();
-  app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
+}
+
+function finishFishingEscape() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!overlay || !run) return;
+  clearFishingAnimation();
+  Engine.tick(run);
+  overlay.phase = 'result';
+  overlay.message = '真可惜，鱼跑走了！';
+  persist();
+  renderOverlay();
+}
+
+function finishFishingCatch() {
+  const overlay = app.overlay;
+  const run = app.run;
+  if (!overlay || !run) return;
+  clearFishingAnimation();
+  const fish = Engine.rollCatchFish(run, overlay.rod);
+  if (!fish) {
+    overlay.phase = 'result';
+    overlay.message = '鱼跑走了！';
+    renderOverlay();
+    return;
+  }
+  run.staging.push(Engine.makeItem(fish.name));
+  Engine.tick(run);
+  app.overlay = null;
+  persist();
+  openLoot(run.position);
+  toast(`捕获 ${fish.name}，已放入待拾取区。`, 'good');
 }
 
 function fishingJudge(clicked) {
   const overlay = app.overlay;
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
-  clearFishingTimer();
-  clearFishingAnimation();
   const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
-  const inGreen = angle >= 305 || angle <= 0.001;
-  const success = clicked && inGreen;
-  overlay.tension += success ? -1 : 1;
-  if (overlay.tension <= 0) {
-    const fish = Engine.rollCatchFish(run, overlay.rod);
-    if (!fish) {
-      overlay.phase = 'result';
-      overlay.message = '鱼跑走了！';
-      renderOverlay();
-      return;
-    }
-    run.staging.push(Engine.makeItem(fish.name));
-    Engine.tick(run);
-    clearFishingTimer();
-    app.overlay = null;
-    persist();
-    openLoot(run.position);
-    toast(`捕获 ${fish.name}，已放入待拾取区。`, 'good');
+  const inGreen = angle >= 210 || angle <= 0.001;
+  const judgeButton = document.querySelector('[data-action="fishing-judge"]');
+  if (judgeButton) {
+    judgeButton.classList.remove('is-success', 'is-fail');
+    judgeButton.classList.add(inGreen ? 'is-success' : 'is-fail');
+    window.setTimeout(() => judgeButton.classList.remove('is-success', 'is-fail'), 260);
+  }
+  if (!clicked || !inGreen) {
+    updateFishingTensionUi();
     return;
   }
-  if (overlay.tension >= 6) {
-    Engine.tick(run);
-    overlay.phase = 'result';
-    overlay.message = '真可惜，鱼跑走了！';
-    persist();
-    renderOverlay();
-    return;
-  }
-  overlay.circleDelay = Math.random() * 2200;
-  overlay.reelStartedAt = Date.now();
-  renderOverlay();
-  startFishingAnimation();
-  app.fishingTimer = window.setTimeout(() => fishingJudge(false), 2000);
+  overlay.tension = Math.max(0, overlay.tension - 1);
+  updateFishingTensionUi();
+  if (overlay.tension <= 0.001) finishFishingCatch();
 }
 
 function fishingContinue() {

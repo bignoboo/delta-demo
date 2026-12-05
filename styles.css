@@ -5115,3 +5115,7 @@ ul {
 .timing-ring-inner { position:absolute; inset:17%; border-radius:50%; background:radial-gradient(circle at 40% 35%,#2d6374,#163d4b 65%,#0d2c37); border:5px solid #f0ead5; box-shadow:inset 0 0 25px rgba(0,0,0,.45); }
 .timing-pointer-fixed { position:absolute; left:50%; top:-17px; transform:translateX(-50%); width:0; height:0; border-left:9px solid transparent; border-right:9px solid transparent; border-top:23px solid #fff; filter:drop-shadow(0 2px 3px rgba(0,0,0,.5)); z-index:3; }
 .timing-dial:hover { box-shadow:0 8px 22px rgba(75,209,139,.35), inset 0 0 0 4px rgba(0,0,0,.12); }
+.timing-ring-spin { background:conic-gradient(from 0deg,#4bd18b 0deg 150deg,rgba(255,255,255,.16) 150deg 360deg) !important; }
+.tension-pointer { transition: none !important; }
+.fishing-reel .primary-btn.is-success { box-shadow:0 0 0 2px #4bd18b,0 0 20px rgba(75,209,139,.5); }
+.fishing-reel .primary-btn.is-fail { box-shadow:0 0 0 2px #d76a5f,0 0 20px rgba(215,106,95,.45); }
