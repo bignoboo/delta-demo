@@ -1314,7 +1314,8 @@ function fishingJudge(clicked) {
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
   const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
-  const inGreen = angle >= 210 || angle <= 0.001;
+  // 绿色弧保持 55°，判定窗口额外放宽 30° 容错，避免视觉上已经对上了却因点击延迟判失败。
+  const inGreen = angle >= 275 || angle <= 30;
   const judgeButton = document.querySelector('[data-action="fishing-judge"]');
   if (judgeButton) {
     judgeButton.classList.remove('is-success', 'is-fail');

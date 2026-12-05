@@ -5119,3 +5119,4 @@ ul {
 .tension-pointer { transition: none !important; }
 .fishing-reel .primary-btn.is-success { box-shadow:0 0 0 2px #4bd18b,0 0 20px rgba(75,209,139,.5); }
 .fishing-reel .primary-btn.is-fail { box-shadow:0 0 0 2px #d76a5f,0 0 20px rgba(215,106,95,.45); }
+.timing-ring-spin { background:conic-gradient(from 0deg,#4bd18b 0deg 55deg,rgba(255,255,255,.16) 55deg 360deg) !important; }
