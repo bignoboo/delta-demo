@@ -1147,12 +1147,12 @@ function startFishingAnimation() {
   clearFishingAnimation();
   const overlay = app.overlay;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel') return;
-  const spin = document.querySelector('.timing-spin');
+  const spin = document.querySelector('.timing-ring-spin');
   if (!spin) return;
   const tick = () => {
     if (app.overlay !== overlay || overlay.phase !== 'reel') return;
     const elapsed = Date.now() - (overlay.reelStartedAt || Date.now()) + (overlay.circleDelay || 0);
-    const angle = ((elapsed % 2200) / 2200) * 360;
+    const angle = ((elapsed % 1200) / 1200) * 360;
     spin.style.transform = `rotate(${angle}deg)`;
     app.fishingRaf = requestAnimationFrame(tick);
   };
@@ -1207,13 +1207,12 @@ function fishingOverlayHtml() {
           <img class="tension-asset" src="./assets/diaoyu/张力条_alpha.png" alt="张力条">
           <img class="tension-pointer" src="./assets/diaoyu/指针_alpha.png" alt="张力指针" style="left:${pointerLeft}%">
         </div>
-        <div class="timing-asset-wrap" data-action="fishing-judge" role="button" tabindex="0" aria-label="点击白色指针收线">
-          <div class="timing-spin">
-            <img class="timing-asset" src="./assets/diaoyu/时机圈_alpha.png" alt="时机圈">
-          </div>
-          <img class="timing-pointer" src="./assets/diaoyu/白色指针_alpha.png" alt="白色指针">
+        <div class="timing-dial" data-action="fishing-judge" role="button" tabindex="0" aria-label="点击时机圈收线">
+          <div class="timing-ring-spin"></div>
+          <div class="timing-ring-inner"></div>
+          <div class="timing-pointer-fixed"></div>
         </div>
-        <p class="fishing-hint">白色指针落在绿色区域时点击判定；2 秒不点会向右移动。</p>
+        <p class="fishing-hint">绿色弧转到顶部白色指针时点击判定；2 秒不点会向右移动。</p>
         <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small>当前张力 ${currentLabel}</small></span></button>
       </div>` : ''}
       ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
@@ -1262,12 +1261,8 @@ function fishingJudge(clicked) {
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
   clearFishingTimer();
   clearFishingAnimation();
-  const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 2200) / 2200 * 360;
-  const pointerAngle = 45;
-  const greenStart = angle;
-  const greenEnd = angle + 50;
-  const inGreen = (pointerAngle >= greenStart && pointerAngle <= greenEnd)
-    || (greenEnd > 360 && pointerAngle + 360 >= greenStart && pointerAngle + 360 <= greenEnd);
+  const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
+  const inGreen = angle >= 305 || angle <= 0.001;
   const success = clicked && inGreen;
   overlay.tension += success ? -1 : 1;
   if (overlay.tension <= 0) {

@@ -1057,8 +1057,18 @@ function createActivityEvent(run) {
   };
   if (type === 'festival') event.subtype = pick(RULES.activityEvents.festivalTypes);
   if (type === 'raven' || type === 'airdrop') {
+    const extractionLocations = new Set(RULES.extraction.map((point) => point.location || point.name));
+    const landingLocations = new Set([
+      ...(RULES.landing?.west || []).map((site) => site.name),
+      ...(RULES.landing?.east || []).map((site) => site.name),
+    ]);
     const candidates = DATA.LOCATIONS
-      .filter((loc) => !loc.extraction && loc.id !== run.position)
+      .filter((loc) => !loc.extraction
+        && loc.kind !== 'landing'
+        && loc.kind !== 'extraction'
+        && !extractionLocations.has(loc.id)
+        && !landingLocations.has(loc.id)
+        && loc.id !== run.position)
       .map((loc) => loc.id);
     event.points = shuffle(candidates).slice(0, RULES.activityEvents.points);
   }
@@ -2170,6 +2180,13 @@ function gateActionFor(run, locId) {
 function pullGate(run, gateId) {
   run.gates[gateId] = true;
   const labels = { west: '行政西楼', east: '大变电站', train: '超星车站' };
+  if (gateId === 'train') {
+    const station = ensureLocation(run, '超星车站');
+    if (!station.containers.some((container) => container.containerId === 'big_safe' && !container.taskOnly)) {
+      station.containers.push(makeContainerInstance('big_safe', { name: '免费大保险箱' }));
+      addLog(run, '超星车站拉闸完成，站内出现免费大保险箱。', 'good');
+    }
+  }
   addLog(run, `${labels[gateId] || gateId}闸门已拉下。`, 'good');
 }
 

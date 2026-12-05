@@ -52,7 +52,8 @@ const DS_MAPS = {
         "y": 30,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "小型庄园",
@@ -95,7 +96,8 @@ const DS_MAPS = {
         "y": 40,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "沙径牧场",
@@ -144,7 +146,8 @@ const DS_MAPS = {
         "y": 55,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "坠机之地",
@@ -200,7 +203,8 @@ const DS_MAPS = {
         "y": 70,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "世外桃源",
@@ -227,7 +231,8 @@ const DS_MAPS = {
         "y": 27,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "变电站",
@@ -272,7 +277,8 @@ const DS_MAPS = {
         "y": 30,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "超星车站",
@@ -322,7 +328,8 @@ const DS_MAPS = {
         "y": 22,
         "extraction": null,
         "gate": "train",
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "雷达站",
@@ -383,7 +390,8 @@ const DS_MAPS = {
         "y": 18,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "储藏站",
@@ -431,7 +439,8 @@ const DS_MAPS = {
         "y": 35,
         "extraction": null,
         "gate": null,
-        "taskRole": "place"
+        "taskRole": "place",
+        "kind": "regular"
       },
       {
         "id": "储藏站内部",
@@ -458,7 +467,8 @@ const DS_MAPS = {
         "y": 33,
         "extraction": null,
         "gate": null,
-        "taskRole": "reward"
+        "taskRole": "reward",
+        "kind": "regular"
       },
       {
         "id": "标杆任务点",
@@ -490,7 +500,8 @@ const DS_MAPS = {
         "y": 42,
         "extraction": null,
         "gate": null,
-        "taskRole": "board"
+        "taskRole": "board",
+        "kind": "regular"
       },
       {
         "id": "溪谷岩洞",
@@ -532,7 +543,8 @@ const DS_MAPS = {
         "y": 48,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "阿米亚小镇",
@@ -591,7 +603,8 @@ const DS_MAPS = {
         "y": 55,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "小火车站",
@@ -633,7 +646,8 @@ const DS_MAPS = {
         "y": 62,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "荒废村庄",
@@ -685,7 +699,8 @@ const DS_MAPS = {
         "y": 48,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "钻石皇后酒店",
@@ -750,7 +765,8 @@ const DS_MAPS = {
         "y": 78,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "检查站",
@@ -797,7 +813,8 @@ const DS_MAPS = {
         "y": 82,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "蓝港码头",
@@ -849,7 +866,8 @@ const DS_MAPS = {
         "y": 88,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "regular"
       },
       {
         "id": "峡间撤离点",
@@ -876,7 +894,8 @@ const DS_MAPS = {
         "y": 15,
         "extraction": "lb-gap",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "牧场丢包撤离点",
@@ -902,7 +921,8 @@ const DS_MAPS = {
         "y": 65,
         "extraction": "lb-pasture-drop",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "村庄撤离点",
@@ -928,7 +948,8 @@ const DS_MAPS = {
         "y": 42,
         "extraction": "lb-village",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "乌姆河丢包撤离点",
@@ -954,7 +975,8 @@ const DS_MAPS = {
         "y": 78,
         "extraction": "lb-river-drop",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "任务撤离点",
@@ -981,7 +1003,8 @@ const DS_MAPS = {
         "y": 92,
         "extraction": "lb-task",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "火车拉闸撤离点",
@@ -1006,7 +1029,8 @@ const DS_MAPS = {
         "y": 15,
         "extraction": "lb-train",
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "extraction"
       },
       {
         "id": "旧址1号位",
@@ -1036,7 +1060,8 @@ const DS_MAPS = {
         "y": 25,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "庄园1号位",
@@ -1066,7 +1091,8 @@ const DS_MAPS = {
         "y": 33,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "变电站1号位",
@@ -1094,7 +1120,8 @@ const DS_MAPS = {
         "y": 22,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "变电站2号位",
@@ -1123,7 +1150,8 @@ const DS_MAPS = {
         "y": 33,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "超星车站1号位",
@@ -1152,7 +1180,8 @@ const DS_MAPS = {
         "y": 17,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "雷达站1号位",
@@ -1181,7 +1210,8 @@ const DS_MAPS = {
         "y": 12,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "牧场1号位",
@@ -1212,7 +1242,8 @@ const DS_MAPS = {
         "y": 50,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "牧场2号位",
@@ -1243,7 +1274,8 @@ const DS_MAPS = {
         "y": 60,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "坠机1号位",
@@ -1274,7 +1306,8 @@ const DS_MAPS = {
         "y": 62,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "检查站1号位",
@@ -1305,7 +1338,8 @@ const DS_MAPS = {
         "y": 75,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "雷达站2号位",
@@ -1337,7 +1371,8 @@ const DS_MAPS = {
         "y": 25,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "储藏站1号位",
@@ -1366,7 +1401,8 @@ const DS_MAPS = {
         "y": 30,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "小镇1号位",
@@ -1395,7 +1431,8 @@ const DS_MAPS = {
         "y": 50,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "小镇2号位",
@@ -1425,7 +1462,8 @@ const DS_MAPS = {
         "y": 50,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "酒店1号位",
@@ -1455,7 +1493,8 @@ const DS_MAPS = {
         "y": 70,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "小火车站位",
@@ -1484,7 +1523,8 @@ const DS_MAPS = {
         "y": 58,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "荒村位",
@@ -1513,7 +1553,8 @@ const DS_MAPS = {
         "y": 42,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "蓝港1号位",
@@ -1542,7 +1583,8 @@ const DS_MAPS = {
         "y": 82,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       },
       {
         "id": "蓝港2号位",
@@ -1571,7 +1613,8 @@ const DS_MAPS = {
         "y": 82,
         "extraction": null,
         "gate": null,
-        "taskRole": null
+        "taskRole": null,
+        "kind": "landing"
       }
     ],
     "extractions": [

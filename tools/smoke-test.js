@@ -935,7 +935,15 @@ assert(Engine.ensureLocation(longbowRun, '储藏站内部').containers.length ==
 longbowRun.position = '超星车站';
 assert(Engine.gateActionFor(longbowRun, '超星车站')?.id === 'train', '超星车站可拉闸');
 Engine.pullGate(longbowRun, 'train');
+assert(
+  Engine.ensureLocation(longbowRun, '超星车站').containers.some((container) => container.containerId === 'big_safe'),
+  '超星车站拉闸后出现免费大保险'
+);
 assert(Engine.extractionStatus(longbowRun, Engine.RULES.extraction.find((point) => point.id === 'lb-train')).allowed, '火车拉闸撤离点解锁');
+const activityPointRun = Engine.createRun('standard', [], 'longbow');
+for (const point of activityPointRun.activityEvent.points) {
+  assert(Engine.DATA.LOCATION_BY_ID[point]?.kind === 'regular', '活动事件只刷常规点位');
+}
 assert(Engine.canFishAt(longbowRun, '加尔比旧址'), '长弓钓鱼点');
 assert(Engine.fishingRods(Engine.defaultProfile()).length === 4, '四根鱼竿');
 assert(Boolean(Engine.rollCatchFish(longbowRun, 'beginner')), '钓鱼可产出鱼');
