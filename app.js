@@ -1843,6 +1843,7 @@ function stagingOverlayHtml() {
       <button class="btn btn--small" data-action="staging-rotate" data-uid="${item.uid}">翻转</button>
       <button class="btn btn--small" data-action="staging-move" data-target="bag" data-uid="${item.uid}">背包</button>
       <button class="btn btn--small" data-action="staging-move" data-target="safe" data-uid="${item.uid}">保险箱</button>
+      <button class="btn btn--small btn--danger" data-action="staging-discard" data-uid="${item.uid}">丢弃</button>
     </div>
   </div>`).join('');
 
@@ -1903,10 +1904,10 @@ function finishSearch() {
     return;
   }
   const locId = (app.overlay && app.overlay.locId) || run.position;
-  const left = unresolvedLootCount(run, locId);
+  const left = run.staging.length;
   const complete = () => {
-    if (left) toast(`待处理区 ${left} 件物资已清空。`, 'warn');
-    clearUnresolvedLoot(run, locId);
+    if (left) toast(`待整理区 ${left} 件物资已清空。`, 'warn');
+    Engine.clearStaging(run);
     app.overlay = null;
 
     if (!handleCoreActionEvent(currentLocState())) return;
@@ -1953,19 +1954,6 @@ function finishSearch() {
     }
     render();
   };
-  if (left) {
-    dialog({
-      kicker: 'LOOT / 待整理区',
-      title: '待整理区还有物资',
-      body: `<p>待整理区还有 ${left} 件物资。点击“完成搜刮”会清空这些物资，确定继续？</p>`,
-      closable: false,
-      actions: [
-        { label: '继续整理', tone: 'btn--ghost', onClick: () => openLoot(locId) },
-        { label: '完成并清空', tone: 'btn--primary', onClick: complete },
-      ],
-    });
-    return;
-  }
   complete();
 }
 
@@ -1985,7 +1973,8 @@ function closeOverlayAction() {
     return;
   }
   if (overlay.type === 'loot') {
-    finishSearch();
+    app.overlay = null;
+    render();
     return;
   }
   if (overlay.type === 'search') {
@@ -3179,10 +3168,39 @@ function handleCoreActionEvent(state) {
   return true;
 }
 
-function doMove(locId) {  const run = app.run;
+function promptLeaveStaging(run, onConfirm) {
+  if (!run.staging.length) {
+    onConfirm();
+    return;
+  }
+  dialog({
+    kicker: 'LOOT / 离开点位',
+    title: '待整理区还有物资',
+    body: `<p>待整理区还有 ${run.staging.length} 件物资。离开当前点位会清空它们，是否继续？</p>`,
+    closable: false,
+    actions: [
+      { label: '继续整理', tone: 'btn--ghost', onClick: () => openLoot(run.position) },
+      {
+        label: '完成并清空',
+        tone: 'btn--primary',
+        onClick: () => {
+          Engine.clearStaging(run);
+          onConfirm();
+        },
+      },
+    ],
+  });
+}
+
+function doMove(locId) {
+  const run = app.run;
   if (!run || run.over) return;
   const current = D.LOCATION_BY_ID[run.position];
   if (!current.adj.includes(locId)) return;
+  if (run.staging.length) {
+    promptLeaveStaging(run, () => doMove(locId));
+    return;
+  }
   if (!Engine.tick(run)) {
     endRun();
     return;
@@ -3212,10 +3230,6 @@ function doMove(locId) {  const run = app.run;
   if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.avoidLock = false;
   run.avoidExtraction = null;
-  if (run.staging.length) {
-    Engine.clearStaging(run);
-    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
-  }
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -3517,6 +3531,10 @@ function doPassage(targetId) {
   if (!run || run.over) return;
   const passage = (run.passages || []).find((entry) => entry.from === run.position && entry.to === targetId);
   if (!passage) return;
+  if (run.staging.length) {
+    promptLeaveStaging(run, () => doPassage(targetId));
+    return;
+  }
   if (!Engine.tick(run)) {
     endRun();
     return;
@@ -3525,10 +3543,6 @@ function doPassage(targetId) {
   if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.avoidLock = false;
   run.avoidExtraction = null;
-  if (run.staging.length) {
-    Engine.clearStaging(run);
-    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
-  }
   run.position = targetId;
   if (!run.visited.includes(targetId)) run.visited.push(targetId);
   const state = Engine.ensureLocation(run, targetId);
@@ -3896,6 +3910,10 @@ function handleTailGo() {
   const run = app.run;
   const overlay = app.overlay;
   if (!run || !overlay || overlay.type !== 'tail') return;
+  if (run.staging.length) {
+    promptLeaveStaging(run, () => handleTailGo());
+    return;
+  }
   const squad = overlay.squad;
   if (!Engine.chance(0.8)) {
     Engine.addLog(run, '尾随被发现了，对方先开的枪。', 'bad');
@@ -3915,10 +3933,6 @@ function handleTailGo() {
     });
     persist();
     return;
-  }
-  if (run.staging.length) {
-    Engine.clearStaging(run);
-    Engine.addLog(run, '离开点位，待整理区物资已清空。', 'warn');
   }
   run.position = squad.locationId;
   if (!run.visited.includes(run.position)) run.visited.push(run.position);
@@ -4551,6 +4565,18 @@ const actions = {
     persist();
     renderOverlay();
     toast(result.message, result.rotated ? 'good' : 'normal');
+  },
+  'staging-discard': (element) => {
+    const run = app.run;
+    if (!run) return;
+    const result = Engine.discardInventoryItem(run, 'staging', element.dataset.uid);
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    renderOverlay();
+    toast('物资已从待整理区丢弃。', 'good');
   },
   'staging-move': (element) => {
     const run = app.run;
