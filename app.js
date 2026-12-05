@@ -1168,13 +1168,14 @@ function startFishingAnimation() {
     const now = Date.now();
     const elapsed = now - (overlay.tensionUpdatedAt || now);
     overlay.tensionUpdatedAt = now;
-    overlay.tension = Math.min(6, (Number(overlay.tension) || 0) + elapsed / 3000);
+    overlay.tension = Math.min(6, (Number(overlay.tension) || 0) + elapsed / (overlay.driftMs || 3000));
     if (overlay.tension >= 6) {
       finishFishingEscape();
       return;
     }
     updateFishingTensionUi();
-    const angle = (((now - (overlay.reelStartedAt || now)) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
+    const duration = overlay.circleDuration || 1200;
+    const angle = (((now - (overlay.reelStartedAt || now)) + (overlay.circleDelay || 0)) % duration) / duration * 360;
     spin.style.transform = `rotate(${angle}deg)`;
     app.fishingRaf = requestAnimationFrame(tick);
   };
@@ -1213,6 +1214,10 @@ function fishingOverlayHtml() {
   const tension = Math.max(0, Math.min(6, Number(overlay.tension)));
   const pointerLeft = Math.max(5, Math.min(95, (tension / 6) * 100));
   const currentLabel = labels[Math.min(5, Math.max(0, Math.floor(tension)))];
+  const quality = overlay.hookedFish?.quality || 'purple';
+  const qualityLabel = { purple: '紫色鱼', gold: '金色鱼', red: '红色鱼' }[quality] || '鱼';
+  const greenDeg = Number(overlay.timingGreen) || 55;
+  const biteMessage = overlay.biteMessage || '鱼咬钩了！';
   return `<div class="overlay-backdrop"><section class="panel fishing-panel">
     <header class="panel-head"><div><strong>钓鱼</strong><small>${esc(D.LOCATION_BY_ID[overlay.locId]?.name || '')} · 鱼币 ${numberFormat.format(app.profile.fishCoins || 0)}</small></div><button class="ghost-btn" data-action="fishing-close">关闭</button></header>
     <div class="fishing-body">
@@ -1222,7 +1227,7 @@ function fishingOverlayHtml() {
       <div class="fish-rod-detail"><strong>${rod.name}</strong><small>${rod.cost ? `${numberFormat.format(rod.cost)} 鱼币` : '默认鱼竿'} · 可钓：${rod.fish.join('、')}</small></div>
       ${overlay.phase === 'rod' ? `<p class="fishing-hint">选择鱼竿后抛竿。咬钩后 3 秒内点击收线。</p><button class="primary-btn" data-action="fishing-cast"><span class="primary-btn__copy"><strong>抛竿</strong><small>等待鱼咬钩</small></span></button>` : ''}
       ${overlay.phase === 'waiting' ? `<div class="fishing-wait"><span class="fishing-spinner"></span><strong>抛竿中…</strong><small>等待鱼咬钩</small></div>` : ''}
-      ${overlay.phase === 'bite' ? `<div class="fishing-wait"><strong>咬钩了！</strong><small>3 秒内点击收线</small><button class="primary-btn" data-action="fishing-reel"><span class="primary-btn__copy"><strong>收线</strong><small>进入张力判定</small></span></button></div>` : ''}
+      ${overlay.phase === 'bite' ? `<div class="fishing-wait"><strong class="bite-message bite-${quality}">${biteMessage}</strong><small>${qualityLabel} · 3 秒内点击收线</small><button class="primary-btn" data-action="fishing-reel"><span class="primary-btn__copy"><strong>收线</strong><small>进入张力判定</small></span></button></div>` : ''}
       ${overlay.phase === 'reel' ? `<div class="fishing-reel">
         <div class="fishing-lake" aria-hidden="true"><div class="fishing-rod"></div><div class="fishing-line"></div><div class="fishing-float"></div><div class="fishing-ripple"></div></div>
         <div class="tension-asset-wrap">
@@ -1230,11 +1235,11 @@ function fishingOverlayHtml() {
           <img class="tension-pointer" src="./assets/diaoyu/指针_alpha.png" alt="张力指针" style="left:${pointerLeft}%">
         </div>
         <div class="timing-dial" data-action="fishing-judge" role="button" tabindex="0" aria-label="点击时机圈收线">
-          <div class="timing-ring-spin"></div>
+          <div class="timing-ring-spin" style="--timing-green:${greenDeg}deg"></div>
           <div class="timing-ring-inner"></div>
           <div class="timing-pointer-fixed"></div>
         </div>
-        <p class="fishing-hint">绿色弧转到顶部白色指针时点击判定；张力指针会持续向右缓慢移动。</p>
+        <p class="fishing-hint">${qualityLabel} · 绿色判定区 ${greenDeg}°。绿弧转到顶部白色指针时点击判定；张力指针会持续向右缓慢移动。</p>
         <button class="primary-btn" data-action="fishing-judge"><span class="primary-btn__copy"><strong>收线判定</strong><small data-fishing-tension>当前张力 ${currentLabel}</small></span></button>
       </div>` : ''}
       ${overlay.phase === 'result' ? `<div class="fishing-wait"><strong>${esc(overlay.message || '')}</strong><div class="footer-actions"><button class="primary-btn" data-action="fishing-continue"><span class="primary-btn__copy"><strong>继续</strong><small>再钓一次</small></span></button><button class="ghost-btn ghost-btn--wide" data-action="fishing-return">返回</button></div></div>` : ''}
@@ -1247,14 +1252,23 @@ function castFishing() {
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'rod') return;
   clearFishingTimer();
   overlay.phase = 'waiting';
+  overlay.hookedFish = null;
+  overlay.biteMessage = '';
   renderOverlay();
   app.fishingTimer = window.setTimeout(() => {
     if (app.overlay !== overlay) return;
+    const run = app.run;
+    const fish = run ? Engine.rollCatchFish(run, overlay.rod) : null;
+    overlay.hookedFish = fish;
+    overlay.biteMessage = {
+      purple: '鱼咬钩了！',
+      gold: '好鱼上钩了！',
+      red: '大的来了！',
+    }[fish?.quality] || '鱼咬钩了！';
     overlay.phase = 'bite';
     renderOverlay();
     app.fishingTimer = window.setTimeout(() => {
       if (app.overlay !== overlay || overlay.phase !== 'bite') return;
-      const run = app.run;
       if (run) Engine.tick(run);
       overlay.phase = 'result';
       overlay.message = '真可惜，鱼跑走了！';
@@ -1268,10 +1282,19 @@ function startFishingReel() {
   const overlay = app.overlay;
   if (!overlay || overlay.type !== 'fishing') return;
   clearFishingTimer();
+  const quality = overlay.hookedFish?.quality || 'purple';
+  const config = {
+    purple: { green: 120, duration: 1200, drift: 3000 },
+    gold: { green: 90, duration: 800, drift: 2000 },
+    red: { green: 72, duration: 400, drift: 1000 },
+  }[quality] || { green: 120, duration: 1200, drift: 3000 };
   overlay.phase = 'reel';
   overlay.tension = 3;
   overlay.tensionUpdatedAt = Date.now();
-  overlay.circleDelay = Math.random() * 1200;
+  overlay.timingGreen = config.green;
+  overlay.circleDuration = config.duration;
+  overlay.driftMs = config.drift;
+  overlay.circleDelay = Math.random() * config.duration;
   overlay.reelStartedAt = Date.now();
   renderOverlay();
   startFishingAnimation();
@@ -1294,7 +1317,7 @@ function finishFishingCatch() {
   const run = app.run;
   if (!overlay || !run) return;
   clearFishingAnimation();
-  const fish = Engine.rollCatchFish(run, overlay.rod);
+  const fish = overlay.hookedFish || Engine.rollCatchFish(run, overlay.rod);
   if (!fish) {
     overlay.phase = 'result';
     overlay.message = '鱼跑走了！';
@@ -1313,9 +1336,11 @@ function fishingJudge(clicked) {
   const overlay = app.overlay;
   const run = app.run;
   if (!overlay || overlay.type !== 'fishing' || overlay.phase !== 'reel' || !run) return;
-  const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % 1200) / 1200 * 360;
-  // 绿色弧保持 55°，判定窗口额外放宽 30° 容错，避免视觉上已经对上了却因点击延迟判失败。
-  const inGreen = angle >= 275 || angle <= 30;
+  const duration = overlay.circleDuration || 1200;
+  const angle = (((Date.now() - (overlay.reelStartedAt || Date.now())) + (overlay.circleDelay || 0)) % duration) / duration * 360;
+  const green = Number(overlay.timingGreen) || 55;
+  const tolerance = 6;
+  const inGreen = angle >= (360 - green - tolerance) || angle <= tolerance;
   const judgeButton = document.querySelector('[data-action="fishing-judge"]');
   if (judgeButton) {
     judgeButton.classList.remove('is-success', 'is-fail');
@@ -1338,6 +1363,8 @@ function fishingContinue() {
   overlay.phase = 'rod';
   overlay.tension = 3;
   overlay.message = '';
+  overlay.hookedFish = null;
+  overlay.biteMessage = '';
   clearFishingAnimation();
   renderOverlay();
 }
