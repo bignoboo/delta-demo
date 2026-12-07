@@ -513,6 +513,7 @@ function defaultProfile() {
       spentTotal: 0,
       slotPlays: 0,
       slotWins: 0,
+      maxFishCoins: 0,
     },
   };
 }
@@ -563,6 +564,10 @@ function normalizedProfile(profile) {
       ...fresh.stats,
       ...(profile.stats || {}),
       consecutiveFailures: Number(profile.stats?.consecutiveFailures) || 0,
+      maxFishCoins: Math.max(
+        Number(profile.stats?.maxFishCoins) || 0,
+        Number(profile.fishCoins) || 0
+      ),
     },
   };
   merged.stash.bag = merged.stash.bag.filter((name) => ITEM_BY_NAME[name]);
@@ -609,7 +614,8 @@ function sellWarehouseItem(profile, name) {
   if (def.category === '鱼类') {
     const value = def.fishValue || def.value;
     profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
-    return { ok: true, name, value, fish: true };
+    trackFishCoins(profile);
+    return { ok: true, name, value, fish: true, unlocked: checkProfileAchievements(profile) };
   }
   profile.cash += def.value;
   profile.stats.spentTotal = Number(profile.stats.spentTotal) || 0;
@@ -1636,7 +1642,10 @@ function settleRun(profile, run) {
     const def = ITEM_BY_NAME[item.name];
     return sum + (def?.category === '鱼类' ? (def.fishValue || def.value || 0) : 0);
   }, 0);
-  if (fishValue) profile.fishCoins = (Number(profile.fishCoins) || 0) + fishValue;
+  if (fishValue) {
+    profile.fishCoins = (Number(profile.fishCoins) || 0) + fishValue;
+    trackFishCoins(profile);
+  }
   const bagValue = bagItems.reduce((sum, item) => sum + item.value, 0);
   const safeValue = safeItems.reduce((sum, item) => sum + item.value, 0);
   const unlocked = checkAchievements(profile, {
@@ -2331,6 +2340,22 @@ const ACHIEVEMENT_CHECKS = {
   'slot-win': ({ slotWon }) => Boolean(slotWon),
   'spend-1e': ({ profile }) => (Number(profile.stats.spentTotal) || 0) >= 100000000,
   'slot-pad': ({ slotPad }) => Boolean(slotPad),
+  'cyber-cat': ({ success, brought }) =>
+    success && brought.filter((item) => ITEM_BY_NAME[item.name]?.category === '鱼类').length >= 5,
+  'fish-seller': ({ profile }) =>
+    Math.max(Number(profile.fishCoins) || 0, Number(profile.stats.maxFishCoins) || 0) >= 300000,
+  'rod-collector': ({ profile }) =>
+    ['beginner', 'lure', 'float', 'carbon'].every((id) => (profile.rods || []).includes(id)),
+  'fishing-bum': ({ success, brought }) =>
+    success && brought.length > 0 && brought.every((item) => ITEM_BY_NAME[item.name]?.category === '鱼类'),
+  'jeremy-wade': ({ profile }) =>
+    FISH_ITEMS.every((item) => profile.collection.includes(item.name)),
+  'king-of-kings': ({ profile, brought }) => {
+    const names = new Set(OUT_OF_PRINT_ITEMS.map((item) => item.name));
+    if ((brought || []).some((item) => names.has(item.name))) return true;
+    return [...profile.warehouse, ...profile.stash.bag, ...profile.stash.safe, ...profile.collection]
+      .some((name) => names.has(name));
+  },
 };
 
 function checkAchievements(profile, context) {
@@ -2351,6 +2376,17 @@ function checkAchievements(profile, context) {
     }
   }
   return unlocked;
+}
+
+function checkProfileAchievements(profile) {
+  return checkAchievements(profile, {
+    profile,
+    success: false,
+    result: {},
+    brought: [],
+    totalValue: 0,
+    run: { squadKills: 0 },
+  });
 }
 
 /* ------------------------------------------------------------------ */
@@ -2393,6 +2429,13 @@ function collectibleOutItems(profile) {
 
 function fishingConfig() {
   return RULES.fishing || null;
+}
+
+function trackFishCoins(profile) {
+  profile.stats.maxFishCoins = Math.max(
+    Number(profile.stats.maxFishCoins) || 0,
+    Number(profile.fishCoins) || 0
+  );
 }
 
 function canFishAt(run, locId) {
@@ -2453,9 +2496,10 @@ function buyRod(profile, rodId) {
   if ((profile.fishCoins || 0) < rod.cost) {
     return { ok: false, message: `鱼币不足，需要 ${rod.cost}` };
   }
+  trackFishCoins(profile);
   profile.fishCoins -= rod.cost;
   profile.rods = [...new Set([...(profile.rods || ['beginner']), rod.id])];
-  return { ok: true, rod };
+  return { ok: true, rod, unlocked: checkProfileAchievements(profile) };
 }
 
 function sellFishFromBag(profile, run, name) {
@@ -2466,7 +2510,8 @@ function sellFishFromBag(profile, run, name) {
   run.bag.items.splice(index, 1);
   const value = def.fishValue || def.value;
   profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
-  return { ok: true, name, value };
+  trackFishCoins(profile);
+  return { ok: true, name, value, unlocked: checkProfileAchievements(profile) };
 }
 
 const EXCHANGE_ITEMS = {
@@ -2482,9 +2527,10 @@ function exchangeOutItem(profile, name) {
   if ((profile.fishCoins || 0) < cost) {
     return { ok: false, message: `鱼币不足，需要 ${cost}` };
   }
+  trackFishCoins(profile);
   profile.fishCoins -= cost;
   profile.warehouse.push(name);
-  return { ok: true, name, cost };
+  return { ok: true, name, cost, unlocked: checkProfileAchievements(profile) };
 }
 
 function moveToCollection(profile, names) {
@@ -2523,6 +2569,7 @@ function sellAll(profile) {
   }, 0);
   profile.cash += Math.max(0, total - fishTotal);
   profile.fishCoins = (Number(profile.fishCoins) || 0) + fishTotal;
+  trackFishCoins(profile);
   profile.stash.bag = [];
   profile.stash.safe = [];
   refreshMaxAssets(profile);
@@ -2551,7 +2598,8 @@ function sellStashItem(profile, name) {
   if (def.category === '鱼类') {
     const value = def.fishValue || def.value;
     profile.fishCoins = (Number(profile.fishCoins) || 0) + value;
-    return { ok: true, name, value, fish: true };
+    trackFishCoins(profile);
+    return { ok: true, name, value, fish: true, unlocked: checkProfileAchievements(profile) };
   }
   profile.cash += def.value;
   refreshMaxAssets(profile);

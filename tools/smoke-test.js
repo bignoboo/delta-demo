@@ -958,6 +958,22 @@ fishRun.bag.items.push(Engine.makeItem('青鱼'));
 assert(Engine.sellFishFromBag(fishProfile, fishRun, '青鱼').ok, '卖鱼获得鱼币');
 assert(Engine.exchangeOutItem(fishProfile, '阿萨拉口风琴').ok, '鱼币兑换绝版藏品');
 assert(fishProfile.warehouse.includes('阿萨拉口风琴'), '兑换物进入仓库');
+const achievementProfile = Engine.defaultProfile();
+achievementProfile.stats.maxFishCoins = 300000;
+achievementProfile.rods = ['beginner', 'lure', 'float', 'carbon'];
+achievementProfile.collection = DATA.FISH_ITEMS.map((item) => item.name);
+achievementProfile.warehouse.push('黄金鸟窝');
+const achievementUnlocks = Engine.checkAchievements(achievementProfile, {
+  profile: achievementProfile,
+  success: true,
+  brought: DATA.FISH_ITEMS.slice(0, 5).map((item) => Engine.makeItem(item.name)),
+  result: {},
+  totalValue: 0,
+  run: { squadKills: 0 },
+});
+for (const id of ['cyber-cat', 'fish-seller', 'rod-collector', 'fishing-bum', 'jeremy-wade', 'king-of-kings']) {
+  assert(achievementUnlocks.some((achievement) => achievement.id === id), `新成就 ${id}`);
+}
 Engine.createRun('standard', [], 'dam');
 assert(Engine.DATA.LOCATIONS.length === 27 && Engine.RULES.mapName === '零号大坝', '切回大坝');
 

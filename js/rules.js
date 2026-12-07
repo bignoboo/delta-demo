@@ -656,6 +656,12 @@ const DS_RULES = {
     { id: 'slot-win', name: '噫，我中了！', desc: '游玩老虎机并获得限定藏品' },
     { id: 'spend-1e', name: '挥金如土', desc: '累计花费 1 亿哈夫币' },
     { id: 'slot-pad', name: '还在垫', desc: '中奖前累计游玩次数超过 20 次' },
+    { id: 'cyber-cat', name: '赛博猫不会梦见电子鱼', desc: '撤离时带出大于等于五个鱼类物资' },
+    { id: 'fish-seller', name: '卖鱼强', desc: '首次鱼币达到 30w' },
+    { id: 'rod-collector', name: '鱼竿收藏家', desc: '购买并获得所有鱼竿' },
+    { id: 'fishing-bum', name: '钓鱼佬', desc: '撤离时背包和个人保险箱只有鱼类物资' },
+    { id: 'jeremy-wade', name: '我是杰瑞米瓦德', desc: '解锁所有鱼类图鉴' },
+    { id: 'king-of-kings', name: '王中王', desc: '首次获得一个绝版藏品物资' },
   ],
 };
 

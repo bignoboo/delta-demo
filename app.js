@@ -4431,7 +4431,18 @@ function collectTab(candidates, label, kicker) {
       persist();
       render();
       toast(`已放入${label}：${result.moved.length} 件。`, 'good');
+      announceAchievements(result.unlocked);
     },
+  });
+}
+
+function announceAchievements(unlocked) {
+  if (!unlocked || !unlocked.length) return;
+  dialog({
+    kicker: 'ACHIEVEMENT UNLOCKED',
+    title: '解锁成就',
+    body: unlocked.map((achievement) => `<div class="unlock-row"><i>✦</i><strong>${achievement.name}</strong><span>${achievement.desc}</span></div>`).join(''),
+    actions: [{ label: '收下' }],
   });
 }
 
@@ -4583,6 +4594,7 @@ const actions = {
     persist();
     renderOverlay();
     toast(`卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。`, 'good');
+    announceAchievements(result.unlocked);
   },
   'buy-rod': (element) => {
     const result = Engine.buyRod(app.profile, element.dataset.rod);
@@ -4590,6 +4602,7 @@ const actions = {
     persist();
     renderOverlay();
     toast(`已解锁 ${result.rod.name}。`, 'good');
+    announceAchievements(result.unlocked);
   },
   'pick-map': (element) => {
     const mapId = element.dataset.map === 'longbow' ? 'longbow' : 'dam';
@@ -4604,6 +4617,10 @@ const actions = {
     if (!result.ok) return toast(result.message, 'bad');
     persist();
     render();
+    if (result.unlocked && result.unlocked.length) {
+      announceAchievements(result.unlocked);
+      return;
+    }
     dialog({
       kicker: 'EXCHANGE',
       title: '兑换成功',
@@ -4645,6 +4662,7 @@ const actions = {
     toast(result.ok
       ? (result.fish ? `已卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。` : `已卖出 ${result.name}，获得 ${money(result.value)}。`)
       : result.message, result.ok ? 'good' : 'bad');
+    if (result.ok) announceAchievements(result.unlocked);
   },
   'warehouse-item': (element) => {
     const name = element.dataset.name;
@@ -4662,7 +4680,8 @@ const actions = {
             const result = Engine.sellWarehouseItem(app.profile, name);
             persist();
             render();
-            toast(result.ok ? `已卖出 ${result.name}，获得 ${money(result.value)}。` : result.message, result.ok ? 'good' : 'bad');
+            toast(result.ok ? (result.fish ? `已卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。` : `已卖出 ${result.name}，获得 ${money(result.value)}。`) : result.message, result.ok ? 'good' : 'bad');
+            if (result.ok) announceAchievements(result.unlocked);
           },
         },
         {
