@@ -223,6 +223,11 @@ function homeScreen() {
         ${menuButton('04', '记录', 'RECORDS', `最高总金额 ${money(record.maxAssets)}`, 'to-records')}
         ${menuButton('05', '更新公告', 'PATCH NOTES', UPDATES.length ? `${UPDATES[0].date} · ${UPDATES[0].title}` : '暂无公告', 'to-updates')}
       </nav>
+      <div class="home-save-tools">
+        <button class="ghost-btn" data-action="export-save">导出存档</button>
+        <button class="ghost-btn" data-action="import-save">导入存档</button>
+        <small>建议大版本更新前导出一份备份</small>
+      </div>
     </main>
 
     <footer class="home-foot">
@@ -4071,6 +4076,83 @@ function render() {
 /* 操作入口                                                            */
 /* ------------------------------------------------------------------ */
 
+function exportSaveFile() {
+  if (!app.profile) return;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  const payload = {
+    game: 'delta-sim',
+    version: R.version,
+    savedAt: Date.now(),
+    exportedAt: now.toISOString(),
+    profile: app.profile,
+    run: app.run || null,
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `delta-sim-save-${stamp}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('存档已导出。', 'good');
+}
+
+function applyImportedSave(result) {
+  Engine.writeSave(result.profile, result.run);
+  app.profile = result.profile;
+  app.run = result.run;
+  app.lastResult = null;
+  app.saveExists = true;
+  app.overlay = null;
+  app.selectedMap = result.run?.mapId || 'dam';
+  Engine.activateMap(app.selectedMap);
+  if (result.run) {
+    Engine.addLog(result.run, '已从存档文件恢复行动。', 'good');
+    go('match');
+  } else {
+    go('hub');
+  }
+  toast(result.message || '存档导入成功。', result.runInvalid ? 'warn' : 'good');
+}
+
+function importSaveFile() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', () => {
+    const file = input.files && input.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let parsed = null;
+      try {
+        parsed = JSON.parse(String(reader.result || ''));
+      } catch (error) {
+        alertDialog('导入存档', '文件不是有效的 JSON 存档。');
+        return;
+      }
+      const result = Engine.importSavePayload(parsed);
+      if (!result.ok) {
+        alertDialog('导入存档', result.message);
+        return;
+      }
+      confirmDialog({
+        kicker: 'SAVE DATA / IMPORT',
+        title: '导入存档',
+        body: `将覆盖当前特勤处进度${result.run ? '和当前对局' : ''}。<br /><br />${esc(result.message)}<br /><br />确定导入吗？`,
+        confirmLabel: '确认导入',
+        onConfirm: () => applyImportedSave(result),
+      });
+    };
+    reader.onerror = () => alertDialog('导入存档', '读取文件失败。');
+    reader.readAsText(file);
+  });
+  input.click();
+}
+
 function promptNewGame() {
   confirmDialog({
     kicker: 'NEW GAME',
@@ -4402,6 +4484,8 @@ const actions = {
   'to-achievements': () => go('achievements'),
   'to-records': () => go('records'),
   'to-updates': () => go('updates'),
+  'export-save': exportSaveFile,
+  'import-save': importSaveFile,
   'deposit-key': (element) => {
     const result = Engine.depositKeyCard(app.profile, element.dataset.name);
     persist();

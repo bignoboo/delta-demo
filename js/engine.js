@@ -939,18 +939,43 @@ function normalizeRun(run) {
   return run;
 }
 
+function importSavePayload(parsed) {
+  if (!parsed || typeof parsed !== 'object' || !parsed.profile || typeof parsed.profile !== 'object') {
+    return { ok: false, message: '不是有效的存档文件。' };
+  }
+  try {
+    if (parsed.run) activateMap(parsed.run.mapId || 'dam');
+    const profile = normalizedProfile(parsed.profile);
+    let run = null;
+    if (parsed.run) {
+      run = normalizeRun(parsed.run);
+      if (run && run.over) run = null;
+    }
+    return {
+      ok: true,
+      profile,
+      run,
+      versionMismatch: Number(parsed.version) !== Number(RULES.version),
+      runInvalid: Boolean(parsed.run && !run),
+      message: parsed.run && !run
+        ? '存档主体已导入，但对局数据无法恢复，已只保留特勤处进度。'
+        : '存档导入成功。',
+    };
+  } catch (error) {
+    return { ok: false, message: '存档内容损坏，无法导入。' };
+  }
+}
+
 function loadSave() {
   try {
     if (typeof localStorage === 'undefined') return null;
     const raw = localStorage.getItem(SAVE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (!parsed || parsed.version !== RULES.version || !parsed.profile) return null;
-    if (parsed.run && parsed.run.mapId) activateMap(parsed.run.mapId);
-    return {
-      profile: normalizedProfile(parsed.profile),
-      run: normalizeRun(parsed.run),
-    };
+    if (!parsed || !parsed.profile) return null;
+    const imported = importSavePayload(parsed);
+    if (!imported.ok) return null;
+    return { profile: imported.profile, run: imported.run };
   } catch (error) {
     return null;
   }
@@ -2729,6 +2754,7 @@ const Engine = {
   stashCount,
   refreshMaxAssets,
   loadSave,
+  importSavePayload,
   writeSave,
   clearSave,
   createRun,
