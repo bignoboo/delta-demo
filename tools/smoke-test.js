@@ -132,7 +132,9 @@ assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '联动藏品').lengt
 assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '节日藏品').length === 4, '节日藏品数量');
 assert(DATA.CARD_ITEMS.every((item) => item.w === 1 && item.h === 1), '房卡必须 1x1');
 assert(DATA.ITEM_BY_NAME['纯金打火机'].w === 1 && DATA.ITEM_BY_NAME['纯金打火机'].h === 1, '纯金打火机 1x1');
-assert(DATA.ITEM_BY_NAME['定位接收器'].w === 1 && DATA.ITEM_BY_NAME['定位接收器'].h === 1, '定位接收器 1x1');assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
+assert(DATA.ITEM_BY_NAME['定位接收器'].w === 1 && DATA.ITEM_BY_NAME['定位接收器'].h === 1, '定位接收器 1x1');
+assert(DATA.ITEM_BY_NAME['爽身粉'].w === 1 && DATA.ITEM_BY_NAME['爽身粉'].h === 1, '爽身粉 1x1');
+assert(RULES.keyRoom.containerRatChance === 0.1, '钥匙房容器 10% 老六');
 assert(RULES.coreArea.actionEventChance === 0.1, '核心区行动 10% 事件');
 assert(RULES.coreArea.actionEventSplit.counter === 0.5, '核心区事件反伏击/老六各半');
 assert(RULES.miniGame.classes.knife.iconSize < RULES.miniGame.classes.standard.iconSize, '跑刀图标小于常规');

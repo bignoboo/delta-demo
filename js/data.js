@@ -1740,7 +1740,7 @@ const DS_DATA = (() => {
     "value": 20000,
     "fishValue": 0,
     "w": 1,
-    "h": 2,
+    "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
     "image": "./assets/items/item_065.png",

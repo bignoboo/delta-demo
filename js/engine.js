@@ -941,6 +941,7 @@ function normalizeRun(run) {
   run.meds = Number(run.meds) || 0;
   run.repairs = Number(run.repairs) || 0;
   run.minutes = Number(run.minutes) || 0;
+  run.timeWarningShown = Boolean(run.timeWarningShown);
   run.actions = Number(run.actions) || 0;
   return run;
 }
@@ -1241,6 +1242,7 @@ function createRun(loadoutId, keyCards, mapId) {
     ravenLimited: false,
     ravenGone: false,
     minutes: RULES.time.minutes,
+    timeWarningShown: false,
     actions: 0,
     position: startLoc.id,
     landingSite: playerSite.name,

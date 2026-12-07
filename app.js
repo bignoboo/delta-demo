@@ -4093,6 +4093,20 @@ function goBack() {
   go(previous, { replace: true });
 }
 
+function maybeShowTimeWarning() {
+  const run = app.run;
+  if (!run || run.over || app.screen !== 'match' || app.overlay) return;
+  if (run.timeWarningShown || run.minutes >= 5 || run.minutes <= 0) return;
+  run.timeWarningShown = true;
+  persist();
+  dialog({
+    kicker: 'TIME WARNING',
+    title: '行动时间提醒',
+    body: '<p>请把握好撤离的时间，干员！</p><p class="overlay-note">（撤离需要额外扣除3分钟时长）</p>',
+    actions: [{ label: '知道了', tone: 'btn--primary' }],
+  });
+}
+
 function render() {
   if (!app.profile) return;
   if (app.screen === 'match' && !app.run) app.screen = 'home';
@@ -4100,6 +4114,7 @@ function render() {
   const template = screens[app.screen] || homeScreen;
   appEl.innerHTML = template();
   renderOverlay();
+  maybeShowTimeWarning();
 }
 
 /* ------------------------------------------------------------------ */
