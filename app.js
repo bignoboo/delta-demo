@@ -222,6 +222,7 @@ function homeScreen() {
         ${menuButton('03', '成就', 'ACHIEVEMENTS', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements')}
         ${menuButton('04', '记录', 'RECORDS', `最高总金额 ${money(record.maxAssets)}`, 'to-records')}
         ${menuButton('05', '更新公告', 'PATCH NOTES', UPDATES.length ? `${UPDATES[0].date} · ${UPDATES[0].title}` : '暂无公告', 'to-updates')}
+        ${menuButton('06', '存档备份', 'SAVE DATA', '导出、导入、复制、粘贴存档', 'to-save')}
       </nav>
       <div class="home-save-tools">
         <button class="ghost-btn" data-action="export-save">导出存档</button>
@@ -242,6 +243,30 @@ function homeScreen() {
 /* ------------------------------------------------------------------ */
 /* 特勤处                                                              */
 /* ------------------------------------------------------------------ */
+
+function saveScreen() {
+  return `<section class="screen screen--list">
+    <header class="topbar">
+      <button class="ghost-btn" data-action="back">← 返回</button>
+      <div class="topbar__brand">${brandMark()}<div><strong>存档备份</strong><small>SAVE DATA</small></div></div>
+      <div class="wallet"><span>存档版本</span><strong>v${esc(String(R.version))}</strong></div>
+    </header>
+    <main class="list-main">
+      <div class="section-head section-head--tight">
+        <span class="eyebrow">SAVE TRANSFER</span>
+        <h1>存档备份</h1>
+        <p>大版本更新前建议备份。微信或手机浏览器无法下载文件时，使用复制存档与粘贴导入。</p>
+      </div>
+      <div class="save-actions-grid">
+        <button class="save-action" data-action="export-save"><strong>导出存档文件</strong><small>下载 JSON 备份文件，适合电脑</small></button>
+        <button class="save-action" data-action="import-save"><strong>导入存档文件</strong><small>从本地选择 JSON 文件恢复</small></button>
+        <button class="save-action" data-action="copy-save"><strong>复制存档文本</strong><small>微信 / 手机跨浏览器转移</small></button>
+        <button class="save-action" data-action="paste-save"><strong>粘贴导入</strong><small>粘贴之前复制的存档文本</small></button>
+      </div>
+      <p class="overlay-note">导入会覆盖当前特勤处进度。不同浏览器的本地缓存彼此独立，单纯复制网址不会转移存档，请复制存档文本或导入文件。</p>
+    </main>
+  </section>`;
+}
 
 function hubCard(title, en, desc, meta, action, iconName) {
   return `<button class="hub-card" data-action="${action}">
@@ -4050,6 +4075,7 @@ const screens = {
   achievements: achievementsScreen,
   records: recordsScreen,
   updates: updatesScreen,
+  save: saveScreen,
 };
 
 function go(screen, options) {
@@ -4594,6 +4620,7 @@ const actions = {
   'to-achievements': () => go('achievements'),
   'to-records': () => go('records'),
   'to-updates': () => go('updates'),
+  'to-save': () => go('save'),
   'export-save': exportSaveFile,
   'import-save': importSaveFile,
   'copy-save': copySaveData,
