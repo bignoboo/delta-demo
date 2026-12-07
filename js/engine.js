@@ -408,14 +408,17 @@ function moveWithinGrid(run, gridName, itemUid, x, y) {
 }
 
 function discardInventoryItem(run, source, itemUid) {
-  if (!run) return null;
+  if (!run) return { ok: false, message: '对局不存在' };
   if (source === 'staging') {
     const index = run.staging.findIndex((item) => item.uid === itemUid);
-    if (index < 0) return null;
-    return run.staging.splice(index, 1)[0];
+    if (index < 0) return { ok: false, message: '待整理区里没有这件物资' };
+    const removed = run.staging.splice(index, 1)[0];
+    return { ok: true, message: '物资已丢弃', item: removed };
   }
   const grid = source === 'bag' ? run.bag : run.safe;
-  return removeItemFromGrid(grid, itemUid);
+  const removed = removeItemFromGrid(grid, itemUid);
+  if (!removed) return { ok: false, message: '找不到这件物资' };
+  return { ok: true, message: '物资已丢弃', item: removed };
 }
 
 function rotateItem(run, source, itemUid) {
