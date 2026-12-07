@@ -226,7 +226,9 @@ function homeScreen() {
       <div class="home-save-tools">
         <button class="ghost-btn" data-action="export-save">导出存档</button>
         <button class="ghost-btn" data-action="import-save">导入存档</button>
-        <small>建议大版本更新前导出一份备份</small>
+        <button class="ghost-btn" data-action="copy-save">复制存档</button>
+        <button class="ghost-btn" data-action="paste-save">粘贴导入</button>
+        <small>微信/手机建议用“复制存档 → 粘贴导入”转移进度</small>
       </div>
     </main>
 
@@ -1452,6 +1454,8 @@ function renderOverlay() {
     html = fishingOverlayHtml();
   } else if (overlay.type === 'fishshop') {
     html = fishShopOverlayHtml();
+  } else if (overlay.type === 'save-copy') {
+    html = copySaveOverlayHtml();
   }
   overlayEl.innerHTML = html;
 }
@@ -4076,11 +4080,9 @@ function render() {
 /* 操作入口                                                            */
 /* ------------------------------------------------------------------ */
 
-function exportSaveFile() {
-  if (!app.profile) return;
+function buildSavePayload() {
   const now = new Date();
-  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
-  const payload = {
+  return {
     game: 'delta-sim',
     version: R.version,
     savedAt: Date.now(),
@@ -4088,7 +4090,13 @@ function exportSaveFile() {
     profile: app.profile,
     run: app.run || null,
   };
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+}
+
+function exportSaveFile() {
+  if (!app.profile) return;
+  const now = new Date();
+  const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}-${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
+  const blob = new Blob([JSON.stringify(buildSavePayload(), null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -4098,6 +4106,66 @@ function exportSaveFile() {
   link.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   toast('存档已导出。', 'good');
+}
+
+function copySaveText(text) {
+  return (async () => {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(text);
+        toast('存档文本已复制。', 'good');
+        return;
+      }
+    } catch (error) {
+      /* 微信内置浏览器可能拒绝剪贴板权限，继续走手动复制 */
+    }
+    let area = document.getElementById('save-copy-text');
+    let temporary = false;
+    if (!area) {
+      area = document.createElement('textarea');
+      area.value = text;
+      area.style.position = 'fixed';
+      area.style.opacity = '0';
+      document.body.appendChild(area);
+      temporary = true;
+    }
+    area.focus();
+    area.select();
+    area.setSelectionRange(0, text.length);
+    try {
+      if (document.execCommand('copy')) {
+        toast('存档文本已复制。', 'good');
+        if (temporary) area.remove();
+        return;
+      }
+    } catch (error) {
+      /* ignore */
+    }
+    if (temporary) area.remove();
+    toast('自动复制失败，请长按文本框全选复制。', 'warn');
+  })();
+}
+
+function copySaveOverlayHtml() {
+  const text = app.overlay?.text || '';
+  return `<div class="overlay"><div class="overlay__panel" role="dialog" aria-modal="true">
+    <header class="overlay__head"><div><span class="eyebrow">SAVE DATA / COPY</span><h2>复制存档</h2></div><button class="overlay__close" data-action="close-overlay" aria-label="关闭">×</button></header>
+    <div class="overlay__body">
+      <p>微信或手机浏览器无法下载文件时，复制下面这段存档文本，发送到文件传输助手或另一台设备。</p>
+      <p class="overlay-note">到另一台设备后，点主页「粘贴导入」，把文本粘贴进去即可。文本包含当前特勤处进度${app.run ? '和当前对局' : ''}。</p>
+      <textarea id="save-copy-text" class="save-textarea" readonly>${esc(text)}</textarea>
+    </div>
+    <footer class="overlay__actions">
+      <button class="btn btn--primary" data-action="copy-save-text">复制文本</button>
+      <button class="btn btn--ghost" data-action="close-overlay">关闭</button>
+    </footer>
+  </div></div>`;
+}
+
+function copySaveData() {
+  if (!app.profile) return;
+  app.overlay = { type: 'save-copy', text: JSON.stringify(buildSavePayload()) };
+  renderOverlay();
 }
 
 function applyImportedSave(result) {
@@ -4116,6 +4184,48 @@ function applyImportedSave(result) {
     go('hub');
   }
   toast(result.message || '存档导入成功。', result.runInvalid ? 'warn' : 'good');
+}
+
+function importSaveFromText() {
+  dialog({
+    kicker: 'SAVE DATA / PASTE',
+    title: '粘贴导入',
+    body: `<p>把「复制存档」得到的文本粘贴到下面。导入会覆盖当前进度。</p><textarea id="save-paste-text" class="save-textarea" placeholder="在这里粘贴存档文本"></textarea>`,
+    closable: true,
+    actions: [
+      { label: '取消', tone: 'btn--ghost' },
+      {
+        label: '导入',
+        tone: 'btn--primary',
+        onClick: () => {
+          const raw = (document.getElementById('save-paste-text')?.value || '').trim();
+          if (!raw) {
+            alertDialog('导入存档', '请先粘贴存档文本。');
+            return;
+          }
+          let parsed = null;
+          try {
+            parsed = JSON.parse(raw);
+          } catch (error) {
+            alertDialog('导入存档', '粘贴的内容不是有效的存档文本。');
+            return;
+          }
+          const result = Engine.importSavePayload(parsed);
+          if (!result.ok) {
+            alertDialog('导入存档', result.message);
+            return;
+          }
+          confirmDialog({
+            kicker: 'SAVE DATA / IMPORT',
+            title: '导入存档',
+            body: `将覆盖当前特勤处进度${result.run ? '和当前对局' : ''}。<br /><br />${esc(result.message)}<br /><br />确定导入吗？`,
+            confirmLabel: '确认导入',
+            onConfirm: () => applyImportedSave(result),
+          });
+        },
+      },
+    ],
+  });
 }
 
 function importSaveFile() {
@@ -4486,6 +4596,9 @@ const actions = {
   'to-updates': () => go('updates'),
   'export-save': exportSaveFile,
   'import-save': importSaveFile,
+  'copy-save': copySaveData,
+  'copy-save-text': () => copySaveText(document.getElementById('save-copy-text')?.value || ''),
+  'paste-save': importSaveFromText,
   'deposit-key': (element) => {
     const result = Engine.depositKeyCard(app.profile, element.dataset.name);
     persist();
