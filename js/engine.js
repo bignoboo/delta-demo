@@ -13,10 +13,12 @@ const BLUE_ITEMS = DATA.BLUE_ITEMS || DATA.ITEMS.filter((item) => item.quality =
 const CARD_ITEMS = DATA.CARD_ITEMS || DATA.ITEMS.filter((item) => item.category === '房卡');
 const COLLECTIBLE_RED = RED_ITEMS.filter((item) =>
   item.category !== '房卡' && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类'
+  && item.subCat !== '地区限定藏品'
 );
 const LIMITED_ITEMS = DATA.LIMITED_ITEMS || [];
 const FISH_ITEMS = DATA.FISH_ITEMS || DATA.ITEMS.filter((item) => item.category === '鱼类');
 const OUT_OF_PRINT_ITEMS = DATA.OUT_OF_PRINT_ITEMS || DATA.ITEMS.filter((item) => item.category === '绝版藏品');
+const REGION_LIMITED_ITEMS = DATA.REGION_LIMITED_ITEMS || DATA.ITEMS.filter((item) => item.subCat === '地区限定藏品');
 const MAPS = typeof DS_MAPS !== 'undefined' ? DS_MAPS : (typeof require === 'function' ? (() => { try { return require('./maps.js'); } catch (error) { return {}; } })() : {});
 const DAM_MAP_STATE = {
   locations: DATA.LOCATIONS,
@@ -32,6 +34,7 @@ const DAM_MAP_STATE = {
   minutes: RULES.time.minutes,
   fishing: RULES.fishing || null,
   mapName: '零号大坝',
+  specialOutdoor: RULES.specialOutdoor || null,
 };
 let activeMapId = 'dam';
 
@@ -51,6 +54,7 @@ function activateMap(mapId) {
     RULES.keyRooms = DAM_MAP_STATE.keyRooms;
     RULES.time.minutes = DAM_MAP_STATE.minutes;
     RULES.fishing = DAM_MAP_STATE.fishing;
+    RULES.specialOutdoor = DAM_MAP_STATE.specialOutdoor;
     RULES.mapId = 'dam';
     RULES.mapName = DAM_MAP_STATE.mapName;
     return;
@@ -68,6 +72,7 @@ function activateMap(mapId) {
   RULES.keyRooms = map.keyRooms;
   RULES.time.minutes = map.timeMinutes;
   RULES.fishing = map.fishing || null;
+  RULES.specialOutdoor = map.specialOutdoor || null;
   RULES.mapId = id;
   RULES.mapName = map.name;
 }
@@ -765,7 +770,7 @@ function rollKeyRoomOutdoor(spec) {
     const entry = pickItemForQuality(CARD_ITEMS, quality);
     return entry ? makeItem(entry.name) : null;
   }
-  const entries = DATA.ITEMS.filter((item) => spec.categories.includes(item.category) && item.category !== '房卡');
+  const entries = DATA.ITEMS.filter((item) => spec.categories.includes(item.category) && item.category !== '房卡' && item.subCat !== '地区限定藏品');
   if (!entries.length) return null;
   const quality = pickQualityFromWeights(spec.qualityWeights);
   const entry = pickItemForQuality(entries, quality);
@@ -907,6 +912,9 @@ function normalizeRun(run) {
       state.outdoor = def ? makeItem(def.name) : null;
     }
     if (state.outdoor && !ITEM_BY_NAME[state.outdoor.name]) state.outdoor = null;
+    state.outdoorExtras = Array.isArray(state.outdoorExtras)
+      ? state.outdoorExtras.map((item) => ITEM_BY_NAME[item?.name] ? makeItem(item.name) : null).filter(Boolean)
+      : [];
     if (Array.isArray(state.containers)) {
       for (const container of state.containers) {
         if (Array.isArray(container.items)) {
@@ -1303,6 +1311,7 @@ function ensureLocation(run, locId) {
     ),
     containers: [],
     outdoor: null,
+    outdoorExtras: [],
     visited: false,
   };
   if (state.boss) run.bossSpawned = true;
@@ -1330,6 +1339,9 @@ function ensureLocation(run, locId) {
   if (mode !== 'empty' && loc.outdoor.chance > 0 && chance(loc.outdoor.chance)) {
     state.outdoor = rollOutdoor(loc, mode);
   }
+  if (mode !== 'empty') {
+    state.outdoorExtras = rollSpecialOutdoor(loc);
+  }
 
   initKeyRooms(state, loc);
   run.locations[locId] = state;
@@ -1349,7 +1361,7 @@ function rollItemFromEntries(entries, tier, options) {
   // 容器池里的 entry 只有 name/quality，尺寸需要回到物资定义里取。
   const resolved = entries
     .map((entry) => ITEM_BY_NAME[entry.name] || entry)
-    .filter(Boolean);
+    .filter((entry) => entry && entry.subCat !== '地区限定藏品');
   const heart = resolved.find((entry) => entry.name === '非洲之心');
   if (heart && chance(opts.heartChance == null ? RULES.loot.heartChance : opts.heartChance)) {
     return heart;
@@ -1389,6 +1401,17 @@ function rollItemFromEntries(entries, tier, options) {
   return pick(pool);
 }
 
+function rollSpecialOutdoor(loc) {
+  const config = RULES.specialOutdoor;
+  if (!config) return [];
+  const items = [];
+  for (const [name, rule] of Object.entries(config)) {
+    if (!rule.points.includes(loc.id)) continue;
+    if (chance(rule.chance)) items.push(makeItem(name));
+  }
+  return items;
+}
+
 function rollOutdoor(loc, mode) {
   const tier = mode === 'unsearched' ? 'high' : 'low';
   if (loc.outdoor.redOnly) {
@@ -1407,6 +1430,7 @@ function rollOutdoor(loc, mode) {
   if (loc.outdoor.categories && loc.outdoor.categories.length) {
     for (const item of DATA.ITEMS) {
       if (item.category === '限定藏品' || item.category === '房卡' || item.category === '鱼类' || item.category === '绝版藏品') continue;
+      if (item.subCat === '地区限定藏品') continue;
       if (!loc.outdoor.categories.includes(item.category)) continue;
       if (seen.has(item.name)) continue;
       seen.add(item.name);
@@ -1460,10 +1484,11 @@ function rollEnemyItems(loadoutId) {
   const count = randomInt(config.count[0], config.count[1]);
   const redPool = RED_ITEMS.filter((item) => item.category !== '限定藏品'
     && item.category !== '鱼类' && item.category !== '绝版藏品'
+    && item.subCat !== '地区限定藏品'
     && item.name !== '非洲之心'
     && (!config.banBigRed || !isBigRedItem(item)));
-  const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold' && item.category !== '鱼类' && item.category !== '绝版藏品');
-  const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple' && item.category !== '鱼类' && item.category !== '绝版藏品');
+  const goldPool = DATA.ITEMS.filter((item) => item.quality === 'gold' && item.category !== '鱼类' && item.category !== '绝版藏品' && item.subCat !== '地区限定藏品');
+  const purplePool = DATA.ITEMS.filter((item) => item.quality === 'purple' && item.category !== '鱼类' && item.category !== '绝版藏品' && item.subCat !== '地区限定藏品');
   const pools = { purple: purplePool, gold: goldPool, red: redPool };
   const fallbackPool = [...goldPool, ...purplePool, ...redPool];
   const items = [];
@@ -1477,7 +1502,7 @@ function rollEnemyItems(loadoutId) {
 }
 
 function rollAirdropItems(run) {
-  const craft = DATA.ITEMS.filter((item) => item.category === '工艺藏品');
+  const craft = DATA.ITEMS.filter((item) => item.category === '工艺藏品' && item.subCat !== '地区限定藏品');
   const gold = craft.filter((item) => item.quality === 'gold');
   const red = craft.filter((item) => item.quality === 'red'
     && item.name !== '非洲之心'
@@ -1727,6 +1752,7 @@ function locationSearchLabel(state) {
 function hasLoot(state) {
   if (!state) return false;
   if (state.outdoor) return true;
+  if (Array.isArray(state.outdoorExtras) && state.outdoorExtras.length) return true;
   return state.containers.some((container) => !container.opened || container.items.length > 0);
 }
 
@@ -2358,6 +2384,8 @@ const ACHIEVEMENT_CHECKS = {
     return [...profile.warehouse, ...profile.stash.bag, ...profile.stash.safe, ...profile.collection]
       .some((name) => names.has(name));
   },
+  'valley-master': ({ profile }) =>
+    ['鱼月徽权杖首', '阿尤尔咖啡机'].every((name) => profile.collection.includes(name)),
 };
 
 function checkAchievements(profile, context) {
@@ -2400,6 +2428,7 @@ function collectibleRedItems(profile) {
     const item = ITEM_BY_NAME[name];
     return item && item.quality === 'red' && item.category !== '房卡'
       && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类'
+      && item.subCat !== '地区限定藏品'
       && !profile.collection.includes(name);
   });
   return [...new Set(names)];
@@ -2425,6 +2454,14 @@ function collectibleOutItems(profile) {
   const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
     const item = ITEM_BY_NAME[name];
     return item && item.category === '绝版藏品' && !profile.collection.includes(name);
+  });
+  return [...new Set(names)];
+}
+
+function collectibleRegionItems(profile) {
+  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => {
+    const item = ITEM_BY_NAME[name];
+    return item && item.subCat === '地区限定藏品' && !profile.collection.includes(name);
   });
   return [...new Set(names)];
 }
@@ -2624,7 +2661,7 @@ function ravenVariant(level) {
   let pool = LIMITED_ITEMS;
   if (!def.limited) {
     pool = DATA.ITEMS.filter((item) => {
-      if (item.category === '限定藏品' || item.category === '房卡' || item.category === '鱼类' || item.category === '绝版藏品') return false;
+      if (item.category === '限定藏品' || item.category === '房卡' || item.category === '鱼类' || item.category === '绝版藏品' || item.subCat === '地区限定藏品') return false;
       if (item.quality !== def.quality) return false;
       const cells = item.w * item.h;
       if (def.maxCells && cells > def.maxCells) return false;
@@ -2844,6 +2881,7 @@ const Engine = {
   CARD_ITEMS,
   COLLECTIBLE_RED,
   LIMITED_ITEMS,
+  REGION_LIMITED_ITEMS,
   ravenLevelOf,
   ravenVariant,
   ravenGamble,
@@ -2887,6 +2925,7 @@ const Engine = {
   collectibleLimitedItems,
   collectibleFishItems,
   collectibleOutItems,
+  collectibleRegionItems,
   fishingConfig,
   canFishAt,
   fishingRods,

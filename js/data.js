@@ -4165,6 +4165,32 @@ const DS_DATA = (() => {
     "subCat": "绝版藏品",
     "image": "./assets/items/item_186.png",
     "from": []
+  },
+  {
+    "id": "it_197",
+    "name": "鱼月徽权杖首",
+    "quality": "red",
+    "value": 6000000,
+    "fishValue": 0,
+    "w": 2,
+    "h": 3,
+    "category": "工艺藏品",
+    "subCat": "地区限定藏品",
+    "image": "./assets/items/item_187.png",
+    "from": []
+  },
+  {
+    "id": "it_198",
+    "name": "阿尤尔咖啡机",
+    "quality": "red",
+    "value": 1300000,
+    "fishValue": 0,
+    "w": 2,
+    "h": 4,
+    "category": "工艺藏品",
+    "subCat": "地区限定藏品",
+    "image": "./assets/items/item_188.png",
+    "from": []
   }
 ];
   const POOLS = {
@@ -12199,6 +12225,7 @@ const DS_DATA = (() => {
     LIMITED_ITEMS: ITEMS.filter((item) => item.category === '限定藏品'),
     FISH_ITEMS: ITEMS.filter((item) => item.category === '鱼类'),
     OUT_OF_PRINT_ITEMS: ITEMS.filter((item) => item.category === '绝版藏品'),
+    REGION_LIMITED_ITEMS: ITEMS.filter((item) => item.subCat === '地区限定藏品'),
   };
 })();
 

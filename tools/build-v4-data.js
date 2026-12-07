@@ -90,7 +90,7 @@ for (const spec of [...CONTAINER_SPECS, ...ENEMY_CONTAINERS]) {
 
 const POOLS = {};
 for (const spec of CONTAINER_SPECS) {
-  const entryItems = ITEMS.filter((item) => spec.categories.includes(item.category));
+  const entryItems = ITEMS.filter((item) => spec.categories.includes(item.category) && item.subCat !== '地区限定藏品');
   POOLS[`pool_${spec.id}`] = {
     id: `pool_${spec.id}`,
     name: `${spec.name} · ${spec.categories.join('、')}`,
@@ -174,7 +174,7 @@ for (const spec of CONTAINER_SPECS) {
   }
 }
 for (const item of ITEMS) {
-  item.from = containerNamesByCategory.get(item.category) || [];
+  item.from = item.subCat === '地区限定藏品' ? [] : (containerNamesByCategory.get(item.category) || []);
 }
 
 const ITEM_BY_NAME = Object.fromEntries(ITEMS.map((item) => [item.name, item]));
@@ -210,6 +210,7 @@ const DS_DATA = (() => {
     LIMITED_ITEMS: ITEMS.filter((item) => item.category === '限定藏品'),
     FISH_ITEMS: ITEMS.filter((item) => item.category === '鱼类'),
     OUT_OF_PRINT_ITEMS: ITEMS.filter((item) => item.category === '绝版藏品'),
+    REGION_LIMITED_ITEMS: ITEMS.filter((item) => item.subCat === '地区限定藏品'),
   };
 })();
 

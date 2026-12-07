@@ -1869,6 +1869,26 @@
       "value": 800000,
       "fishValue": 0,
       "image": "assets/items/item_186.png"
+    },
+    {
+      "name": "鱼月徽权杖首",
+      "category": "工艺藏品",
+      "subCat": "地区限定藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 3,
+      "value": 6000000,
+      "image": "assets/items/item_187.png"
+    },
+    {
+      "name": "阿尤尔咖啡机",
+      "category": "工艺藏品",
+      "subCat": "地区限定藏品",
+      "quality": "red",
+      "w": 2,
+      "h": 4,
+      "value": 1300000,
+      "image": "assets/items/item_188.png"
     }
   ]
 }

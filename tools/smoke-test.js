@@ -79,7 +79,7 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 196, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.ITEMS.length === 198, `物资数量 ${DATA.ITEMS.length}`);
 assert(DATA.CATEGORIES.length === 11, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
 
@@ -88,7 +88,7 @@ const expectedCategoryCounts = {
   医疗道具: 10,
   工具材料: 12,
   家具物品: 14,
-  工艺藏品: 32,
+  工艺藏品: 34,
   资料情报: 11,
   能源材料: 12,
   房卡: 13,
@@ -119,7 +119,8 @@ const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
 }, {});
 assert(qualityCounts.purple === 45, `purple 数量 ${qualityCounts.purple}`);
 assert(qualityCounts.gold === 57, `gold 数量 ${qualityCounts.gold}`);
-assert(qualityCounts.red === 92, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.red === 94, `red 数量 ${qualityCounts.red}`);
+assert(DATA.REGION_LIMITED_ITEMS.length === 2, `地区限定藏品 数量 ${DATA.REGION_LIMITED_ITEMS.length}`);
 assert(DATA.FISH_ITEMS.length === 26, `鱼类 数量 ${DATA.FISH_ITEMS.length}`);
 assert(DATA.OUT_OF_PRINT_ITEMS.length === 4, `绝版藏品 数量 ${DATA.OUT_OF_PRINT_ITEMS.length}`);
 assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
@@ -976,6 +977,36 @@ const achievementUnlocks = Engine.checkAchievements(achievementProfile, {
 for (const id of ['cyber-cat', 'fish-seller', 'rod-collector', 'fishing-bum', 'jeremy-wade', 'king-of-kings']) {
   assert(achievementUnlocks.some((achievement) => achievement.id === id), `新成就 ${id}`);
 }
+const regionRun = withRandom(0, () => {
+  const run = Engine.createRun('standard', [], 'longbow');
+  const state = Engine.ensureLocation(run, '钻石皇后酒店');
+  return state;
+});
+assert(
+  regionRun.outdoorExtras.some((item) => item.name === '鱼月徽权杖首')
+    && regionRun.outdoorExtras.some((item) => item.name === '阿尤尔咖啡机'),
+  '长弓露天额外刷新地区限定藏品'
+);
+assert(
+  !DATA.POOLS.pool_tool_box.entries.some((entry) => entry.name === '鱼月徽权杖首'),
+  '地区限定藏品不进入容器池'
+);
+const regionProfile = Engine.defaultProfile();
+regionProfile.collection.push('鱼月徽权杖首', '阿尤尔咖啡机');
+const regionUnlocks = Engine.checkAchievements(regionProfile, {
+  profile: regionProfile,
+  success: false,
+  brought: [],
+  result: {},
+  totalValue: 0,
+  run: { squadKills: 0 },
+});
+assert(regionUnlocks.some((achievement) => achievement.id === 'valley-master'), '成就：溪谷圣手');
+const regionCollectProfile = Engine.defaultProfile();
+regionCollectProfile.stash.bag.push('鱼月徽权杖首', '阿尤尔咖啡机');
+const regionCollect = Engine.moveToCollection(regionCollectProfile, ['鱼月徽权杖首', '阿尤尔咖啡机']);
+assert(regionCollect.moved.length === 2, '地区限定藏品可放入收藏室');
+assert(regionCollect.unlocked.some((achievement) => achievement.id === 'valley-master'), '收集两件解锁溪谷圣手');
 Engine.createRun('standard', [], 'dam');
 assert(Engine.DATA.LOCATIONS.length === 27 && Engine.RULES.mapName === '零号大坝', '切回大坝');
 

@@ -8,10 +8,11 @@
 // 短名：避免与 engine.js 的全局 DATA / RULES 重复声明。
 const R = Engine.RULES;
 const D = Engine.DATA;
-const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡' && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类');
+const RED_LIST = D.RED_ITEMS.filter((item) => item.category !== '房卡' && item.category !== '限定藏品' && item.category !== '绝版藏品' && item.category !== '鱼类' && item.subCat !== '地区限定藏品');
 const LIMITED_LIST = D.LIMITED_ITEMS || [];
 const FISH_LIST = D.FISH_ITEMS || [];
 const OUT_LIST = D.OUT_OF_PRINT_ITEMS || [];
+const REGION_LIST = D.REGION_LIMITED_ITEMS || [];
 const CARD_LIST = D.CARD_ITEMS || D.ITEMS.filter((item) => item.category === '房卡');
 const ITEM_DEFS = D.ITEM_BY_NAME;
 const UPDATES = typeof DS_UPDATES !== 'undefined' ? DS_UPDATES : [];
@@ -189,7 +190,7 @@ function homeScreen() {
   const record = Engine.recordStats(profile);
   const unlocked = Object.keys(profile.achievements).length;
   const owned = profile.collection.length;
-  const collectionTotal = RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length;
+  const collectionTotal = RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length + REGION_LIST.length;
   return `<section class="screen screen--home">
     <div class="home-art" aria-hidden="true">${homeArt()}</div>
     <header class="home-head">
@@ -317,7 +318,7 @@ function hubScreen() {
       <div class="hub-grid">
         ${hubCard('仓库', 'WAREHOUSE', '存放带出的物资，8×9 分页管理', `${profile.warehouse.length} 件 · ${money(Engine.warehouseValue(profile))}`, 'to-warehouse', 'vault')}
         ${hubCard('交易行', 'MARKET', '卖出带出的物资，或领取破产补偿', `${stashCount} 件待售 · ${money(stash)}`, 'to-market', 'market')}
-        ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length} 件`, 'to-collection', 'vault')}
+        ${hubCard('收藏室', 'COLLECTION', '红色物资无法拿出，但会永久留在这里', `${profile.collection.length} / ${RED_LIST.length + LIMITED_LIST.length + FISH_LIST.length + OUT_LIST.length + REGION_LIST.length} 件`, 'to-collection', 'vault')}
         ${hubCard('钥匙包', 'KEY POUCH', '存入房卡，入局时最多携带四张', `${profile.keyPouch.length} 张房卡`, 'to-keypouch', 'vault')}
         ${hubCard('成就', 'ACHIEVEMENTS', '每一局都在往全成就靠近', `${unlocked} / ${R.achievements.length} 已解锁`, 'to-achievements', 'trophy')}
         ${hubCard('记录', 'RECORDS', '最高资产、带出大红数与撤离率', `撤离率 ${record.rate.toFixed(0)}%`, 'to-records', 'chart')}
@@ -775,17 +776,19 @@ function collectionScreen() {
   const profile = app.profile;
   const bagValue = profile.stash.bag.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
   const safeValue = profile.stash.safe.reduce((sum, name) => sum + (ITEM_DEFS[name]?.value || 0), 0);
-  const tab = ['red', 'limited', 'fish', 'out'].includes(app.collectionTab) ? app.collectionTab : 'red';
-  const lists = { red: RED_LIST, limited: LIMITED_LIST, fish: FISH_LIST, out: OUT_LIST };
+  const tab = ['red', 'limited', 'fish', 'out', 'region'].includes(app.collectionTab) ? app.collectionTab : 'red';
+  const lists = { red: RED_LIST, limited: LIMITED_LIST, fish: FISH_LIST, out: OUT_LIST, region: REGION_LIST };
   const list = lists[tab];
-  const labels = { red: '红色藏品', limited: '限定藏品', fish: '鱼类图鉴', out: '绝版藏品' };
+  const labels = { red: '红色藏品', limited: '限定藏品', fish: '鱼类图鉴', out: '绝版藏品', region: '地区限定藏品' };
   const candidates = tab === 'limited'
     ? Engine.collectibleLimitedItems(profile)
     : tab === 'fish'
       ? Engine.collectibleFishItems(profile)
       : tab === 'out'
         ? Engine.collectibleOutItems(profile)
-        : Engine.collectibleRedItems(profile);
+        : tab === 'region'
+          ? Engine.collectibleRegionItems(profile)
+          : Engine.collectibleRedItems(profile);
   const ownedCount = list.filter((item) => profile.collection.includes(item.name)).length;
   return `<section class="screen screen--collection">
     <header class="topbar">
@@ -806,6 +809,7 @@ function collectionScreen() {
         <button class="collection-tab ${tab === 'limited' ? 'is-active' : ''}" data-action="collection-tab" data-tab="limited">限定藏品 <small>${LIMITED_LIST.filter((item) => profile.collection.includes(item.name)).length}/${LIMITED_LIST.length}</small></button>
         <button class="collection-tab ${tab === 'fish' ? 'is-active' : ''}" data-action="collection-tab" data-tab="fish">鱼类图鉴 <small>${FISH_LIST.filter((item) => profile.collection.includes(item.name)).length}/${FISH_LIST.length}</small></button>
         <button class="collection-tab ${tab === 'out' ? 'is-active' : ''}" data-action="collection-tab" data-tab="out">绝版藏品 <small>${OUT_LIST.filter((item) => profile.collection.includes(item.name)).length}/${OUT_LIST.length}</small></button>
+        <button class="collection-tab ${tab === 'region' ? 'is-active' : ''}" data-action="collection-tab" data-tab="region">地区限定藏品 <small>${REGION_LIST.filter((item) => profile.collection.includes(item.name)).length}/${REGION_LIST.length}</small></button>
       </div>
 
       <div class="collection-grid">
@@ -832,7 +836,7 @@ function collectionScreen() {
       </div>
 
       <div class="footer-actions">
-        <button class="primary-btn" data-action="${tab === 'limited' ? 'collect-limited' : tab === 'fish' ? 'collect-fish' : tab === 'out' ? 'collect-out' : 'collect-all'}" ${candidates.length ? '' : 'disabled'}>
+        <button class="primary-btn" data-action="${tab === 'limited' ? 'collect-limited' : tab === 'fish' ? 'collect-fish' : tab === 'out' ? 'collect-out' : tab === 'region' ? 'collect-region' : 'collect-all'}" ${candidates.length ? '' : 'disabled'}>
           <span class="primary-btn__copy"><strong>一键放入${labels[tab]}</strong><small>${candidates.length ? `${candidates.length} 件可放入` : '没有可放入的藏品'}</small></span>
         </button>
         <button class="ghost-btn ghost-btn--wide" data-action="back">返回</button>
@@ -1659,6 +1663,9 @@ function lootOverlayHtml() {
   if (locState.outdoor) {
     items.push({ item: locState.outdoor, key: 'outdoor', source: '露天' });
   }
+  for (const item of locState.outdoorExtras || []) {
+    items.push({ item, key: 'outdoor-extra', source: '露天额外' });
+  }
 
   const safeBlocked = (item) => item.w > R.safe.w || item.h > R.safe.h;
   const boxHtml = locState.containers.map((container) => {
@@ -1706,6 +1713,7 @@ function lootOverlayHtml() {
         <span class="overlay-note">容器</span>
         ${boxHtml || '<p class="empty-line">没有容器。</p>'}
         ${locState.outdoor ? `<div class="loot-box is-open">${itemThumb(locState.outdoor)}<div class="loot-box__copy"><strong>露天物资</strong><small>${esc(locState.outdoor.name)}</small></div></div>` : ''}
+        ${(locState.outdoorExtras || []).map((item) => `<div class="loot-box is-open">${itemThumb(item)}<div class="loot-box__copy"><strong>露天额外</strong><small>${esc(item.name)}</small></div></div>`).join('')}
       </div>
       <div class="loot-items">
         <div class="loot-items__head"><span>待拾取</span><small>${items.length} 件</small></div>
@@ -1785,6 +1793,11 @@ function takeLootItem(target, key, itemUid) {
   if (key === 'outdoor') {
     item = locState.outdoor;
     remove = () => { locState.outdoor = null; };
+  } else if (key === 'outdoor-extra') {
+    item = (locState.outdoorExtras || []).find((entry) => entry.uid === itemUid);
+    remove = () => {
+      locState.outdoorExtras = (locState.outdoorExtras || []).filter((entry) => entry.uid !== itemUid);
+    };
   } else {
     const container = locState.containers.find((entry) => entry.key === key);
     if (!container) return;
@@ -1813,6 +1826,8 @@ function dropLootItem(key, itemUid) {
   const locState = Engine.ensureLocation(run, overlay.locId);
   if (key === 'outdoor') {
     locState.outdoor = null;
+  } else if (key === 'outdoor-extra') {
+    locState.outdoorExtras = (locState.outdoorExtras || []).filter((entry) => entry.uid !== itemUid);
   } else {
     const container = locState.containers.find((entry) => entry.key === key);
     if (!container) return;
@@ -1844,6 +1859,12 @@ function takeAllLoot() {
       moved += 1;
     }
   }
+  for (const item of (locState.outdoorExtras || []).slice()) {
+    if (Engine.placeItemAuto(run.bag, item)) {
+      locState.outdoorExtras = (locState.outdoorExtras || []).filter((entry) => entry.uid !== item.uid);
+      moved += 1;
+    }
+  }
   persist();
   renderOverlay();
   toast(moved ? `装进背包 ${moved} 件。` : '背包已经装不下了。', moved ? 'good' : 'bad');
@@ -1858,6 +1879,10 @@ function stageLootItem(key, itemUid) {
     if (!locState.outdoor || locState.outdoor.uid !== itemUid) return;
     run.staging.push(locState.outdoor);
     locState.outdoor = null;
+  } else if (key === 'outdoor-extra') {
+    const index = (locState.outdoorExtras || []).findIndex((entry) => entry.uid === itemUid);
+    if (index < 0) return;
+    run.staging.push(locState.outdoorExtras.splice(index, 1)[0]);
   } else {
     const container = locState.containers.find((entry) => entry.key === key);
     if (!container) return;
@@ -1926,6 +1951,7 @@ function unresolvedLootCount(run, locId) {
   let count = run.staging.length;
   const state = Engine.ensureLocation(run, locId);
   if (state.outdoor) count += 1;
+  count += (state.outdoorExtras || []).length;
   for (const container of state.containers) {
     if (container.opened && !container.enemyBackpack) count += container.items.length;
   }
@@ -1936,6 +1962,7 @@ function clearUnresolvedLoot(run, locId) {
   Engine.clearStaging(run);
   const state = Engine.ensureLocation(run, locId);
   state.outdoor = null;
+  state.outdoorExtras = [];
   for (const container of state.containers) {
     if (container.opened && !container.enemyBackpack) container.items = [];
   }
@@ -4430,6 +4457,10 @@ function collectOut() {
   collectTab(Engine.collectibleOutItems(app.profile), '绝版藏品', 'COLLECTION / OUT OF PRINT');
 }
 
+function collectRegion() {
+  collectTab(Engine.collectibleRegionItems(app.profile), '地区限定藏品', 'COLLECTION / REGION');
+}
+
 function collectTab(candidates, label, kicker) {
   if (!candidates.length) {
     alertDialog('收藏室', `没有可放入的${label}，或者收藏室已经拥有了这些藏品。`);
@@ -4895,9 +4926,10 @@ const actions = {
   'collect-limited': collectLimited,
   'collect-fish': collectFish,
   'collect-out': collectOut,
+  'collect-region': collectRegion,
   'collection-tab': (element) => {
     const tab = element.dataset.tab;
-    app.collectionTab = ['red', 'limited', 'fish', 'out'].includes(tab) ? tab : 'red';
+    app.collectionTab = ['red', 'limited', 'fish', 'out', 'region'].includes(tab) ? tab : 'red';
     render();
   },
   'sell-all': sellAllItems,

@@ -662,6 +662,7 @@ const DS_RULES = {
     { id: 'fishing-bum', name: '钓鱼佬', desc: '撤离时背包和个人保险箱只有鱼类物资' },
     { id: 'jeremy-wade', name: '我是杰瑞米瓦德', desc: '解锁所有鱼类图鉴' },
     { id: 'king-of-kings', name: '王中王', desc: '首次获得一个绝版藏品物资' },
+    { id: 'valley-master', name: '溪谷圣手', desc: '收藏室解锁鱼月徽权杖首、阿尤尔咖啡机' },
   ],
 };
 

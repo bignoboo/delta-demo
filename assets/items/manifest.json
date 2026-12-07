@@ -1486,5 +1486,21 @@
     "order": 186,
     "width": 156,
     "height": 360
+  },
+  {
+    "file": "item_187.png",
+    "name": "鱼月徽权杖首",
+    "category": "工艺藏品",
+    "order": 187,
+    "width": 331,
+    "height": 420
+  },
+  {
+    "file": "item_188.png",
+    "name": "阿尤尔咖啡机",
+    "category": "工艺藏品",
+    "order": 188,
+    "width": 236,
+    "height": 420
   }
 ]
