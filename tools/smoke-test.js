@@ -79,7 +79,7 @@ function takeLoot(run, container, dry) {
 
 /* ---------- 数据完整性 ---------- */
 console.log('数据完整性');
-assert(DATA.ITEMS.length === 198, `物资数量 ${DATA.ITEMS.length}`);
+assert(DATA.ITEMS.length === 214, `物资数量 ${DATA.ITEMS.length}`);
 assert(DATA.CATEGORIES.length === 11, `类别数量 ${DATA.CATEGORIES.length}`);
 assert(DATA.LOCATIONS.length === 27, `点位数量 ${DATA.LOCATIONS.length}`);
 
@@ -91,7 +91,7 @@ const expectedCategoryCounts = {
   工艺藏品: 34,
   资料情报: 11,
   能源材料: 12,
-  房卡: 13,
+  房卡: 29,
   限定藏品: 32,
   鱼类: 26,
   绝版藏品: 4,
@@ -117,14 +117,16 @@ const qualityCounts = DATA.ITEMS.reduce((counts, item) => {
   counts[item.quality] = (counts[item.quality] || 0) + 1;
   return counts;
 }, {});
-assert(qualityCounts.purple === 45, `purple 数量 ${qualityCounts.purple}`);
-assert(qualityCounts.gold === 57, `gold 数量 ${qualityCounts.gold}`);
-assert(qualityCounts.red === 94, `red 数量 ${qualityCounts.red}`);
+assert(qualityCounts.purple === 48, `purple 数量 ${qualityCounts.purple}`);
+assert(qualityCounts.gold === 66, `gold 数量 ${qualityCounts.gold}`);
+assert(qualityCounts.red === 95, `red 数量 ${qualityCounts.red}`);
 assert(DATA.REGION_LIMITED_ITEMS.length === 2, `地区限定藏品 数量 ${DATA.REGION_LIMITED_ITEMS.length}`);
 assert(DATA.FISH_ITEMS.length === 26, `鱼类 数量 ${DATA.FISH_ITEMS.length}`);
 assert(DATA.OUT_OF_PRINT_ITEMS.length === 4, `绝版藏品 数量 ${DATA.OUT_OF_PRINT_ITEMS.length}`);
-assert(qualityCounts.blue === 2, `blue 数量 ${qualityCounts.blue}`);
-assert(DATA.CARD_ITEMS.length === 13, `房卡数量 ${DATA.CARD_ITEMS.length}`);
+assert(qualityCounts.blue === 5, `blue 数量 ${qualityCounts.blue}`);
+assert(DATA.CARD_ITEMS.length === 29, `房卡数量 ${DATA.CARD_ITEMS.length}`);
+assert(DATA.CARD_ITEMS.filter((item) => item.map === 'dam').length === 13, '大坝房卡数量');
+assert(DATA.CARD_ITEMS.filter((item) => item.map === 'longbow').length === 16, '长弓房卡数量');
 assert(DATA.LIMITED_ITEMS.length === 32, `限定藏品数量 ${DATA.LIMITED_ITEMS.length}`);
 assert(DATA.LIMITED_ITEMS.every((item) => item.quality === 'red'), '限定藏品必须为红色');
 assert(DATA.LIMITED_ITEMS.filter((item) => item.subCat === '活动藏品').length === 5, '活动藏品数量');
@@ -1007,6 +1009,32 @@ regionCollectProfile.stash.bag.push('鱼月徽权杖首', '阿尤尔咖啡机');
 const regionCollect = Engine.moveToCollection(regionCollectProfile, ['鱼月徽权杖首', '阿尤尔咖啡机']);
 assert(regionCollect.moved.length === 2, '地区限定藏品可放入收藏室');
 assert(regionCollect.unlocked.some((achievement) => achievement.id === 'valley-master'), '收集两件解锁溪谷圣手');
+const lbKeyProfile = Engine.defaultProfile();
+const lbKeyRun = withRandom(0, () => {
+  const run = Engine.createRun('standard', [], 'longbow');
+  Engine.ensureLocation(run, '雷达站');
+  return run;
+});
+assert(lbKeyRun.locations['雷达站'].keyRooms.length === 6, '长弓雷达站钥匙房数量');
+assert(Engine.keyPouchCards({ keyPouch: [{ name: '东楼经理室', durability: 20 }, { name: '雷达站会议室', durability: 20 }] }).every((card) => card.map === 'longbow'), '钥匙包按地图过滤');
+lbKeyRun.keys = [Engine.makeKeyCard('雷达站会议室')];
+const lbKeyOpen = withRandom(0, () => Engine.openKeyRoom(lbKeyProfile, lbKeyRun, '雷达站', 'lb-radar-meeting'));
+assert(lbKeyOpen.ok, '打开长弓钥匙房');
+assert(
+  lbKeyRun.locations['雷达站'].containers.some((container) => container.containerId === 'keyroom_outdoor' && container.items.length === 4),
+  '钥匙房露天物资按房间配置刷新'
+);
+const lbKeyRunNoOutdoor = withRandom(0.99, () => {
+  const run = Engine.createRun('standard', [], 'longbow');
+  Engine.ensureLocation(run, '雷达站');
+  run.keys = [Engine.makeKeyCard('雷达站资料室')];
+  Engine.openKeyRoom(Engine.defaultProfile(), run, '雷达站', 'lb-lab-archive');
+  return run;
+});
+assert(
+  !lbKeyRunNoOutdoor.locations['雷达站'].containers.some((container) => container.containerId === 'keyroom_outdoor'),
+  '钥匙房露天物资有概率为空'
+);
 Engine.createRun('standard', [], 'dam');
 assert(Engine.DATA.LOCATIONS.length === 27 && Engine.RULES.mapName === '零号大坝', '切回大坝');
 

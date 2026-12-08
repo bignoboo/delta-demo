@@ -29,6 +29,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_001.png",
     "from": [
       "电脑",
@@ -56,6 +57,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_002.png",
     "from": [
       "电脑",
@@ -83,6 +85,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_003.png",
     "from": [
       "电脑",
@@ -110,6 +113,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_004.png",
     "from": [
       "电脑",
@@ -137,6 +141,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_005.png",
     "from": [
       "电脑",
@@ -164,6 +169,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_006.png",
     "from": [
       "电脑",
@@ -191,6 +197,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_007.png",
     "from": [
       "电脑",
@@ -218,6 +225,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_008.png",
     "from": [
       "电脑",
@@ -245,6 +253,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_009.png",
     "from": [
       "电脑",
@@ -272,6 +281,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_010.png",
     "from": [
       "电脑",
@@ -299,6 +309,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_011.png",
     "from": [
       "电脑",
@@ -326,6 +337,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_012.png",
     "from": [
       "电脑",
@@ -353,6 +365,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_013.png",
     "from": [
       "电脑",
@@ -380,6 +393,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_014.png",
     "from": [
       "电脑",
@@ -407,6 +421,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_015.png",
     "from": [
       "电脑",
@@ -434,6 +449,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_016.png",
     "from": [
       "电脑",
@@ -461,6 +477,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_017.png",
     "from": [
       "电脑",
@@ -488,6 +505,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_018.png",
     "from": [
       "电脑",
@@ -515,6 +533,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_019.png",
     "from": [
       "电脑",
@@ -542,6 +561,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_020.png",
     "from": [
       "电脑",
@@ -569,6 +589,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_021.png",
     "from": [
       "电脑",
@@ -596,6 +617,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_022.png",
     "from": [
       "电脑",
@@ -623,6 +645,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_023.png",
     "from": [
       "电脑",
@@ -650,6 +673,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_024.png",
     "from": [
       "电脑",
@@ -677,6 +701,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_025.png",
     "from": [
       "电脑",
@@ -704,6 +729,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_026.png",
     "from": [
       "电脑",
@@ -731,6 +757,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_027.png",
     "from": [
       "电脑",
@@ -758,6 +785,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_028.png",
     "from": [
       "电脑",
@@ -785,6 +813,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_029.png",
     "from": [
       "电脑",
@@ -812,6 +841,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "电子物品",
     "subCat": "电子物品",
+    "map": "dam",
     "image": "./assets/items/item_030.png",
     "from": [
       "电脑",
@@ -839,6 +869,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_031.png",
     "from": [
       "登山包",
@@ -867,6 +898,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_032.png",
     "from": [
       "登山包",
@@ -895,6 +927,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_033.png",
     "from": [
       "登山包",
@@ -923,6 +956,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_034.png",
     "from": [
       "登山包",
@@ -951,6 +985,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_035.png",
     "from": [
       "登山包",
@@ -979,6 +1014,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_036.png",
     "from": [
       "登山包",
@@ -1007,6 +1043,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_037.png",
     "from": [
       "登山包",
@@ -1035,6 +1072,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_038.png",
     "from": [
       "登山包",
@@ -1063,6 +1101,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_039.png",
     "from": [
       "登山包",
@@ -1091,6 +1130,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "医疗道具",
     "subCat": "医疗道具",
+    "map": "dam",
     "image": "./assets/items/item_040.png",
     "from": [
       "登山包",
@@ -1119,6 +1159,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_041.png",
     "from": [
       "工具盒",
@@ -1146,6 +1187,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_042.png",
     "from": [
       "工具盒",
@@ -1173,6 +1215,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_043.png",
     "from": [
       "工具盒",
@@ -1200,6 +1243,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_044.png",
     "from": [
       "工具盒",
@@ -1227,6 +1271,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_045.png",
     "from": [
       "工具盒",
@@ -1254,6 +1299,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_046.png",
     "from": [
       "工具盒",
@@ -1281,6 +1327,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_047.png",
     "from": [
       "工具盒",
@@ -1308,6 +1355,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_048.png",
     "from": [
       "工具盒",
@@ -1335,6 +1383,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_049.png",
     "from": [
       "工具盒",
@@ -1362,6 +1411,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_050.png",
     "from": [
       "工具盒",
@@ -1389,6 +1439,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_051.png",
     "from": [
       "工具盒",
@@ -1416,6 +1467,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工具材料",
     "subCat": "工具材料",
+    "map": "dam",
     "image": "./assets/items/item_052.png",
     "from": [
       "工具盒",
@@ -1443,6 +1495,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_053.png",
     "from": [
       "登山包",
@@ -1468,6 +1521,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_054.png",
     "from": [
       "登山包",
@@ -1493,6 +1547,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_055.png",
     "from": [
       "登山包",
@@ -1518,6 +1573,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_056.png",
     "from": [
       "登山包",
@@ -1543,6 +1599,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_057.png",
     "from": [
       "登山包",
@@ -1568,6 +1625,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_058.png",
     "from": [
       "登山包",
@@ -1593,6 +1651,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_059.png",
     "from": [
       "登山包",
@@ -1618,6 +1677,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_060.png",
     "from": [
       "登山包",
@@ -1643,6 +1703,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_061.png",
     "from": [
       "登山包",
@@ -1668,6 +1729,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_062.png",
     "from": [
       "登山包",
@@ -1693,6 +1755,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_063.png",
     "from": [
       "登山包",
@@ -1718,6 +1781,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_064.png",
     "from": [
       "登山包",
@@ -1743,6 +1807,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_065.png",
     "from": [
       "登山包",
@@ -1768,6 +1833,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "家具物品",
     "subCat": "家具物品",
+    "map": "dam",
     "image": "./assets/items/item_066.png",
     "from": [
       "登山包",
@@ -1793,6 +1859,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_067.png",
     "from": [
       "大保险",
@@ -1819,6 +1886,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_068.png",
     "from": [
       "大保险",
@@ -1845,6 +1913,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_069.png",
     "from": [
       "大保险",
@@ -1871,6 +1940,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_070.png",
     "from": [
       "大保险",
@@ -1897,6 +1967,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_071.png",
     "from": [
       "大保险",
@@ -1923,6 +1994,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_072.png",
     "from": [
       "大保险",
@@ -1949,6 +2021,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_073.png",
     "from": [
       "大保险",
@@ -1975,6 +2048,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_074.png",
     "from": [
       "大保险",
@@ -2001,6 +2075,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_075.png",
     "from": [
       "大保险",
@@ -2027,6 +2102,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_076.png",
     "from": [
       "大保险",
@@ -2053,6 +2129,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_077.png",
     "from": [
       "大保险",
@@ -2079,6 +2156,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_078.png",
     "from": [
       "大保险",
@@ -2105,6 +2183,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_079.png",
     "from": [
       "大保险",
@@ -2131,6 +2210,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_080.png",
     "from": [
       "大保险",
@@ -2157,6 +2237,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_081.png",
     "from": [
       "大保险",
@@ -2183,6 +2264,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_082.png",
     "from": [
       "大保险",
@@ -2209,6 +2291,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_083.png",
     "from": [
       "大保险",
@@ -2235,6 +2318,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_084.png",
     "from": [
       "大保险",
@@ -2261,6 +2345,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_085.png",
     "from": [
       "大保险",
@@ -2287,6 +2372,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_086.png",
     "from": [
       "大保险",
@@ -2313,6 +2399,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_087.png",
     "from": [
       "大保险",
@@ -2339,6 +2426,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_088.png",
     "from": [
       "大保险",
@@ -2365,6 +2453,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_089.png",
     "from": [
       "大保险",
@@ -2391,6 +2480,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_090.png",
     "from": [
       "大保险",
@@ -2417,6 +2507,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_091.png",
     "from": [
       "大保险",
@@ -2443,6 +2534,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_092.png",
     "from": [
       "大保险",
@@ -2469,6 +2561,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_093.png",
     "from": [
       "大保险",
@@ -2495,6 +2588,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_094.png",
     "from": [
       "大保险",
@@ -2521,6 +2615,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_095.png",
     "from": [
       "大保险",
@@ -2547,6 +2642,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_096.png",
     "from": [
       "大保险",
@@ -2573,6 +2669,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_097.png",
     "from": [
       "大保险",
@@ -2599,6 +2696,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "工艺藏品",
     "subCat": "工艺藏品",
+    "map": "dam",
     "image": "./assets/items/item_098.png",
     "from": [
       "大保险",
@@ -2625,6 +2723,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_099.png",
     "from": [
       "电脑",
@@ -2649,6 +2748,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_100.png",
     "from": [
       "电脑",
@@ -2673,6 +2773,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_101.png",
     "from": [
       "电脑",
@@ -2697,6 +2798,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_102.png",
     "from": [
       "电脑",
@@ -2721,6 +2823,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_103.png",
     "from": [
       "电脑",
@@ -2745,6 +2848,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_104.png",
     "from": [
       "电脑",
@@ -2769,6 +2873,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_105.png",
     "from": [
       "电脑",
@@ -2793,6 +2898,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_106.png",
     "from": [
       "电脑",
@@ -2817,6 +2923,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_107.png",
     "from": [
       "电脑",
@@ -2841,6 +2948,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_108.png",
     "from": [
       "电脑",
@@ -2865,6 +2973,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "资料情报",
     "subCat": "资料情报",
+    "map": "dam",
     "image": "./assets/items/item_109.png",
     "from": [
       "电脑",
@@ -2889,6 +2998,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_110.png",
     "from": [
       "工具盒",
@@ -2915,6 +3025,7 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_111.png",
     "from": [
       "工具盒",
@@ -2941,6 +3052,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_112.png",
     "from": [
       "工具盒",
@@ -2967,6 +3079,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_113.png",
     "from": [
       "工具盒",
@@ -2993,6 +3106,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_114.png",
     "from": [
       "工具盒",
@@ -3019,6 +3133,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_115.png",
     "from": [
       "工具盒",
@@ -3045,6 +3160,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_116.png",
     "from": [
       "工具盒",
@@ -3071,6 +3187,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_117.png",
     "from": [
       "工具盒",
@@ -3097,6 +3214,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_118.png",
     "from": [
       "工具盒",
@@ -3123,6 +3241,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_119.png",
     "from": [
       "工具盒",
@@ -3149,6 +3268,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_120.png",
     "from": [
       "工具盒",
@@ -3175,6 +3295,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "能源材料",
     "subCat": "能源材料",
+    "map": "dam",
     "image": "./assets/items/item_121.png",
     "from": [
       "工具盒",
@@ -3201,6 +3322,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_122.png",
     "from": []
   },
@@ -3214,6 +3336,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_122.png",
     "from": []
   },
@@ -3227,6 +3350,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3240,6 +3364,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3253,6 +3378,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3266,6 +3392,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3279,6 +3406,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3292,6 +3420,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3305,6 +3434,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3318,6 +3448,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3331,6 +3462,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3344,6 +3476,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3357,6 +3490,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "房卡",
     "subCat": "房卡",
+    "map": "dam",
     "image": "./assets/items/item_123.png",
     "from": []
   },
@@ -3370,6 +3504,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "活动藏品",
+    "map": "dam",
     "image": "./assets/items/item_125.png",
     "from": []
   },
@@ -3383,6 +3518,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "活动藏品",
+    "map": "dam",
     "image": "./assets/items/item_126.png",
     "from": []
   },
@@ -3396,6 +3532,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "活动藏品",
+    "map": "dam",
     "image": "./assets/items/item_127.png",
     "from": []
   },
@@ -3409,6 +3546,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "活动藏品",
+    "map": "dam",
     "image": "./assets/items/item_128.png",
     "from": []
   },
@@ -3422,6 +3560,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "活动藏品",
+    "map": "dam",
     "image": "./assets/items/item_129.png",
     "from": []
   },
@@ -3435,6 +3574,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_130.png",
     "from": []
   },
@@ -3448,6 +3588,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_131.png",
     "from": []
   },
@@ -3461,6 +3602,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_132.png",
     "from": []
   },
@@ -3474,6 +3616,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_133.png",
     "from": []
   },
@@ -3487,6 +3630,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_134.png",
     "from": []
   },
@@ -3500,6 +3644,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_135.png",
     "from": []
   },
@@ -3513,6 +3658,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_136.png",
     "from": []
   },
@@ -3526,6 +3672,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_137.png",
     "from": []
   },
@@ -3539,6 +3686,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_138.png",
     "from": []
   },
@@ -3552,6 +3700,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "限定手办",
+    "map": "dam",
     "image": "./assets/items/item_139.png",
     "from": []
   },
@@ -3565,6 +3714,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_140.png",
     "from": []
   },
@@ -3578,6 +3728,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_141.png",
     "from": []
   },
@@ -3591,6 +3742,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_142.png",
     "from": []
   },
@@ -3604,6 +3756,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_143.png",
     "from": []
   },
@@ -3617,6 +3770,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_144.png",
     "from": []
   },
@@ -3630,6 +3784,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_145.png",
     "from": []
   },
@@ -3643,6 +3798,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_146.png",
     "from": []
   },
@@ -3656,6 +3812,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_147.png",
     "from": []
   },
@@ -3669,6 +3826,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_148.png",
     "from": []
   },
@@ -3682,6 +3840,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_149.png",
     "from": []
   },
@@ -3695,6 +3854,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_150.png",
     "from": []
   },
@@ -3708,6 +3868,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_151.png",
     "from": []
   },
@@ -3721,6 +3882,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "联动藏品",
+    "map": "dam",
     "image": "./assets/items/item_152.png",
     "from": []
   },
@@ -3734,6 +3896,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "限定藏品",
     "subCat": "节日藏品",
+    "map": "dam",
     "image": "./assets/items/item_153.png",
     "from": []
   },
@@ -3747,6 +3910,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "节日藏品",
+    "map": "dam",
     "image": "./assets/items/item_154.png",
     "from": []
   },
@@ -3760,6 +3924,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "节日藏品",
+    "map": "dam",
     "image": "./assets/items/item_155.png",
     "from": []
   },
@@ -3773,6 +3938,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "限定藏品",
     "subCat": "节日藏品",
+    "map": "dam",
     "image": "./assets/items/item_156.png",
     "from": []
   },
@@ -3786,6 +3952,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_157.png",
     "from": []
   },
@@ -3799,6 +3966,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_158.png",
     "from": []
   },
@@ -3812,6 +3980,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_159.png",
     "from": []
   },
@@ -3825,6 +3994,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_160.png",
     "from": []
   },
@@ -3838,6 +4008,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_161.png",
     "from": []
   },
@@ -3851,6 +4022,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_162.png",
     "from": []
   },
@@ -3864,6 +4036,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_163.png",
     "from": []
   },
@@ -3877,6 +4050,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_164.png",
     "from": []
   },
@@ -3890,6 +4064,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_165.png",
     "from": []
   },
@@ -3903,6 +4078,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_166.png",
     "from": []
   },
@@ -3916,6 +4092,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_167.png",
     "from": []
   },
@@ -3929,6 +4106,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_168.png",
     "from": []
   },
@@ -3942,6 +4120,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_169.png",
     "from": []
   },
@@ -3955,6 +4134,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_170.png",
     "from": []
   },
@@ -3968,6 +4148,7 @@ const DS_DATA = (() => {
     "h": 1,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_171.png",
     "from": []
   },
@@ -3981,6 +4162,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_172.png",
     "from": []
   },
@@ -3994,6 +4176,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_173.png",
     "from": []
   },
@@ -4007,6 +4190,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_174.png",
     "from": []
   },
@@ -4020,6 +4204,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_175.png",
     "from": []
   },
@@ -4033,6 +4218,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_176.png",
     "from": []
   },
@@ -4046,6 +4232,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_177.png",
     "from": []
   },
@@ -4059,6 +4246,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_178.png",
     "from": []
   },
@@ -4072,6 +4260,7 @@ const DS_DATA = (() => {
     "h": 5,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_179.png",
     "from": []
   },
@@ -4085,6 +4274,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_180.png",
     "from": []
   },
@@ -4098,6 +4288,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_181.png",
     "from": []
   },
@@ -4111,6 +4302,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "鱼类",
     "subCat": "鱼类",
+    "map": "dam",
     "image": "./assets/items/item_182.png",
     "from": []
   },
@@ -4124,6 +4316,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "绝版藏品",
     "subCat": "绝版藏品",
+    "map": "dam",
     "image": "./assets/items/item_183.png",
     "from": []
   },
@@ -4137,6 +4330,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "绝版藏品",
     "subCat": "绝版藏品",
+    "map": "dam",
     "image": "./assets/items/item_184.png",
     "from": []
   },
@@ -4150,6 +4344,7 @@ const DS_DATA = (() => {
     "h": 2,
     "category": "绝版藏品",
     "subCat": "绝版藏品",
+    "map": "dam",
     "image": "./assets/items/item_185.png",
     "from": []
   },
@@ -4163,6 +4358,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "绝版藏品",
     "subCat": "绝版藏品",
+    "map": "dam",
     "image": "./assets/items/item_186.png",
     "from": []
   },
@@ -4176,6 +4372,7 @@ const DS_DATA = (() => {
     "h": 3,
     "category": "工艺藏品",
     "subCat": "地区限定藏品",
+    "map": "dam",
     "image": "./assets/items/item_187.png",
     "from": []
   },
@@ -4189,7 +4386,232 @@ const DS_DATA = (() => {
     "h": 4,
     "category": "工艺藏品",
     "subCat": "地区限定藏品",
+    "map": "dam",
     "image": "./assets/items/item_188.png",
+    "from": []
+  },
+  {
+    "id": "it_199",
+    "name": "车站售票室",
+    "quality": "blue",
+    "value": 30000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_200",
+    "name": "牧场管理房",
+    "quality": "blue",
+    "value": 40000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_201",
+    "name": "检查站库房",
+    "quality": "blue",
+    "value": 230000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_202",
+    "name": "运输机会议室",
+    "quality": "purple",
+    "value": 430000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_203",
+    "name": "小镇餐厅",
+    "quality": "purple",
+    "value": 520000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_204",
+    "name": "酒店方片房",
+    "quality": "gold",
+    "value": 640000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_205",
+    "name": "酒店黑桃房",
+    "quality": "gold",
+    "value": 1550000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_206",
+    "name": "酒店将军房",
+    "quality": "gold",
+    "value": 450000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_207",
+    "name": "酒店王子房",
+    "quality": "gold",
+    "value": 960000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_208",
+    "name": "酒店国王房",
+    "quality": "red",
+    "value": 5600000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_122.png",
+    "from": []
+  },
+  {
+    "id": "it_209",
+    "name": "雷达站会议室",
+    "quality": "purple",
+    "value": 440000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_210",
+    "name": "实验楼办公室",
+    "quality": "gold",
+    "value": 540000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_211",
+    "name": "实验楼资料室",
+    "quality": "gold",
+    "value": 930000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_212",
+    "name": "雷达站控制室",
+    "quality": "gold",
+    "value": 580000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_213",
+    "name": "雷达站数据中心",
+    "quality": "gold",
+    "value": 750000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
+    "from": []
+  },
+  {
+    "id": "it_214",
+    "name": "雷达站无人机平台",
+    "quality": "gold",
+    "value": 2500000,
+    "fishValue": 0,
+    "w": 1,
+    "h": 1,
+    "category": "房卡",
+    "subCat": "房卡",
+    "map": "longbow",
+    "image": "./assets/items/item_123.png",
     "from": []
   }
 ];

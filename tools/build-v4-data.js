@@ -30,6 +30,7 @@ const ITEMS = catalog.items
   h: Number(item.h),
   category: item.category,
   subCat: item.subCat || item.category,
+  map: item.map || 'dam',
   image: item.image ? `./${item.image.replace(/^\.?\//, '')}` : '',
 }));
 

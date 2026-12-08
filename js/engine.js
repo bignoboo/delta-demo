@@ -672,13 +672,15 @@ function keyPouchCards(profile) {
       const def = keyCardDef(card.name);
       return def ? { ...def, durability: card.durability } : null;
     })
-    .filter(Boolean);
+    .filter((card) => card && (card.map || 'dam') === activeMapId);
 }
 
 function availableKeyCards(profile) {
   const owned = new Set((profile.keyPouch || []).map((card) => card.name));
   const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => keyCardDef(name) && !owned.has(name));
-  return [...new Set(names)].map((name) => keyCardDef(name));
+  return [...new Set(names)]
+    .map((name) => keyCardDef(name))
+    .filter((card) => card && (card.map || 'dam') === activeMapId);
 }
 
 function depositKeyCard(profile, name) {
@@ -701,11 +703,11 @@ function depositKeyCard(profile, name) {
 }
 
 function keyRoomDefs(locId) {
-  return RULES.keyRooms.filter((room) => room.location === locId);
+  return RULES.keyRooms.filter((room) => room.location === locId && (room.map || 'dam') === activeMapId);
 }
 
 function keyRoomForCard(name) {
-  return RULES.keyRooms.find((room) => room.card === name) || null;
+  return RULES.keyRooms.find((room) => room.card === name && (room.map || 'dam') === activeMapId) || null;
 }
 
 function initKeyRooms(state, loc) {
@@ -764,10 +766,29 @@ function rollKeyRoomOutdoor(spec) {
   if (spec.kind === 'heart') {
     return chance(spec.chance) ? makeItem('非洲之心') : null;
   }
+  if (spec.kind === 'fixed') {
+    if (spec.chance != null && !chance(spec.chance)) return null;
+    return makeItem(spec.name);
+  }
+  if (spec.kind === 'choice') {
+    const options = spec.options || [];
+    if (!options.length) return null;
+    const optionsWithWeight = options.map((option) => ({
+      option,
+      weight: option.weight != null ? option.weight : (option.chance != null ? option.chance : null),
+    }));
+    const explicitTotal = optionsWithWeight.reduce((sum, entry) => sum + (entry.weight || 0), 0);
+    const missingCount = optionsWithWeight.filter((entry) => entry.weight == null).length;
+    for (const entry of optionsWithWeight) {
+      if (entry.weight == null) entry.weight = Math.max(0, 1 - explicitTotal) / Math.max(1, missingCount);
+    }
+    const picked = weightedPick(optionsWithWeight);
+    return picked ? rollKeyRoomOutdoor({ ...picked.option, chance: null }) : null;
+  }
+  if (spec.chance != null && !chance(spec.chance)) return null;
   if (spec.kind === 'card') {
-    if (!chance(spec.chance)) return null;
     const quality = pickQualityFromWeights(spec.qualityWeights);
-    const entry = pickItemForQuality(CARD_ITEMS, quality);
+    const entry = pickItemForQuality(CARD_ITEMS.filter((item) => (item.map || 'dam') === activeMapId), quality);
     return entry ? makeItem(entry.name) : null;
   }
   const entries = DATA.ITEMS.filter((item) => spec.categories.includes(item.category) && item.category !== '房卡' && item.subCat !== '地区限定藏品');
@@ -791,17 +812,18 @@ function addKeyRoomLoot(run, state, room) {
     state.containers.push(box);
     created.push(box);
   }
-  const outdoorItems = (room.def.outdoor || [])
-    .map((spec) => rollKeyRoomOutdoor(spec))
-    .filter(Boolean);
-  if (outdoorItems.length) {
-    const box = {
-      key: uid('keyroom'),
-      containerId: 'keyroom_outdoor',
-      name: `${room.name} · 露天物资`,
-      poolId: null,
-      tier: 'keyroom',
-      count: 1,
+  if (room.def.outdoor && room.def.outdoor.length && chance(RULES.keyCard.outdoorChance)) {
+    const outdoorItems = room.def.outdoor
+      .map((spec) => rollKeyRoomOutdoor(spec))
+      .filter(Boolean);
+    if (outdoorItems.length) {
+      const box = {
+        key: uid('keyroom'),
+        containerId: 'keyroom_outdoor',
+        name: `${room.name} · 露天物资`,
+        poolId: null,
+        tier: 'keyroom',
+        count: 1,
       taskOnly: false,
       opened: true,
       items: outdoorItems,
@@ -809,6 +831,7 @@ function addKeyRoomLoot(run, state, room) {
     };
     state.containers.push(box);
     created.push(box);
+    }
   }
   room.looted = true;
   return created;
@@ -1139,7 +1162,12 @@ function createRun(loadoutId, keyCards, mapId) {
   const loadout = RULES.loadouts[loadoutId];
   if (!loadout) throw new Error(`未知入局装备: ${loadoutId}`);
   const keys = Array.isArray(keyCards)
-    ? keyCards.map((card) => makeKeyCard(card.name || card, card.durability)).filter(Boolean).slice(0, RULES.keyCard.maxEquip)
+    ? keyCards
+      .filter((card) => {
+        const def = keyCardDef(card.name || card);
+        return def && (def.map || 'dam') === activeMapId;
+      })
+      .map((card) => makeKeyCard(card.name || card, card.durability)).filter(Boolean).slice(0, RULES.keyCard.expandedMaxEquip || RULES.keyCard.maxEquip)
     : [];
 
   const situationId = weightedPick([
@@ -1465,7 +1493,7 @@ function rollContainerItemsOnce(instance) {
     let entry = null;
     if (instance.containerId === 'lab_coat' && chance(RULES.loot.labCoatCardChance)) {
       const quality = pickQualityFromWeights(RULES.loot.cardQualityWeights);
-      entry = pickItemForQuality(CARD_ITEMS, quality);
+      entry = pickItemForQuality(CARD_ITEMS.filter((item) => (item.map || 'dam') === activeMapId), quality);
     }
     if (!entry) entry = rollItemFromEntries(pool.entries, tier, rollOptions);
     if (entry) items.push(makeItem(entry.name));

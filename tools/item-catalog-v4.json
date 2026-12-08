@@ -1110,7 +1110,8 @@
       "w": 1,
       "h": 1,
       "value": 4290000,
-      "image": "assets/items/item_122.png"
+      "image": "assets/items/item_122.png",
+      "map": "dam"
     },
     {
       "name": "变电站技术室",
@@ -1119,7 +1120,8 @@
       "w": 1,
       "h": 1,
       "value": 3630000,
-      "image": "assets/items/item_122.png"
+      "image": "assets/items/item_122.png",
+      "map": "dam"
     },
     {
       "name": "西楼调控房",
@@ -1128,7 +1130,8 @@
       "w": 1,
       "h": 1,
       "value": 540000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "西楼监视室",
@@ -1137,7 +1140,8 @@
       "w": 1,
       "h": 1,
       "value": 330000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "设备领用室",
@@ -1146,7 +1150,8 @@
       "w": 1,
       "h": 1,
       "value": 280000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "售票办公室",
@@ -1155,7 +1160,8 @@
       "w": 1,
       "h": 1,
       "value": 470000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "军营保管室",
@@ -1164,7 +1170,8 @@
       "w": 1,
       "h": 1,
       "value": 410000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "水泥厂宿舍201",
@@ -1173,7 +1180,8 @@
       "w": 1,
       "h": 1,
       "value": 360000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "中心贵宾室",
@@ -1182,7 +1190,8 @@
       "w": 1,
       "h": 1,
       "value": 320000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "水泥厂办公室",
@@ -1191,7 +1200,8 @@
       "w": 1,
       "h": 1,
       "value": 360000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "地下通道钥匙",
@@ -1200,7 +1210,8 @@
       "w": 1,
       "h": 1,
       "value": 210000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "西楼医务室",
@@ -1209,7 +1220,8 @@
       "w": 1,
       "h": 1,
       "value": 110000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "变电站宿舍",
@@ -1218,7 +1230,8 @@
       "w": 1,
       "h": 1,
       "value": 30000,
-      "image": "assets/items/item_123.png"
+      "image": "assets/items/item_123.png",
+      "map": "dam"
     },
     {
       "name": "红鲤王",
@@ -1889,6 +1902,182 @@
       "h": 4,
       "value": 1300000,
       "image": "assets/items/item_188.png"
+    },
+    {
+      "name": "车站售票室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "blue",
+      "w": 1,
+      "h": 1,
+      "value": 30000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "牧场管理房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "blue",
+      "w": 1,
+      "h": 1,
+      "value": 40000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "检查站库房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "blue",
+      "w": 1,
+      "h": 1,
+      "value": 230000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "运输机会议室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 430000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "小镇餐厅",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 520000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "酒店方片房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 640000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "酒店黑桃房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 1550000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "酒店将军房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 450000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "酒店王子房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 960000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "酒店国王房",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "red",
+      "w": 1,
+      "h": 1,
+      "value": 5600000,
+      "map": "longbow",
+      "image": "assets/items/item_122.png"
+    },
+    {
+      "name": "雷达站会议室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "purple",
+      "w": 1,
+      "h": 1,
+      "value": 440000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "实验楼办公室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 540000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "实验楼资料室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 930000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "雷达站控制室",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 580000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "雷达站数据中心",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 750000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
+    },
+    {
+      "name": "雷达站无人机平台",
+      "category": "房卡",
+      "subCat": "房卡",
+      "quality": "gold",
+      "w": 1,
+      "h": 1,
+      "value": 2500000,
+      "map": "longbow",
+      "image": "assets/items/item_123.png"
     }
   ]
 }

@@ -2001,7 +2001,711 @@ const DS_MAPS = {
         "rat": 0.5
       }
     },
-    "keyRooms": [],
+    "keyRooms": [
+      {
+        "id": "lb-station-ticket",
+        "name": "车站售票室",
+        "card": "车站售票室",
+        "location": "小火车站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "pc_case",
+            "count": 1
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          },
+          {
+            "id": "tool_cabinet",
+            "count": 1
+          }
+        ],
+        "outdoor": []
+      },
+      {
+        "id": "lb-pasture-office",
+        "name": "牧场管理房",
+        "card": "牧场管理房",
+        "location": "沙径牧场",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "travel_bag",
+            "count": 1
+          },
+          {
+            "id": "medical_bag",
+            "count": 1
+          },
+          {
+            "id": "tool_cabinet",
+            "count": 1
+          }
+        ],
+        "outdoor": []
+      },
+      {
+        "id": "lb-checkpoint-store",
+        "name": "检查站库房",
+        "card": "检查站库房",
+        "location": "检查站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "premium_box",
+            "count": 2
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          }
+        ],
+        "outdoor": []
+      },
+      {
+        "id": "lb-transport-meeting",
+        "name": "运输机会议室",
+        "card": "运输机会议室",
+        "location": "坠机之地",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "medical_bag",
+            "count": 2
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "医疗道具"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-town-restaurant",
+        "name": "小镇餐厅",
+        "card": "小镇餐厅",
+        "location": "阿米亚小镇",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "small_safe",
+            "count": 1
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "fixed",
+            "name": "奥莉维亚香槟",
+            "chance": 0.3
+          }
+        ]
+      },
+      {
+        "id": "lb-hotel-diamond",
+        "name": "酒店方片房",
+        "card": "酒店方片房",
+        "location": "钻石皇后酒店",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "premium_suitcase",
+            "count": 2
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "choice",
+            "options": [
+              {
+                "kind": "fixed",
+                "name": "名贵机械表",
+                "chance": 0.3
+              },
+              {
+                "kind": "item",
+                "categories": [
+                  "工艺藏品"
+                ],
+                "qualityWeights": {
+                  "purple": 0.6,
+                  "gold": 0.3,
+                  "red": 0.1
+                }
+              }
+            ]
+          },
+          {
+            "kind": "choice",
+            "options": [
+              {
+                "kind": "fixed",
+                "name": "名贵机械表",
+                "chance": 0.3
+              },
+              {
+                "kind": "item",
+                "categories": [
+                  "工艺藏品"
+                ],
+                "qualityWeights": {
+                  "purple": 0.6,
+                  "gold": 0.3,
+                  "red": 0.1
+                }
+              }
+            ]
+          },
+          {
+            "kind": "choice",
+            "options": [
+              {
+                "kind": "fixed",
+                "name": "名贵机械表",
+                "chance": 0.3
+              },
+              {
+                "kind": "item",
+                "categories": [
+                  "工艺藏品"
+                ],
+                "qualityWeights": {
+                  "purple": 0.6,
+                  "gold": 0.3,
+                  "red": 0.1
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "lb-hotel-spade",
+        "name": "酒店黑桃房",
+        "card": "酒店黑桃房",
+        "location": "钻石皇后酒店",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "pc",
+            "count": 1
+          },
+          {
+            "id": "pc_case",
+            "count": 1
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          },
+          {
+            "id": "medical_bag",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "card",
+            "chance": 1,
+            "qualityWeights": {
+              "blue": 0.1,
+              "purple": 0.4,
+              "gold": 0.3,
+              "red": 0.2
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-hotel-general",
+        "name": "酒店将军房",
+        "card": "酒店将军房",
+        "location": "钻石皇后酒店",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "pc",
+            "count": 1
+          },
+          {
+            "id": "backpack",
+            "count": 1
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-hotel-prince",
+        "name": "酒店王子房",
+        "card": "酒店王子房",
+        "location": "钻石皇后酒店",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "pc",
+            "count": 1
+          },
+          {
+            "id": "pc_case",
+            "count": 2
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品",
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品",
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-hotel-king",
+        "name": "酒店国王房",
+        "card": "酒店国王房",
+        "location": "钻石皇后酒店",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "big_safe",
+            "count": 2
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          },
+          {
+            "id": "backpack",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "工艺藏品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "card",
+            "chance": 1,
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-radar-meeting",
+        "name": "雷达站会议室",
+        "card": "雷达站会议室",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "suitcase",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-lab-office",
+        "name": "实验楼办公室",
+        "card": "实验楼办公室",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "lab_coat",
+            "count": 2
+          },
+          {
+            "id": "pc_case",
+            "count": 1
+          },
+          {
+            "id": "suitcase",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-lab-archive",
+        "name": "实验楼资料室",
+        "card": "实验楼资料室",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "server",
+            "count": 3
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-radar-control",
+        "name": "雷达站控制室",
+        "card": "雷达站控制室",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "storage_locker",
+            "count": 2
+          },
+          {
+            "id": "lab_coat",
+            "count": 1
+          },
+          {
+            "id": "pc_case",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-radar-data",
+        "name": "雷达站数据中心",
+        "card": "雷达站数据中心",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "server",
+            "count": 3
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      },
+      {
+        "id": "lb-radar-drone",
+        "name": "雷达站无人机平台",
+        "card": "雷达站无人机平台",
+        "location": "雷达站",
+        "map": "longbow",
+        "containers": [
+          {
+            "id": "air_storage",
+            "count": 2
+          },
+          {
+            "id": "big_safe",
+            "count": 1
+          }
+        ],
+        "outdoor": [
+          {
+            "kind": "fixed",
+            "name": "军用无人机",
+            "chance": 1
+          },
+          {
+            "kind": "fixed",
+            "name": "军用无人机",
+            "chance": 1
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          },
+          {
+            "kind": "item",
+            "categories": [
+              "电子物品"
+            ],
+            "qualityWeights": {
+              "purple": 0.6,
+              "gold": 0.3,
+              "red": 0.1
+            }
+          }
+        ]
+      }
+    ],
     "fishing": {
       "exclude": [
         "小型庄园",

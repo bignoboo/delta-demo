@@ -48,6 +48,7 @@ const app = {
   fishingTimer: null,
   fishingRaf: null,
   turtleBag: false,
+  keyBagExpanded: false,
 };
 
 const numberFormat = new Intl.NumberFormat('zh-CN');
@@ -365,7 +366,8 @@ function selectScreen() {
   const loadout = R.loadouts[app.selectedLoadout];
   const remaining = profile.cash - loadout.cost;
   const keyCards = Engine.keyPouchCards(profile);
-  const selectedKeys = app.selectedKeys.filter((name) => keyCards.some((card) => card.name === name)).slice(0, R.keyCard.maxEquip);
+  const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
+  const selectedKeys = app.selectedKeys.filter((name) => keyCards.some((card) => card.name === name)).slice(0, keyMax);
   return `<section class="screen screen--select">
     <header class="topbar">
       <button class="ghost-btn" data-action="back">← 返回</button>
@@ -428,11 +430,22 @@ function selectScreen() {
         </button>
       </div>
 
+      <div class="turtle-block">
+        <div>
+          <span class="eyebrow">KEY POUCH EXPANSION</span>
+          <strong>钥匙包扩容 · 单局携带上限提升</strong>
+          <small>购买后本局最多携带 ${R.keyCard.expandedMaxEquip} 张房卡，入局后消耗，每次对局需重新购买。</small>
+        </div>
+        <button class="btn ${app.keyBagExpanded ? 'btn--ghost' : 'btn--primary'}" data-action="buy-keybag" ${app.keyBagExpanded || profile.cash < R.keyCard.expandCost + loadout.cost ? 'disabled' : ''}>
+          ${app.keyBagExpanded ? '已购买 · 入局生效' : profile.cash < R.keyCard.expandCost + loadout.cost ? '资产不足' : `购买 ${money(R.keyCard.expandCost)}`}
+        </button>
+      </div>
+
       <div class="key-select-block">
         <div class="section-head section-head--tight">
           <span class="eyebrow">KEY POUCH</span>
           <h2>钥匙包</h2>
-          <p>最多携带 ${R.keyCard.maxEquip} 张房卡，已选 ${selectedKeys.length}/${R.keyCard.maxEquip}。房卡耐久 ${R.keyCard.durability}，每开一次房扣 ${R.keyCard.useCost}。</p>
+          <p>当前地图最多携带 ${keyMax} 张房卡，已选 ${selectedKeys.length}/${keyMax}。房卡按地图分类，只显示当前地图可用的房卡。</p>
         </div>
         ${keyCards.length
           ? `<div class="key-select-grid">${keyCards.map((card) => {
@@ -603,7 +616,7 @@ function matchScreen() {
         </div>
 
         <div class="mini-panel">
-          <span class="mini-panel__label">钥匙包 · ${run.keys.length}/${R.keyCard.maxEquip}</span>
+          <span class="mini-panel__label">钥匙包 · ${run.keys.length}/${run.keyMax || R.keyCard.maxEquip}</span>
           <strong>${run.keys.length ? run.keys.map((card) => `${esc(card.name)}（${card.durability}）`).join('、') : '未携带房卡'}</strong>
           <small>${run.keys.length ? '开卡时消耗耐久' : '在特勤处钥匙包中选择'}</small>
         </div>
@@ -860,7 +873,7 @@ function keyPouchScreen() {
       <div class="section-head section-head--tight">
         <span class="eyebrow">KEY POUCH</span>
         <h1>钥匙包</h1>
-        <p>存入后的房卡不能取出，也不能卖出。入局时最多携带 ${R.keyCard.maxEquip} 张；每开一次钥匙房消耗 ${R.keyCard.useCost} 点耐久，耐久归零销毁。</p>
+        <p>存入后的房卡不能取出，也不能卖出。房卡按地图分类；入局时默认最多携带 ${R.keyCard.maxEquip} 张，购买扩容后本局最多 ${R.keyCard.expandedMaxEquip} 张。每开一次钥匙房消耗 ${R.keyCard.useCost} 点耐久，耐久归零销毁。</p>
       </div>
 
       <div class="keypouch-grid">
@@ -2687,12 +2700,13 @@ function startMiniGame() {
   const enemyId = enemyLoadoutOf(overlay.payload);
   const enemyDef = R.loadouts[enemyId] || R.loadouts.standard;
   if (!overlay.enemyState) {
+    const armorMultiplier = Number(overlay.payload?.enemyArmorMultiplier) || 1;
     overlay.enemyState = {
       loadoutId: enemyId,
       health: enemyDef.health,
       maxHealth: enemyDef.health,
-      armor: enemyDef.armor,
-      maxArmor: enemyDef.armor,
+      armor: Math.round(enemyDef.armor * armorMultiplier),
+      maxArmor: Math.round(enemyDef.armor * armorMultiplier),
     };
   }
   const playerEl = document.getElementById('mg-player');
@@ -3969,6 +3983,7 @@ function handleAmbushRoll() {
     kind: 'ambush',
     matchup: opponent.type,
     mandatory: true,
+    enemyArmorMultiplier: 0.5,
     squad,
     lootLoadout: opponent.loadout,
     locId: run.position,
@@ -4036,6 +4051,7 @@ function handleTailGo() {
     kind: 'sneak',
     matchup: Engine.matchupOf(run.loadoutId, squad.loadout),
     mandatory: true,
+    enemyArmorMultiplier: 0.5,
     squad,
     lootLoadout: squad.loadout,
     locId: run.position,
@@ -4381,10 +4397,13 @@ function startRun() {
   app.profile.cash -= loadout.cost;
   app.profile.stats.spentTotal = (Number(app.profile.stats.spentTotal) || 0) + loadout.cost;
   Engine.refreshMaxAssets(app.profile);
-  const keyCards = app.profile.keyPouch
+  const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
+  const keyCards = Engine.keyPouchCards(app.profile)
     .filter((card) => app.selectedKeys.includes(card.name))
-    .slice(0, R.keyCard.maxEquip);
+    .slice(0, keyMax);
   app.run = Engine.createRun(loadout.id, keyCards, app.selectedMap);
+  app.run.keyMax = keyMax;
+  app.keyBagExpanded = false;
   if (app.turtleBag) {
     app.run.bag = Engine.createGrid(R.turtleBag.w, R.turtleBag.h);
     app.run.turtleBag = true;
@@ -4654,6 +4673,8 @@ const actions = {
     const mapId = element.dataset.map === 'longbow' ? 'longbow' : 'dam';
     Engine.activateMap(mapId);
     app.selectedMap = mapId;
+    const validNames = new Set(Engine.keyPouchCards(app.profile).map((card) => card.name));
+    app.selectedKeys = app.selectedKeys.filter((name) => validNames.has(name));
     render();
   },
   'to-market': () => go('market'),
@@ -4756,13 +4777,16 @@ const actions = {
   },
   'toggle-key': (element) => {
     const name = element.dataset.name;
+    const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
+    const valid = Engine.keyPouchCards(app.profile).some((card) => card.name === name);
+    if (!valid) return;
     const index = app.selectedKeys.indexOf(name);
     if (index >= 0) {
       app.selectedKeys.splice(index, 1);
-    } else if (app.selectedKeys.length < R.keyCard.maxEquip) {
+    } else if (app.selectedKeys.length < keyMax) {
       app.selectedKeys.push(name);
     } else {
-      toast(`最多携带 ${R.keyCard.maxEquip} 张房卡。`, 'bad');
+      toast(`最多携带 ${keyMax} 张房卡。`, 'bad');
       return;
     }
     render();
@@ -4791,6 +4815,24 @@ const actions = {
     persist();
     render();
     toast('已购买龟包，本局背包将扩容至 5×8。', 'good');
+  },
+  'buy-keybag': () => {
+    if (app.keyBagExpanded) {
+      toast('本局已经扩容过钥匙包了。', 'bad');
+      return;
+    }
+    const loadout = R.loadouts[app.selectedLoadout];
+    if (app.profile.cash < R.keyCard.expandCost + loadout.cost) {
+      toast('资产不足以同时购买钥匙包扩容和当前起装。', 'bad');
+      return;
+    }
+    app.profile.cash -= R.keyCard.expandCost;
+    app.profile.stats.spentTotal = (Number(app.profile.stats.spentTotal) || 0) + R.keyCard.expandCost;
+    app.keyBagExpanded = true;
+    Engine.refreshMaxAssets(app.profile);
+    persist();
+    render();
+    toast(`已购买钥匙包扩容，本局最多携带 ${R.keyCard.expandedMaxEquip} 张房卡。`, 'good');
   },
   'open-bag': () => openBagOverlay(null),
   'open-map': () => {

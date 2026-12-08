@@ -52,6 +52,9 @@ const DS_RULES = {
     durability: 20,
     useCost: 2,
     maxEquip: 4,
+    expandedMaxEquip: 9,
+    expandCost: 500000,
+    outdoorChance: 0.2,
   },
 
   keyRoom: {
