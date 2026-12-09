@@ -838,7 +838,7 @@ function collectionScreen() {
           <div class="collection-list">
             ${list.map((item) => {
               const owned = profile.collection.includes(item.name);
-              return `<div class="collection-item ${owned ? 'is-owned' : ''}">
+              return `<div class="collection-item ${owned ? 'is-owned' : ''} ${tab === 'fish' ? 'is-clickable' : ''}" ${tab === 'fish' ? `data-action="fish-info" data-name="${esc(item.name)}" role="button" tabindex="0"` : ''}>
                 ${itemThumb(item)}
                 <div><strong>${item.name}</strong><small>${item.subCat ? `${item.subCat} · ` : ''}${item.w}×${item.h} · ${item.category === '鱼类' ? `${numberFormat.format(item.fishValue || item.value)} 鱼币` : money(item.value)}</small></div>
                 <span>${owned ? '已收藏' : '未获得'}</span>
@@ -856,6 +856,40 @@ function collectionScreen() {
       </div>
     </main>
   </section>`;
+}
+
+function openFishInfo(name) {
+  const item = ITEM_DEFS[name];
+  if (!item || item.category !== '鱼类') return;
+  const fishing = Engine.MAPS.longbow && Engine.MAPS.longbow.fishing;
+  const habitat = fishing && fishing.habitats ? fishing.habitats[name] : null;
+  const locations = habitat === 'all'
+    ? (fishing.locations || [])
+    : (Array.isArray(habitat) ? habitat : []);
+  const rod = fishing && Array.isArray(fishing.rods)
+    ? fishing.rods.find((entry) => (entry.fish || []).includes(name))
+    : null;
+  const qualityLabel = { purple: '紫色', gold: '金色', red: '红色', blue: '蓝色' }[item.quality] || item.quality;
+  dialog({
+    kicker: 'FISH CODEX / 鱼类图鉴',
+    title: item.name,
+    wide: true,
+    closable: true,
+    actions: [],
+    body: `<div class="fish-detail">
+      <div class="fish-detail__art">${itemArt(item, 'fish-detail__image')}<span class="q-badge q-${item.quality}">${esc(qualityLabel)}品质</span></div>
+      <div class="fish-detail__copy">
+        <p class="fish-detail__lead">长弓溪谷鱼类图鉴</p>
+        <dl class="fish-detail__stats">
+          <div><dt>品质</dt><dd>${esc(qualityLabel)}</dd></div>
+          <div><dt>容量</dt><dd>${item.w}×${item.h}</dd></div>
+          <div><dt>价值</dt><dd>${numberFormat.format(item.fishValue || item.value)} 鱼币</dd></div>
+          <div><dt>所需鱼竿</dt><dd>${rod ? esc(rod.name) : '未知'}</dd></div>
+        </dl>
+        <div class="fish-detail__section"><span>出没点位</span><div class="fish-detail__tags">${locations.length ? locations.map((location) => `<i>${esc(location)}</i>`).join('') : '<em>暂无记录</em>'}</div></div>
+      </div>
+    </div>`,
+  });
 }
 
 function keyPouchScreen() {
@@ -5063,6 +5097,7 @@ const actions = {
   'collect-fish': collectFish,
   'collect-out': collectOut,
   'collect-region': collectRegion,
+  'fish-info': (element) => openFishInfo(element.dataset.name),
   'collection-tab': (element) => {
     const tab = element.dataset.tab;
     app.collectionTab = ['red', 'limited', 'fish', 'out', 'region'].includes(tab) ? tab : 'red';

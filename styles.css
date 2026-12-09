@@ -5143,3 +5143,24 @@ ul {
 .loot-head-title { display:flex; align-items:center; gap:8px; }
 .loot-head-tools { display:flex; align-items:center; gap:5px; flex-wrap:wrap; justify-content:flex-end; }
 .loot-head-tools .btn { padding:4px 6px; font-size:10px; letter-spacing:0; }
+.collection-item.is-clickable { cursor:pointer; }
+.collection-item.is-clickable:hover { border-color:rgba(159,227,195,.55); background:rgba(159,227,195,.06); }
+.fish-detail { display:grid; grid-template-columns:minmax(160px,240px) 1fr; gap:18px; align-items:start; }
+.fish-detail__art { position:relative; display:flex; justify-content:center; padding:12px; background:rgba(255,255,255,.03); border:1px solid rgba(159,227,195,.18); border-radius:8px; }
+.fish-detail__image { width:100%; max-height:260px; object-fit:contain; }
+.fish-detail__art .q-badge { position:absolute; top:8px; right:8px; }
+.fish-detail__lead { margin:0 0 12px; color:var(--muted-bright); font-family:var(--font-mono); font-size:11px; }
+.fish-detail__stats { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:0 0 16px; }
+.fish-detail__stats > div { padding:9px 10px; border:1px solid rgba(255,255,255,.08); border-radius:6px; }
+.fish-detail__stats dt { color:var(--muted); font-size:10px; }
+.fish-detail__stats dd { margin:4px 0 0; color:#dff8ec; font-size:14px; }
+.fish-detail__section > span { display:block; margin-bottom:8px; color:var(--muted-bright); font-family:var(--font-mono); font-size:10px; letter-spacing:.08em; }
+.fish-detail__tags { display:flex; flex-wrap:wrap; gap:6px; }
+.fish-detail__tags i { padding:4px 7px; border:1px solid rgba(159,227,195,.25); border-radius:4px; color:#bdebd6; font-style:normal; font-size:11px; }
+.fish-detail__tags em { color:var(--muted); font-style:normal; font-size:12px; }
+@media (max-width:640px) { .fish-detail { grid-template-columns:1fr; } .fish-detail__image { max-height:180px; } }
+.q-badge { display:inline-block; padding:4px 8px; border:1px solid rgba(255,255,255,.25); border-radius:4px; background:rgba(6,10,8,.78); color:#e9f7ef; font-size:11px; font-weight:700; }
+.q-badge.q-purple { color:#d9b8ff; border-color:rgba(191,137,255,.6); }
+.q-badge.q-gold { color:#ffe08a; border-color:rgba(255,209,102,.65); }
+.q-badge.q-red { color:#ff9b9b; border-color:rgba(255,107,107,.65); }
+.q-badge.q-blue { color:#9ed8ff; border-color:rgba(114,184,255,.6); }
