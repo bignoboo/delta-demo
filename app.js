@@ -1716,12 +1716,18 @@ function lootOverlayHtml() {
       <span>待整理 ${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</span>
     </div>
     <div class="loot-layout loot-layout--staging">
-      <button class="loot-staging-box" data-action="open-staging">
-        <span class="eyebrow">STAGING</span>
-        <strong>待整理区</strong>
-        <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
-        <i>点击打开，可拖动物资整理</i>
-      </button>
+      <div class="loot-staging-block">
+        <button class="loot-staging-box" data-action="open-staging">
+          <span class="eyebrow">STAGING</span>
+          <strong>待整理区</strong>
+          <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
+          <i>点击打开，可拖动物资整理</i>
+        </button>
+        <div class="loot-staging-tools">
+          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="purple">丢弃所有紫色物资</button>
+          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="gold">丢弃所有金色物资</button>
+        </div>
+      </div>
       <div class="loot-boxes">
         <span class="overlay-note">容器</span>
         ${boxHtml || '<p class="empty-line">没有容器。</p>'}
@@ -1856,27 +1862,37 @@ function takeAllLoot() {
   const overlay = app.overlay;
   if (!run || !overlay || overlay.type !== 'loot') return;
   const locState = Engine.ensureLocation(run, overlay.locId);
-  let moved = 0;
+  const candidates = [];
   for (const container of locState.containers) {
     if (!container.opened) continue;
     for (const item of container.items.slice()) {
-      if (Engine.placeItemAuto(run.bag, item)) {
-        container.items.splice(container.items.indexOf(item), 1);
-        moved += 1;
-      }
+      candidates.push({
+        item,
+        remove: () => {
+          const index = container.items.indexOf(item);
+          if (index >= 0) container.items.splice(index, 1);
+        },
+      });
     }
   }
   if (locState.outdoor) {
-    if (Engine.placeItemAuto(run.bag, locState.outdoor)) {
-      locState.outdoor = null;
-      moved += 1;
-    }
+    candidates.push({ item: locState.outdoor, remove: () => { locState.outdoor = null; } });
   }
   for (const item of (locState.outdoorExtras || []).slice()) {
-    if (Engine.placeItemAuto(run.bag, item)) {
-      locState.outdoorExtras = (locState.outdoorExtras || []).filter((entry) => entry.uid !== item.uid);
-      moved += 1;
-    }
+    candidates.push({
+      item,
+      remove: () => {
+        locState.outdoorExtras = (locState.outdoorExtras || []).filter((entry) => entry.uid !== item.uid);
+      },
+    });
+  }
+  const qualityOrder = { red: 0, gold: 1, purple: 2 };
+  candidates.sort((a, b) => (qualityOrder[a.item.quality] ?? 9) - (qualityOrder[b.item.quality] ?? 9));
+  let moved = 0;
+  for (const candidate of candidates) {
+    if (!Engine.placeItemAuto(run.bag, candidate.item)) continue;
+    candidate.remove();
+    moved += 1;
   }
   persist();
   renderOverlay();
@@ -1932,7 +1948,14 @@ function stagingOverlayHtml() {
 
   const body = `<div class="staging-layout">
     <section class="staging-column" data-staging-drop="true">
-      <div class="bag-block__head"><span>待整理区</span><small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small></div>
+      <div class="bag-block__head">
+        <span>待整理区</span>
+        <div class="staging-head-tools">
+          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="purple">丢弃所有紫色物资</button>
+          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="gold">丢弃所有金色物资</button>
+        </div>
+        <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
+      </div>
       <div class="staging-list">${items || '<p class="empty-line">把背包或保险箱里的物资拖到这里，或点击物资选择移入。</p>'}</div>
     </section>
     <section class="staging-bag">
@@ -2033,8 +2056,19 @@ function finishSearch() {
         title: '你惊动了乌鲁鲁！',
         body: '<p>由于你痛杀鼠鼠，你惊动了乌鲁鲁！本局选择撤离时，100% 会遭遇堵撤离点。</p>',
         closable: false,
-        actions: [{ label: '继续', tone: 'btn--primary', onClick: () => { app.overlay = null; render(); } }],
+        actions: [{ label: '继续', tone: 'btn--primary', onClick: () => {
+          app.overlay = null;
+          if (run.pendingMove) {
+            completePendingMove(run.pendingMove);
+            return;
+          }
+          render();
+        } }],
       });
+      return;
+    }
+    if (run.pendingMove) {
+      completePendingMove(run.pendingMove);
       return;
     }
     render();
@@ -3291,6 +3325,7 @@ function doMove(locId) {
     endRun();
     return;
   }
+  run.pendingMove = null;
   const state = currentLocState();
   const ai = Engine.checkAi(run, state, 'action');
   if (run.over) {
@@ -3298,14 +3333,17 @@ function doMove(locId) {
     return;
   }
   if (ai && ai.ambush) {
+    run.pendingMove = locId;
     persist();
     openAiCounter(state);
     return;
   }
+  run.pendingMove = locId;
   if (!handleCoreActionEvent(state)) return;
   if (run.detectionPending) {
     run.detectionPending = false;
     if (Engine.chance(R.detection.moveCounterChance)) {
+      run.pendingMove = locId;
       persist();
       openAiCounter(state, { detection: true });
       return;
@@ -3316,6 +3354,7 @@ function doMove(locId) {
   if (run.codeRatPending === run.position) run.codeRatPending = null;
   run.avoidLock = false;
   run.avoidExtraction = null;
+  run.pendingMove = null;
   run.position = locId;
   if (!run.visited.includes(locId)) run.visited.push(locId);
   const targetState = Engine.ensureLocation(run, locId);
@@ -3327,6 +3366,27 @@ function doMove(locId) {
   if (handleEntryDetection(targetState)) return;
   const event = Engine.rollEntryEvent(run, locId);
   handleEntryEvent(event, targetState);
+}
+
+function completePendingMove(locId) {
+  const run = app.run;
+  if (!run || run.over || !locId) return false;
+  run.pendingMove = null;
+  const current = D.LOCATION_BY_ID[run.position];
+  if (!current || !current.adj.includes(locId)) {
+    persist();
+    render();
+    return false;
+  }
+  run.position = locId;
+  if (!run.visited.includes(locId)) run.visited.push(locId);
+  const targetState = Engine.ensureLocation(run, locId);
+  targetState.visited = true;
+  Engine.addLog(run, `战斗结束后继续前进，抵达 ${D.LOCATION_BY_ID[locId].name}。`, 'good');
+  persist();
+  render();
+  toast(`已前进到 ${D.LOCATION_BY_ID[locId].name}。`, 'good');
+  return true;
 }
 
 function doSearch() {
@@ -3920,6 +3980,8 @@ function handleFightAvoid() {
     Engine.addLog(run, '你避开了乌鲁鲁的堵截，封锁暂时松动。', 'warn');
   }
   app.overlay = null;
+  const pendingMove = run.pendingMove;
+  if (pendingMove && completePendingMove(pendingMove)) return;
   persist();
   render();
   toast(blocked ? '已避其锋芒：该撤离点不可用，请选择其他撤离点，或先前进。' : '已避其锋芒：该点位只能前进或撤离。', 'warn');
@@ -3935,6 +3997,8 @@ function handleFightLeave() {
     return;
   }
   app.overlay = null;
+  const pendingMove = run.pendingMove;
+  if (pendingMove && completePendingMove(pendingMove)) return;
   persist();
   render();
 }
@@ -4940,6 +5004,19 @@ const actions = {
     persist();
     renderOverlay();
     toast('物资已从待整理区丢弃。', 'good');
+  },
+  'staging-discard-quality': (element) => {
+    const run = app.run;
+    if (!run) return;
+    const quality = element.dataset.quality === 'gold' ? 'gold' : 'purple';
+    const result = Engine.discardStagingByQuality(run, quality);
+    if (!result.ok) {
+      toast(result.message, 'bad');
+      return;
+    }
+    persist();
+    renderOverlay();
+    toast(`已丢弃 ${result.count} 件${quality === 'gold' ? '金色' : '紫色'}物资，价值 ${money(result.value)}。`, 'good');
   },
   'staging-move': (element) => {
     const run = app.run;

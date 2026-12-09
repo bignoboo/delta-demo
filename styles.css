@@ -5135,3 +5135,8 @@ ul {
 .save-action small { display:block; margin-top:6px; color:#8fa; font-size:11px; line-height:1.5; }
 .save-action:hover { border-color:#9fe3c3; background:rgba(159,227,195,.08); }
 @media (max-width:640px) { .save-actions-grid { grid-template-columns:1fr; } }
+.loot-staging-block { display:flex; flex-direction:column; gap:8px; }
+.loot-staging-tools { display:flex; flex-direction:column; gap:6px; }
+.loot-staging-tools .btn { width:100%; font-size:11px; }
+.staging-head-tools { display:flex; gap:6px; flex-wrap:wrap; margin-left:auto; }
+.staging-head-tools .btn { padding:5px 7px; font-size:10px; }

@@ -1035,6 +1035,14 @@ assert(
   !lbKeyRunNoOutdoor.locations['雷达站'].containers.some((container) => container.containerId === 'keyroom_outdoor'),
   '钥匙房露天物资有概率为空'
 );
+const discardRun = Engine.createRun('standard', [], 'dam');
+discardRun.staging = ['名贵机械表', '纯金打火机', '爽身粉'].map((name) => Engine.makeItem(name));
+const discardedPurple = Engine.discardStagingByQuality(discardRun, 'purple');
+assert(discardedPurple.ok && discardedPurple.count === 1, '批量丢弃紫色物资');
+assert(discardRun.staging.length === 2 && !discardRun.staging.some((item) => item.quality === 'purple'), '紫色物资从待整理区消失');
+const discardedGold = Engine.discardStagingByQuality(discardRun, 'gold');
+assert(discardedGold.ok && discardedGold.count === 1, '批量丢弃金色物资');
+assert(discardRun.staging.length === 1 && discardRun.staging[0].quality === 'red', '保留红色物资');
 Engine.createRun('standard', [], 'dam');
 assert(Engine.DATA.LOCATIONS.length === 27 && Engine.RULES.mapName === '零号大坝', '切回大坝');
 

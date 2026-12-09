@@ -426,6 +426,18 @@ function discardInventoryItem(run, source, itemUid) {
   return { ok: true, message: '物资已丢弃', item: removed };
 }
 
+function discardStagingByQuality(run, quality) {
+  if (!run || !Array.isArray(run.staging)) return { ok: false, message: '对局不存在' };
+  const removed = run.staging.filter((item) => item && item.quality === quality);
+  if (!removed.length) return { ok: false, message: '待整理区没有这种品质的物资' };
+  run.staging = run.staging.filter((item) => !item || item.quality !== quality);
+  return {
+    ok: true,
+    count: removed.length,
+    value: removed.reduce((sum, item) => sum + (Number(item.value) || 0), 0),
+  };
+}
+
 function rotateItem(run, source, itemUid) {
   if (!run) return { ok: false, message: '对局不存在' };
   let item = null;
@@ -973,6 +985,7 @@ function normalizeRun(run) {
   run.repairs = Number(run.repairs) || 0;
   run.minutes = Number(run.minutes) || 0;
   run.timeWarningShown = Boolean(run.timeWarningShown);
+  run.pendingMove = typeof run.pendingMove === 'string' ? run.pendingMove : null;
   run.actions = Number(run.actions) || 0;
   return run;
 }
@@ -1279,6 +1292,7 @@ function createRun(loadoutId, keyCards, mapId) {
     ravenGone: false,
     minutes: RULES.time.minutes,
     timeWarningShown: false,
+    pendingMove: null,
     actions: 0,
     position: startLoc.id,
     landingSite: playerSite.name,
@@ -2853,6 +2867,7 @@ const Engine = {
   moveInventoryItem,
   moveWithinGrid,
   discardInventoryItem,
+  discardStagingByQuality,
   rotateItem,
   stagingValue,
   clearStaging,
