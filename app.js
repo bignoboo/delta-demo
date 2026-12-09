@@ -1709,6 +1709,8 @@ function lootOverlayHtml() {
       <button class="btn btn--small btn--ghost" data-action="loot-drop" data-key="${key}" data-uid="${item.uid}">放弃</button>
     </div>
   </div>`).join('');
+  const purpleLootCount = items.filter(({ item }) => item.quality === 'purple').length;
+  const goldLootCount = items.filter(({ item }) => item.quality === 'gold').length;
 
   const body = `<div class="loot-summary">
       <span>背包 ${run.bag.items.length}/${Engine.gridCells(run.bag)} 格 · ${money(Engine.bagValue(run))}</span>
@@ -1716,18 +1718,12 @@ function lootOverlayHtml() {
       <span>待整理 ${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</span>
     </div>
     <div class="loot-layout loot-layout--staging">
-      <div class="loot-staging-block">
-        <button class="loot-staging-box" data-action="open-staging">
-          <span class="eyebrow">STAGING</span>
-          <strong>待整理区</strong>
-          <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
-          <i>点击打开，可拖动物资整理</i>
-        </button>
-        <div class="loot-staging-tools">
-          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="purple">丢弃所有紫色物资</button>
-          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="gold">丢弃所有金色物资</button>
-        </div>
-      </div>
+      <button class="loot-staging-box" data-action="open-staging">
+        <span class="eyebrow">STAGING</span>
+        <strong>待整理区</strong>
+        <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
+        <i>点击打开，可拖动物资整理</i>
+      </button>
       <div class="loot-boxes">
         <span class="overlay-note">容器</span>
         ${boxHtml || '<p class="empty-line">没有容器。</p>'}
@@ -1735,7 +1731,13 @@ function lootOverlayHtml() {
         ${(locState.outdoorExtras || []).map((item) => `<div class="loot-box is-open">${itemThumb(item)}<div class="loot-box__copy"><strong>露天额外</strong><small>${esc(item.name)}</small></div></div>`).join('')}
       </div>
       <div class="loot-items">
-        <div class="loot-items__head"><span>待拾取</span><small>${items.length} 件</small></div>
+        <div class="loot-items__head">
+          <div class="loot-head-title"><span>待拾取</span><small>${items.length} 件</small></div>
+          <div class="loot-head-tools">
+            <button class="btn btn--small btn--ghost" data-action="loot-discard-quality" data-quality="purple" ${purpleLootCount ? '' : 'disabled'}>丢弃所有紫色物资</button>
+            <button class="btn btn--small btn--ghost" data-action="loot-discard-quality" data-quality="gold" ${goldLootCount ? '' : 'disabled'}>丢弃所有金色物资</button>
+          </div>
+        </div>
         ${itemHtml || '<p class="empty-line">还没有开出东西。点击左侧容器开启。</p>'}
       </div>
     </div>`;
@@ -1948,14 +1950,7 @@ function stagingOverlayHtml() {
 
   const body = `<div class="staging-layout">
     <section class="staging-column" data-staging-drop="true">
-      <div class="bag-block__head">
-        <span>待整理区</span>
-        <div class="staging-head-tools">
-          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="purple">丢弃所有紫色物资</button>
-          <button class="btn btn--small btn--ghost" data-action="staging-discard-quality" data-quality="gold">丢弃所有金色物资</button>
-        </div>
-        <small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small>
-      </div>
+      <div class="bag-block__head"><span>待整理区</span><small>${run.staging.length} 件 · ${money(Engine.stagingValue(run))}</small></div>
       <div class="staging-list">${items || '<p class="empty-line">把背包或保险箱里的物资拖到这里，或点击物资选择移入。</p>'}</div>
     </section>
     <section class="staging-bag">
@@ -5005,18 +5000,40 @@ const actions = {
     renderOverlay();
     toast('物资已从待整理区丢弃。', 'good');
   },
-  'staging-discard-quality': (element) => {
+  'loot-discard-quality': (element) => {
     const run = app.run;
-    if (!run) return;
+    const overlay = app.overlay;
+    if (!run || !overlay || overlay.type !== 'loot') return;
     const quality = element.dataset.quality === 'gold' ? 'gold' : 'purple';
-    const result = Engine.discardStagingByQuality(run, quality);
-    if (!result.ok) {
-      toast(result.message, 'bad');
+    const locState = Engine.ensureLocation(run, overlay.locId);
+    let count = 0;
+    let value = 0;
+    for (const container of locState.containers) {
+      if (!container.opened) continue;
+      const removed = container.items.filter((item) => item.quality === quality);
+      if (!removed.length) continue;
+      count += removed.length;
+      value += removed.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+      container.items = container.items.filter((item) => item.quality !== quality);
+    }
+    if (locState.outdoor && locState.outdoor.quality === quality) {
+      count += 1;
+      value += Number(locState.outdoor.value) || 0;
+      locState.outdoor = null;
+    }
+    const extraRemoved = (locState.outdoorExtras || []).filter((item) => item.quality === quality);
+    if (extraRemoved.length) {
+      count += extraRemoved.length;
+      value += extraRemoved.reduce((sum, item) => sum + (Number(item.value) || 0), 0);
+      locState.outdoorExtras = (locState.outdoorExtras || []).filter((item) => item.quality !== quality);
+    }
+    if (!count) {
+      toast('待拾取区没有这种品质的物资。', 'bad');
       return;
     }
     persist();
     renderOverlay();
-    toast(`已丢弃 ${result.count} 件${quality === 'gold' ? '金色' : '紫色'}物资，价值 ${money(result.value)}。`, 'good');
+    toast(`已丢弃 ${count} 件${quality === 'gold' ? '金色' : '紫色'}物资，价值 ${money(value)}。`, 'good');
   },
   'staging-move': (element) => {
     const run = app.run;
