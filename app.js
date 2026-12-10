@@ -838,7 +838,8 @@ function collectionScreen() {
           <div class="collection-list">
             ${list.map((item) => {
               const owned = profile.collection.includes(item.name);
-              return `<div class="collection-item ${owned ? 'is-owned' : ''} ${tab === 'fish' ? 'is-clickable' : ''}" ${tab === 'fish' ? `data-action="fish-info" data-name="${esc(item.name)}" role="button" tabindex="0"` : ''}>
+              const detailAction = tab === 'fish' ? 'fish-info' : 'collection-info';
+              return `<div class="collection-item ${owned ? 'is-owned' : ''} is-clickable" data-action="${detailAction}" data-name="${esc(item.name)}" role="button" tabindex="0">
                 ${itemThumb(item)}
                 <div><strong>${item.name}</strong><small>${item.subCat ? `${item.subCat} · ` : ''}${item.w}×${item.h} · ${item.category === '鱼类' ? `${numberFormat.format(item.fishValue || item.value)} 鱼币` : money(item.value)}</small></div>
                 <span>${owned ? '已收藏' : '未获得'}</span>
@@ -856,6 +857,60 @@ function collectionScreen() {
       </div>
     </main>
   </section>`;
+}
+
+function collectionItemSources(item) {
+  if (item.subCat === '地区限定藏品') {
+    const special = Engine.MAPS.longbow && Engine.MAPS.longbow.specialOutdoor;
+    const rule = special && special[item.name];
+    const points = rule && Array.isArray(rule.points) ? rule.points : [];
+    return [
+      '长弓溪谷露天额外刷新',
+      ...(points.length ? [`刷新点位：${points.join('、')}`] : []),
+    ];
+  }
+  if (item.category === '绝版藏品') {
+    return ['交易行鱼币兑换'];
+  }
+  if (item.category === '限定藏品') {
+    const labels = {
+      活动藏品: '局内活动事件、空投物资',
+      限定手办: '手办活动事件、空投物资',
+      联动藏品: '联动活动事件、空投物资',
+      节日藏品: '节日活动事件、实验服、旅行袋',
+    };
+    return [labels[item.subCat] || '局内活动事件、空投物资', '交易行老虎机'];
+  }
+  if (Array.isArray(item.from) && item.from.length) {
+    return [`容器：${item.from.join('、')}`];
+  }
+  return ['局内搜索 / 交易行'];
+}
+
+function openCollectionItemInfo(name) {
+  const item = ITEM_DEFS[name];
+  if (!item || item.category === '鱼类') return;
+  const qualityLabel = { purple: '紫色', gold: '金色', red: '红色', blue: '蓝色' }[item.quality] || item.quality;
+  const sources = collectionItemSources(item);
+  dialog({
+    kicker: 'COLLECTION / 藏品',
+    title: item.name,
+    wide: true,
+    closable: true,
+    actions: [],
+    body: `<div class="fish-detail item-detail">
+      <div class="fish-detail__art">${itemArt(item, 'fish-detail__image')}<span class="q-badge q-${item.quality}">${esc(qualityLabel)}品质</span></div>
+      <div class="fish-detail__copy">
+        <p class="fish-detail__lead">收藏室 · ${esc(item.subCat || item.category)}</p>
+        <dl class="fish-detail__stats">
+          <div><dt>品质</dt><dd>${esc(qualityLabel)}</dd></div>
+          <div><dt>容量</dt><dd>${item.w}×${item.h}</dd></div>
+          <div><dt>价值</dt><dd>${money(item.value)}</dd></div>
+        </dl>
+        <div class="fish-detail__section"><span>获取途径</span><div class="fish-detail__tags">${sources.map((source) => `<i>${esc(source)}</i>`).join('')}</div></div>
+      </div>
+    </div>`,
+  });
 }
 
 function openFishInfo(name) {
@@ -5098,6 +5153,7 @@ const actions = {
   'collect-out': collectOut,
   'collect-region': collectRegion,
   'fish-info': (element) => openFishInfo(element.dataset.name),
+  'collection-info': (element) => openCollectionItemInfo(element.dataset.name),
   'collection-tab': (element) => {
     const tab = element.dataset.tab;
     app.collectionTab = ['red', 'limited', 'fish', 'out', 'region'].includes(tab) ? tab : 'red';
