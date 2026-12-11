@@ -678,21 +678,22 @@ function keyCardDef(name) {
   return def && def.category === '房卡' ? def : null;
 }
 
-function keyPouchCards(profile) {
+function keyPouchCards(profile, mapId) {
   return (profile.keyPouch || [])
     .map((card) => {
       const def = keyCardDef(card.name);
       return def ? { ...def, durability: card.durability } : null;
     })
-    .filter((card) => card && (card.map || 'dam') === activeMapId);
+    .filter((card) => card && (!mapId || (card.map || 'dam') === mapId));
 }
 
-function availableKeyCards(profile) {
+function availableKeyCards(profile, mapId) {
   const owned = new Set((profile.keyPouch || []).map((card) => card.name));
-  const names = [...profile.stash.bag, ...profile.stash.safe].filter((name) => keyCardDef(name) && !owned.has(name));
+  const names = [...profile.stash.bag, ...profile.stash.safe, ...(profile.warehouse || [])]
+    .filter((name) => keyCardDef(name) && !owned.has(name));
   return [...new Set(names)]
     .map((name) => keyCardDef(name))
-    .filter((card) => card && (card.map || 'dam') === activeMapId);
+    .filter((card) => card && (!mapId || (card.map || 'dam') === mapId));
 }
 
 function depositKeyCard(profile, name) {
@@ -707,8 +708,13 @@ function depositKeyCard(profile, name) {
     index = profile.stash.safe.indexOf(name);
     place = 'safe';
   }
-  if (index < 0) return { ok: false, message: '仓库里没有这张房卡' };
-  profile.stash[place].splice(index, 1);
+  if (index >= 0) {
+    profile.stash[place].splice(index, 1);
+  } else {
+    const warehouseIndex = (profile.warehouse || []).indexOf(name);
+    if (warehouseIndex < 0) return { ok: false, message: '仓库里没有这张房卡' };
+    profile.warehouse.splice(warehouseIndex, 1);
+  }
   const card = makeKeyCard(name);
   profile.keyPouch.push(card);
   return { ok: true, card, message: `${name} 已存入钥匙包` };
@@ -718,8 +724,8 @@ function keyRoomDefs(locId) {
   return RULES.keyRooms.filter((room) => room.location === locId && (room.map || 'dam') === activeMapId);
 }
 
-function keyRoomForCard(name) {
-  return RULES.keyRooms.find((room) => room.card === name && (room.map || 'dam') === activeMapId) || null;
+function keyRoomForCard(name, mapId) {
+  return RULES.keyRooms.find((room) => room.card === name && (!mapId || (room.map || 'dam') === mapId)) || null;
 }
 
 function initKeyRooms(state, loc) {

@@ -365,7 +365,7 @@ function selectScreen() {
   const profile = app.profile;
   const loadout = R.loadouts[app.selectedLoadout];
   const remaining = profile.cash - loadout.cost;
-  const keyCards = Engine.keyPouchCards(profile);
+  const keyCards = Engine.keyPouchCards(profile, app.selectedMap);
   const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
   const selectedKeys = app.selectedKeys.filter((name) => keyCards.some((card) => card.name === name)).slice(0, keyMax);
   return `<section class="screen screen--select">
@@ -970,10 +970,10 @@ function keyPouchScreen() {
           <header class="panel-head"><div><strong>已存入房卡</strong><small>${stored.length} 张</small></div></header>
           <div class="keypouch-list">
             ${stored.length ? stored.map((card) => {
-              const room = Engine.keyRoomForCard(card.name);
+              const room = Engine.keyRoomForCard(card.name, card.map);
               return `<div class="keypouch-row q-${card.quality}">
                 ${itemThumb(card)}
-                <div><strong>${esc(card.name)}</strong><small>${esc(room?.location || '未知点位')} · 耐久 ${card.durability}/${R.keyCard.durability}</small></div>
+                <div><strong>${esc(card.name)}</strong><small>${card.map === 'longbow' ? '长弓溪谷' : '零号大坝'} · ${esc(room?.location || '未知点位')} · 耐久 ${card.durability}/${R.keyCard.durability}</small></div>
                 <span>${esc(room?.name || '钥匙房')}</span>
               </div>`;
             }).join('') : '<p class="empty-line">还没有房卡。带出房卡后可以在右侧存入。</p>'}
@@ -984,10 +984,10 @@ function keyPouchScreen() {
           <header class="panel-head"><div><strong>仓库中的房卡</strong><small>${available.length} 种可存入</small></div></header>
           <div class="keypouch-list">
             ${available.length ? available.map((card) => {
-              const room = Engine.keyRoomForCard(card.name);
+              const room = Engine.keyRoomForCard(card.name, card.map);
               return `<div class="keypouch-row q-${card.quality}">
                 ${itemThumb(card)}
-                <div><strong>${esc(card.name)}</strong><small>${esc(room?.location || '未知点位')} · 价值 ${money(card.value)}</small></div>
+                <div><strong>${esc(card.name)}</strong><small>${card.map === 'longbow' ? '长弓溪谷' : '零号大坝'} · ${esc(room?.location || '未知点位')} · 价值 ${money(card.value)}</small></div>
                 <div class="keypouch-row__actions">
                   <button class="btn btn--small" data-action="deposit-key" data-name="${esc(card.name)}">存入</button>
                   <button class="btn btn--small btn--ghost" data-action="sell-key" data-name="${esc(card.name)}">卖出</button>
@@ -4546,7 +4546,7 @@ function startRun() {
   app.profile.stats.spentTotal = (Number(app.profile.stats.spentTotal) || 0) + loadout.cost;
   Engine.refreshMaxAssets(app.profile);
   const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
-  const keyCards = Engine.keyPouchCards(app.profile)
+  const keyCards = Engine.keyPouchCards(app.profile, app.selectedMap)
     .filter((card) => app.selectedKeys.includes(card.name))
     .slice(0, keyMax);
   app.run = Engine.createRun(loadout.id, keyCards, app.selectedMap);
@@ -4821,7 +4821,7 @@ const actions = {
     const mapId = element.dataset.map === 'longbow' ? 'longbow' : 'dam';
     Engine.activateMap(mapId);
     app.selectedMap = mapId;
-    const validNames = new Set(Engine.keyPouchCards(app.profile).map((card) => card.name));
+    const validNames = new Set(Engine.keyPouchCards(app.profile, mapId).map((card) => card.name));
     app.selectedKeys = app.selectedKeys.filter((name) => validNames.has(name));
     render();
   },
@@ -4926,7 +4926,7 @@ const actions = {
   'toggle-key': (element) => {
     const name = element.dataset.name;
     const keyMax = app.keyBagExpanded ? R.keyCard.expandedMaxEquip : R.keyCard.maxEquip;
-    const valid = Engine.keyPouchCards(app.profile).some((card) => card.name === name);
+    const valid = Engine.keyPouchCards(app.profile, app.selectedMap).some((card) => card.name === name);
     if (!valid) return;
     const index = app.selectedKeys.indexOf(name);
     if (index >= 0) {
