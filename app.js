@@ -4883,34 +4883,56 @@ const actions = {
     const name = element.dataset.name;
     const def = ITEM_DEFS[name];
     if (!def) return;
+    const isKeyCard = def.category === '房卡';
+    const inKeyPouch = isKeyCard && (app.profile.keyPouch || []).some((card) => card.name === name);
+    const keyRoom = isKeyCard ? Engine.keyRoomForCard(name, def.map) : null;
+    const actions = [];
+    if (isKeyCard) {
+      actions.push({
+        label: inKeyPouch ? '已在钥匙包' : '存入钥匙包',
+        tone: 'btn--primary',
+        disabled: inKeyPouch,
+        onClick: () => {
+          const result = Engine.depositKeyCard(app.profile, name);
+          if (!result.ok) {
+            toast(result.message, 'bad');
+            return;
+          }
+          persist();
+          render();
+          toast(result.message, 'good');
+        },
+      });
+    }
+    actions.push({
+      label: '卖出',
+      tone: 'btn--primary',
+      onClick: () => {
+        const result = Engine.sellWarehouseItem(app.profile, name);
+        persist();
+        render();
+        toast(result.ok ? (result.fish ? `已卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。` : `已卖出 ${result.name}，获得 ${money(result.value)}。`) : result.message, result.ok ? 'good' : 'bad');
+        if (result.ok) announceAchievements(result.unlocked);
+      },
+    });
+    if (!isKeyCard) {
+      actions.push({
+        label: '放入收藏室',
+        tone: 'btn--ghost',
+        onClick: () => {
+          const result = Engine.warehouseToCollection(app.profile, name);
+          persist();
+          render();
+          toast(result.ok ? `${result.name} 已放入收藏室。` : result.message, result.ok ? 'good' : 'bad');
+        },
+      });
+    }
+    actions.push({ label: '取消', tone: 'btn--ghost' });
     dialog({
       kicker: 'WAREHOUSE / 物资',
       title: def.name,
-      body: `<p>${def.w}×${def.h} · ${money(def.value)}</p><p class="overlay-note">卖出会直接增加资产；放入收藏室后不可取出，已有藏品会被拒绝。</p>`,
-      actions: [
-        {
-          label: '卖出',
-          tone: 'btn--primary',
-          onClick: () => {
-            const result = Engine.sellWarehouseItem(app.profile, name);
-            persist();
-            render();
-            toast(result.ok ? (result.fish ? `已卖出 ${result.name}，获得 ${numberFormat.format(result.value)} 鱼币。` : `已卖出 ${result.name}，获得 ${money(result.value)}。`) : result.message, result.ok ? 'good' : 'bad');
-            if (result.ok) announceAchievements(result.unlocked);
-          },
-        },
-        {
-          label: '放入收藏室',
-          tone: 'btn--ghost',
-          onClick: () => {
-            const result = Engine.warehouseToCollection(app.profile, name);
-            persist();
-            render();
-            toast(result.ok ? `${result.name} 已放入收藏室。` : result.message, result.ok ? 'good' : 'bad');
-          },
-        },
-        { label: '取消', tone: 'btn--ghost' },
-      ],
+      body: `<p>${def.w}×${def.h} · ${money(def.value)}</p>${isKeyCard ? `<p class="overlay-note">${def.map === 'longbow' ? '长弓溪谷' : '零号大坝'}房卡${keyRoom ? ` · ${keyRoom.location}` : ''}；可存入钥匙包。</p>` : '<p class="overlay-note">卖出会直接增加资产；放入收藏室后不可取出，已有藏品会被拒绝。</p>'}`,
+      actions,
     });
   },
   'warehouse-deposit': () => {
